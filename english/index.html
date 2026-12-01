@@ -521,7 +521,8 @@ function gintro(){
 /* ---------- 따라 말하기 (음성 인식) ---------- */
 const MIC='<span class="ring"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg></span>';
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let DICT,NOMIC=false,NOLANG=false;
+let DICT,NOMIC=false,NOLANG=false,MICERR='';
+function micLog(e){try{S.mic={e:String(e||''),ua:navigator.userAgent.slice(0,160),src:DICT&&DICT.web?'web':'claude',sa:!!(navigator.standalone||matchMedia('(display-mode: standalone)').matches),at:Date.now()};save()}catch(x){}}
 const micT=()=>SP||C;
 const micText=()=>SP?plain(SP.ss[SP.i][0]):C.ws[C.i].w;
 const micDraw=()=>SP?speak():card();
@@ -530,7 +531,7 @@ function webDict(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;
   const h={p:[],f:[],s:[]};let rec=null,on=false,why='';
   const emit=(k,v)=>h[k].forEach(f=>{try{f(v)}catch(e){}});
-  return{onPartial:f=>h.p.push(f),onFinal:f=>h.f.push(f),onState:f=>h.s.push(f),active:()=>on,
+  return{web:1,onPartial:f=>h.p.push(f),onFinal:f=>h.f.push(f),onState:f=>h.s.push(f),active:()=>on,
     stop(){try{rec&&rec.stop()}catch(e){}return Promise.resolve()},
     abort(){const r=rec;if(!r)return;rec=null;on=false;try{r.abort()}catch(e){}emit('s',{state:'idle',reason:'hidden'})},
     start(){
@@ -538,7 +539,7 @@ function webDict(){
       const r=rec;rec.lang='en-US';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;on=true;why='';
       rec.onstart=()=>{if(r===rec)emit('s',{state:'listening'})};
       rec.onresult=e=>{if(r!==rec)return;let part='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i],t=r[0].transcript;if(r.isFinal)emit('f',{text:t+' '});else part+=t}emit('p',{text:part})};
-      rec.onerror=e=>{if(r!==rec)return;const c=e.error;why=(c==='not-allowed'||c==='service-not-allowed')?'not_granted':c==='audio-capture'?'unavailable':c==='aborted'?'hidden':''};
+      rec.onerror=e=>{if(r!==rec)return;const c=e.error;MICERR=c;micLog(c);why=(c==='not-allowed'||c==='service-not-allowed')?'not_granted':(c==='audio-capture'||c==='network'||c==='language-not-supported'||c==='bad-grammar')?'unavailable':c==='aborted'?'hidden':''};
       rec.onend=()=>{if(r!==rec)return;on=false;rec=null;emit('s',{state:'idle',reason:why})};
       try{rec.start()}catch(e){on=false;rec=null;return Promise.reject({code:'unavailable'})}
       return Promise.resolve()}};
@@ -587,15 +588,15 @@ function check(){
 }
 function finishAttempt(reason){
   const T=micT();clearTimeout(T.tm);
-  if(reason==='not_granted'||reason==='unavailable'){NOMIC=true;T.cls='oops';T.msg=reason==='not_granted'?'마이크 사용이 허락되지 않았어요. 버튼으로 따라 말하기를 할게요.':'이 기기에서는 음성 확인이 안 돼요. 버튼으로 따라 말하기를 할게요.'}
+  if(reason==='not_granted'||reason==='unavailable'){micLog(reason+(MICERR?':'+MICERR:''));NOMIC=true;T.cls='oops';T.msg=reason==='not_granted'?'마이크 사용이 허락되지 않았어요. 버튼으로 따라 말하기를 할게요.':'이 기기에서는 음성 확인이 안 돼요. 버튼으로 따라 말하기를 할게요.'}
   else if(!T.lock&&!T.pass&&reason!=='hidden'&&reason!=='rate_limited'){
-    if(!T.heard.trim()){T.cls='oops';T.msg='소리가 잘 안 들렸어요. 마이크를 누르고 크게 말해 봐요.'}
+    if(!T.heard.trim()){T.empty=(T.empty||0)+1;if(T.empty===1)micLog('empty'+(MICERR?':'+MICERR:''));if(T.empty>=3){NOMIC=true;T.cls='oops';T.msg='마이크가 소리를 못 받고 있어요. 이번엔 듣고 따라 말한 뒤 버튼을 눌러요.'}else{T.cls='oops';T.msg='소리가 잘 안 들렸어요. 마이크를 누르고 바로 크게 말해 봐요. ('+T.empty+'/3)'}}
     else{T.tries++;S.t[SP?'P':'V'][1]++;save();T.res=mgrade(T);T.cls='oops';
       T.msg=T.tries>=3?'괜찮아요! 다음으로 넘어가고 내일 다시 도전해요.':SP?`조금만 더! 빨간 단어를 또박또박 말해 봐요. (${T.tries}/3)`:`조금만 더! 한 번 더 듣고 또박또박 말해 봐요. (${T.tries}/3)`}
   }else if(reason==='rate_limited'){T.cls='oops';T.msg='잠깐 뒤에 다시 눌러 주세요.'}
   micDraw();
 }
-const MRESET={rep:0,heard:'',part:'',tries:0,pass:false,res:null,msg:'',cls:'',st:'idle',cnt:0,lock:false};
+const MRESET={empty:0,rep:0,heard:'',part:'',tries:0,pass:false,res:null,msg:'',cls:'',st:'idle',cnt:0,lock:false};
 function spReset(){Object.assign(SP,MRESET)}
 function cReset(){Object.assign(C,MRESET,{show:false})}
 const micOk=T=>(!!DICT&&!NOMIC)?(T.pass||T.tries>=3):T.rep>=(SP?2:3);
@@ -812,7 +813,7 @@ app.addEventListener('click',e=>{
       if(DICT.active()){DICT.stop().catch(()=>{});return}
       try{speechSynthesis.cancel()}catch(e){}
       T.heard='';T.part='';T.res=null;T.msg='';T.lock=false;
-      DICT.start(NOLANG?undefined:{language:'en'}).catch(err=>{const T=micT();if(!T)return;const c=err&&err.code;
+      MICERR='';DICT.start(NOLANG?undefined:{language:'en'}).catch(err=>{const T=micT();if(!T)return;const c=err&&err.code;micLog('start:'+c);
         if(c==='unavailable'&&!NOLANG){NOLANG=true;T.msg='한 번 더 눌러 주세요.';T.cls='oops'}
         else if(c==='not_granted'||c==='unavailable'){NOMIC=true;T.cls='oops';T.msg='음성 확인을 쓸 수 없어서 버튼으로 할게요.'}
         else if(c==='dismissed'){T.cls='oops';T.msg='마이크를 쓰려면 허락을 눌러 주세요.'}
