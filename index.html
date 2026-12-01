@@ -211,6 +211,7 @@ function toast(m){$('#toastbox').innerHTML=`<div class="toast">${esc(m)}</div>`;
 const ST={me:'',role:'',ready:false,members:{},cfg:{rewards:[],ownPt:2,ownMax:3,pin:''},tpl:{},plan:{},done:{},sched:{},lettersTo:[],lettersFrom:[],lettersAll:[],food:[],redeem:[],bonus:[],wish:[],justWish:false,
   selKid:'',selDate:'',selMember:'',selDay:wdOf(today()),letterTo:'',justSent:null,openLetter:'',showAll:false,newDays:[1,2,3,4,5],schedDays:null,color:''};
 const name=e=>(ST.members[e]&&ST.members[e].name)||e.split('@')[0];
+const nk=K=>{const n=name(K);return['지호','은호'].find(x=>n.includes(x))||n};
 const color=e=>(ST.members[e]&&ST.members[e].color)||'#999';
 const av=(e,sz)=>`<span class="av" style="background:${color(e)};${sz?`width:${sz}px;height:${sz}px;font-size:${sz/2}px`:''}">${esc(name(e).slice(0,1))}</span>`;
 const kids=()=>Object.keys(ST.members).filter(e=>ST.members[e].role==='kid').sort((a,b)=>name(a).localeCompare(name(b)));
@@ -266,7 +267,7 @@ window.famShop={ledger:async a=>{if(!isAdmin())return'not-admin';await ledAdd((A
   report:async o=>{if(!isAdmin())return'not-admin';const clean=a=>(Array.isArray(a)?a:[]).slice(0,40).map(x=>({n:String(x.n||'').slice(0,40),product:String(x.product||'').slice(0,80),price:+x.price||0,ok:!!x.ok}));
     await save('',D('fam','cart'),{shop:{at:Date.now(),coupang:clean(o&&o.coupang),kurly:clean(o&&o.kurly),total:+(o&&o.total)||0,notes:String((o&&o.notes)||'').slice(0,300)},req:null},true);return'saved'}};
 /* ---------- 새 버전 자동 받기 ---------- */
-const APPV='106';
+const APPV='107';
 window.addEventListener('error',e=>{try{toast('오류: '+String(e.message||e).slice(0,80))}catch(x){}});window.addEventListener('unhandledrejection',e=>{try{const r=e.reason;toast('오류: '+String((r&&(r.code||r.message))||r).slice(0,80))}catch(x){}});
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?ck='+Date.now(),{cache:'no-store'});const t=await r.text(),m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],'1');location.reload()}}catch(e){}}
 setTimeout(checkUpdate,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -424,12 +425,12 @@ const hms=ms=>{ms=Math.max(0,ms);const h=Math.floor(ms/3600000),m=Math.floor(ms/
 setInterval(()=>{document.querySelectorAll('.stopw[data-s]').forEach(el=>{el.textContent=hms(+el.dataset.acc+(Date.now()-+el.dataset.s))})},1000);
 // 하교 시각(분). 지호: 월~목 2:40, 금 1:40 / 은호: 월·금 1:00, 화수목 1:30
 const SCHOOL_END={'지호':{1:880,2:880,3:880,4:880,5:820},'은호':{1:780,2:810,3:810,4:810,5:780}};
-const schoolEnd=(K,wd)=>((SCHOOL_END[name(K)]||{})[wd])||780;
+const schoolEnd=(K,wd)=>((SCHOOL_END[nk(K)]||{})[wd])||780;
 // 집에 와서 공부를 시작할 수 있는 시각(분). 은호: 월수목금 태권도 뒤 4:40, 화 6:00
 const HOME_AT={'은호':{1:1000,2:1070,3:1000,4:1000,5:1000}};
 // 문제집은 저녁 6:30까지 끝내고, 7~8시는 모바일 학습(학습 링크) 시간
 const WORK_END=18*60+30,MOB_START=19*60,MOB_END=21*60;
-const availFrom=(K,wd)=>{const h=(HOME_AT[name(K)]||{})[wd];return wd>0&&wd<6?Math.max(schoolEnd(K,wd)+20,h?h+10:0):9*60};
+const availFrom=(K,wd)=>{const h=(HOME_AT[nk(K)]||{})[wd];return wd>0&&wd<6?Math.max(schoolEnd(K,wd)+20,h?h+10:0):9*60};
 function timetable(K,t,sch,ro){const pb=promiseBlocks(K,wdOf(t),t),mine=K===ST.me,me=mine&&!ro,wd=wdOf(t),PPM=1.15;
   const SE=schoolEnd(K,wd);let rg=wd===0||wd===6?[[420,1320]]:[[420,490],[SE,1320]];
   const all=[...sch.map(x=>({s:toMin(x.s),e:x.e?toMin(x.e):toMin(x.s)+60})),...pb.g.map(x=>({s:toMin(x.s),e:toMin(x.e)})),...pb.a.map(x=>({s:toMin(x.s),e:toMin(x.e)}))].map(x=>({s:x.s,e:x.e<=x.s?Math.min(1440,x.s+60):x.e}));
@@ -600,7 +601,7 @@ const SEEDS=[{id:'jiho-2611',kid:'지호',title:'지호 공부 계획표',adapt:
  ['고전시가활용정점',[1,3,5],'15:40',30,8],['추론비판독해의 힘',[2,4],'15:40',30,8],['추론비판독해의 힘',[6],'10:00',30,8],
  ['연산왕',[2,4],'16:30',30,8],['연산왕',[6],'11:20',30,8]]},
  {id:'jiho-math-2612',kid:'지호',title:'지호 수학 진도표 (맘베스트 4학년 전반기 · 매일)',auto:1,adapt:1,keepBusy:1,prog:'mb4',remove:['왕수학','최상위','디딤돌'],items:[
- ['수학 진도표',[1,2,3,4,5],'15:00',70,30,'prog'],['수학 진도표',[0,6],'13:00',70,30,'prog']]},
+ ['수학 진도표',[1,2,3,4,5],'15:00',40,30,'prog'],['수학 진도표',[0,6],'13:00',40,30,'prog']]},
  {id:'eunho-2611f',kid:'은호',title:'은호 공부 계획표 (최상위 4 · 뿌리깊은 3 · 빠작 3)',replaceAll:1,reflow:1,adapt:1,items:[
  ['요약독해의 힘',[1,2,3,4,5],'07:30',20,8,'sum'],['요약독해의 힘',[0,6],'09:00',20,8,'sum'],
  ['디딤돌 (개념+유형)',[1,3,5],'16:50',40,15],['최상위수학',[1,5],'17:30',40,15],
@@ -614,8 +615,10 @@ const progPtr=(K,p)=>+(((ST.prog||{})[K]||{})[p]||0);
 function progIdx(K,i,date){const rec=(doneDoc(K,date).pg||{})[i.id];if(rec!=null)return rec;const t=today();if(date<t)return null;const td=(doneDoc(K,t).pg||{})[i.id];if(date===t)return progPtr(K,i.prog);let n=0,x=t;while(x<date&&n<400){x=addDays(x,1);n++}return td!=null?td+n:progPtr(K,i.prog)+n}
 const jangOf=x=>+((String(x).match(/\(([\d.]+)장\)/)||[])[1]||1);
 const progMap=(K,date)=>i=>{if(!i||!i.prog||!PROG[i.prog])return i;const P=PROG[i.prog],x=progIdx(K,i,date);if(x==null)return i;const Dy=P.d[x];if(!Dy)return{...i,t:'수학 진도표 끝! 🎉',pdesc:['진도표를 다 끝냈어요. 엄마가 다음 진도표를 넣어 줄 거예요']};
-  const head=`수학 Day ${Dy[1]} · ${P.u[Dy[0]].replace(/^4-\d · \d+\. /,'')}`;let m=toMin(i.at||'15:00');
-  return Dy[2].map((b,k)=>{const j=jangOf(b),du=Math.max(15,Math.round(j*15/5)*5),at=pad(Math.floor(m/60))+':'+pad(m%60);m+=du;const pg=(b.match(/p\.[\d-]+/)||[''])[0];return{...i,id:i.id+'~'+k,pbase:i.id,t:`${b.split(' ')[0]} ${pg}`,at,dur:du,pt:Math.max(5,Math.round(j*5)),pdesc:[head,b],pidx:x}})};
+  const head=`수학 Day ${Dy[1]} · ${P.u[Dy[0]].replace(/^4-\d · \d+\. /,'')}`;let m=toMin(i.at||'15:00');const wd=wdOf(date),t0=today(),busy=[];
+  ((ST.tpl[K]&&ST.tpl[K].items)||[]).filter(o=>o.at&&!o.prog&&(o.days||[]).includes(wd)).forEach(o=>busy.push([toMin(o.at),toMin(o.at)+(+o.dur||30)]));
+  ((ST.sched[K]&&ST.sched[K].items)||[]).filter(o=>o.s&&(o.date?o.date===date:(o.days||[]).includes(wd)&&(!o.to||o.to>=t0))).forEach(o=>busy.push([toMin(o.s)-10,toMin(o.e||addMin(o.s,60))+10]));
+  return Dy[2].map((b,k)=>{const j=jangOf(b),du=Math.max(15,Math.round(j*15/5)*5);for(let g=0;g<20;g++){const h=busy.find(x=>m<x[1]&&m+du>x[0]);if(!h)break;m=Math.ceil(h[1]/5)*5}const at=pad(Math.floor(m/60))+':'+pad(m%60);m+=du;const pg=(b.match(/p\.[\d-]+/)||[''])[0];return{...i,id:i.id+'~'+k,pbase:i.id,t:`${b.split(' ')[0]} ${pg}`,at,dur:du,pt:Math.max(5,Math.round(j*5)),pdesc:[head,b],pidx:x}})};
 function progCard(){if(!isAdmin())return'';return kids().map(K=>{const it=((ST.tpl[K]&&ST.tpl[K].items)||[]).find(i=>i.prog&&PROG[i.prog]);if(!it)return'';const P=PROG[it.prog],x=progPtr(K,it.prog),Dy=P.d[x];
   return`<section class="card" style="gap:6px"><h3>📘 ${esc(name(K))} 수학 진도</h3><span class="small">${Dy?`다음은 <b>${esc(P.u[Dy[0]])} Day ${Dy[1]}</b> (전체 ${P.d.length}일 중 ${x+1}번째)<br>${Dy[2].map(esc).join('<br>')}`:'진도표를 다 끝냈어요 🎉'}</span><span class="small mute">타이머로 끝내면 다음 날은 그다음 Day가 나와요. 빠지거나 몰아서 했으면 ‹ ›로 맞춰 주세요.</span>
    <div class="row"><button class="btn sm ghost" data-a="progMv" data-k="${esc(K)}" data-p="${it.prog}" data-v="-1">‹ 한 Day 앞으로</button><button class="btn sm ghost" data-a="progMv" data-k="${esc(K)}" data-p="${it.prog}" data-v="1">한 Day 뒤로 ›</button></div></section>`}).join('')}
@@ -624,7 +627,7 @@ async function applySeed(S,K,rep){const bases=new Set(S.items.map(x=>seedBase(x[
     if(S.reflow){const PLS=[LINKPLAN,LINKPLAN2],list=PLS.flatMap(P=>(P.kids[S.kid]||[])).filter(l=>items.some(o=>o.auto===l.auto)),autos=list.map(l=>l.auto);if(list.length){const keep={...(ST.tpl[K]||{})};const base=items.filter(o=>!autos.includes(o.auto));ST.tpl[K]={...keep,items:base};const PLx={kids:{[S.kid]:list}};const rows=linkPlanRows(K,list,PLx);ST.tpl[K]=keep;
       items=[...base,...rows.map(r=>{const nw={id:'t'+uid(),t:r.n,pt:r.pt,days:r.days.slice().sort(),lu:'',at:r.at,dur:r.dur};applyMode(nw,r.auto);return nw})]}}
     await save('',D('tpl',K),{items},true)}
-async function autoSeed(){if(!isAdmin()||!ST.cfgOk)return;ST.autoSeeded=ST.autoSeeded||{};for(const S of SEEDS.filter(x=>x.auto&&!(ST.cfg.seeds||{})[x.id]&&!ST.autoSeeded[x.id])){const K=kids().find(k=>name(k)===S.kid);if(!K||!ST.tpl[K])continue;ST.autoSeeded[S.id]=1;
+async function autoSeed(){if(!isAdmin()||!ST.cfgOk)return;ST.autoSeeded=ST.autoSeeded||{};for(const S of SEEDS.filter(x=>x.auto&&!(ST.cfg.seeds||{})[x.id]&&!ST.autoSeeded[x.id])){const K=kids().find(k=>nk(k)===S.kid);if(!K||!ST.tpl[K])continue;ST.autoSeeded[S.id]=1;
   try{await applySeed(S,K,true);await save('',D('fam','cfg'),{seeds:{...(ST.cfg.seeds||{}),[S.id]:Date.now()}},true);toast(`${S.kid} 수학을 진도표대로 바꿨어요`)}catch(e){ST.autoSeeded[S.id]=0}}}
 const seedBase=t=>String(t||'').replace(/\(.*?\)/g,'').replace(/\s+/g,'');
 // 학원 등 일정을 피해서 요일마다 시간을 다시 잡음(원하는 시각부터 찾고, 없으면 하교 뒤부터)
@@ -636,7 +639,7 @@ function seedRows(S,K){if(!S.adapt||!K)return S.items;const t=today(),out={};
       let c=toMin(x[2]);if(c<9*60&&wd>0&&wd<6){busy.push([c,c+du,0]);const at=x[2],k=x[0]+'|'+at;(out[k]=out[k]||[x[0],[],at,du,x[4],x[5]])[1].push(wd);return}while(c+du<=LIM&&!free(c))c+=10;if(c+du>LIM){const own=busy.filter(b=>b.own&&b[0]>=busy[0][1]).map(b=>b[1]);c=own.length?Math.max(...own):busy[0][1];while(c+du<=LIM&&!free(c))c+=10;if(c+du>LIM){c=busy[0][1];while(c+du<=LIM&&!free(c))c+=10}}if(c+du>LIM){LIM=MOB_END;c=MOB_START;while(c+du<=LIM&&!free(c))c+=10}if(c+du>LIM)return;
       {const e=[c,c+du,0];e.own=1;busy.push(e)}const at=pad(Math.floor(c/60))+':'+pad(c%60),k=x[0]+'|'+at;(out[k]=out[k]||[x[0],[],at,du,x[4],x[5]])[1].push(wd)})}
   return Object.values(out)}
-function seedCards(){if(!isAdmin())return'';const done=ST.cfg.seeds||{};return SEEDS.filter(S=>!done[S.id]&&!S.auto).map(S=>{const K=kids().find(k=>name(k)===S.kid);if(!K)return'';const old=((ST.tpl[K]&&ST.tpl[K].items)||[]),bases=new Set(S.items.map(x=>seedBase(x[0]))),rep=old.filter(o=>S.remove?S.remove.some(b=>seedBase(o.t).includes(b)):S.replaceAll?!o.auto:bases.has(seedBase(o.t)));
+function seedCards(){if(!isAdmin())return'';const done=ST.cfg.seeds||{};return SEEDS.filter(S=>!done[S.id]&&!S.auto).map(S=>{const K=kids().find(k=>nk(k)===S.kid);if(!K)return'';const old=((ST.tpl[K]&&ST.tpl[K].items)||[]),bases=new Set(S.items.map(x=>seedBase(x[0]))),rep=old.filter(o=>S.remove?S.remove.some(b=>seedBase(o.t).includes(b)):S.replaceAll?!o.auto:bases.has(seedBase(o.t)));
   const rows=[...seedRows(S,K)].sort((a,b)=>Math.min(...a[1])-Math.min(...b[1])||a[2].localeCompare(b[2]));
   return`<section class="card" style="border-color:var(--p);gap:10px"><h3>📋 ${esc(S.title)}</h3><span class="small mute">Claude가 정리했어요. 모두 스톱워치(타이머) 방식이고, 📝는 끝낼 때 글 사진·한 줄 요약을 AI 선생님이 확인해요.${S.adapt?` 「일정」에 넣어 둔 학원 시간(${esc(((ST.sched[K]&&ST.sched[K].items)||[]).filter(x=>!x.date).map(x=>`${x.t} ${(x.days||[]).map(d=>WD[d]).join('')} ${x.s}`).join(', ')||'없음')})을 피해서 잡았어요.`:''}${S.prog?' 📘는 매일 진도표에서 그날 할 Day(문제집·쪽수)를 보여 주고, 끝내면 다음 Day로 넘어가요.':''}${S.reflow?' 넣으면 학습 링크(구구단·도형·영어) 약속은 빈 시간으로 다시 옮겨요.':''} 확인하고 「넣기」를 눌러 주세요.</span>
    <div style="display:grid;grid-template-columns:auto 1fr auto auto;gap:6px 10px;font-size:14px;align-items:center"><b class="small mute">요일</b><b class="small mute">약속</b><b class="small mute">시간</b><b class="small mute">점수</b>${rows.map(([t,ds,at,du,pt,md])=>`<span>${ds.length===7?'매일':ds.map(d=>WD[d]).join('')}</span><span>${md==='sum'?'📝 ':md==='prog'?'📘 ':''}${esc(t)}</span><span class="small" style="white-space:nowrap">${at}~${(()=>{const m=toMin(at)+du;return pad(Math.floor(m/60))+':'+pad(m%60)})()}</span><b class="small" style="text-align:right">${pt}</b>`).join('')}</div>
@@ -655,7 +658,7 @@ function placeLinks(K,wd,list,PL){const busy=freeSlots(K,wd,PL),END=MOB_END,out=
     if(at==null)continue;out.push({...L,at:pad(Math.floor(at/60))+':'+pad(at%60)});busy.push([at,at+L.dur,0]);busy.sort((a,b)=>a[0]-b[0]);cur=at+L.dur}
   return out}
 function linkPlanRows(K,list,PL){const by={};for(let wd=0;wd<7;wd++)placeLinks(K,wd,list,PL).forEach(x=>{const k=x.n+'|'+x.at;(by[k]=by[k]||{...x,days:[]}).days.push(wd)});return Object.values(by).sort((a,b)=>a.n.localeCompare(b.n)||Math.min(...a.days)-Math.min(...b.days))}
-function linkPlanCard(PL){PL=PL||LINKPLAN;if(!isAdmin()||(ST.cfg.seeds||{})[PL.id])return'';const parts=Object.entries(PL.kids).map(([nm,list])=>{const K=kids().find(k=>name(k)===nm);if(!K)return'';const rows=linkPlanRows(K,list,PL);
+function linkPlanCard(PL){PL=PL||LINKPLAN;if(!isAdmin()||(ST.cfg.seeds||{})[PL.id])return'';const parts=Object.entries(PL.kids).map(([nm,list])=>{const K=kids().find(k=>nk(k)===nm);if(!K)return'';const rows=linkPlanRows(K,list,PL);
   return`<b style="margin-top:4px">${esc(nm)}</b><div style="display:grid;grid-template-columns:auto 1fr auto auto;gap:6px 10px;font-size:14px;align-items:center">${rows.map(r=>`<span>${[1,2,3,4,5,6,0].filter(d=>r.days.includes(d)).map(d=>WD[d]).join('')}</span><span>${esc(r.n)}</span><span class="small" style="white-space:nowrap">${r.at}~${addMin(r.at,r.dur)}</span><b class="small" style="text-align:right">${r.pt}</b>`).join('')}</div>`}).join('');
   if(!parts)return'';return`<section class="card" style="border-color:var(--p);gap:8px"><h3>${PL.title||'📚 학습 링크 매일 약속'}</h3><span class="small mute">Claude가 학교·학원·다른 약속을 피해서 저녁 9시 전 빈 시간에 넣었어요. 앱에서 끝내면 자동으로 체크돼요. 점심(12~1시)과 저녁(6~7시)은 비워 뒀어요.</span>${parts}
    <div class="row"><button class="btn" data-a="linkPlanGo" data-id="${PL.id}">넣기</button><button class="btn ghost" data-a="linkPlanNo" data-id="${PL.id}">안 넣기</button></div></section>`}
@@ -672,7 +675,7 @@ function refitPlan(K){const t=today(),src=JSON.parse(JSON.stringify((ST.tpl[K]&&
   work.forEach(i=>{const by={};Object.entries(res[i.id]).forEach(([wd,at])=>{const k=at||'x';(by[k]=by[k]||[]).push(+wd)});const groups=Object.entries(by).sort((a,b)=>b[1].length-a[1].length);
     groups.forEach(([at,ds],gi)=>{if(at==='x'){changes.push({t:i.t,ds,from:i.at,to:null});return}const n=gi===0?{...i}:{...JSON.parse(JSON.stringify(i)),id:'t'+uid()};n.days=ds.sort();n.at=at;out.push(n);if(at!==i.at)changes.push({t:i.t,ds,from:i.at,to:at})})});
   // 학습 링크 약속도 남은 빈 시간으로 다시
-  const list=[LINKPLAN,LINKPLAN2].flatMap(P=>P.kids[name(K)]||[]).filter((l,ix,a)=>src.some(o=>o.auto===l.auto)&&a.findIndex(x=>x.auto===l.auto)===ix);
+  const list=[LINKPLAN,LINKPLAN2].flatMap(P=>P.kids[nk(K)]||[]).filter((l,ix,a)=>src.some(o=>o.auto===l.auto)&&a.findIndex(x=>x.auto===l.auto)===ix);
   const keep=ST.tpl[K];ST.tpl[K]={...(keep||{}),items:out};const rows=list.length?linkPlanRows(K,list,{kids:{[name(K)]:list}}):[];ST.tpl[K]=keep;
   const autosRe=list.map(l=>l.auto),final=[...out,...src.filter(o=>o.auto&&!autosRe.includes(o.auto)),...rows.map(r=>{const old=src.find(o=>o.auto===r.auto)||{},nw={id:'t'+uid(),t:old.t||r.n,pt:old.pt??r.pt,days:r.days.slice().sort(),lu:old.lu||'',at:r.at,dur:old.dur||r.dur};applyMode(nw,r.auto);return nw})];
   return{items:final,changes,links:rows}}
@@ -1187,13 +1190,13 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   if(a==='remSet'||a==='remLead'){const R={on:true,lead:5,...(ST.cfg.remind||{})};if(a==='remSet')R.on=b.dataset.v==='on';else R.lead=+b.dataset.v;await save('',D('fam','cfg'),{remind:R},true);ST.cfg.remind=R;remindSync.last='';toast(R.on?`약속 ${R.lead?R.lead+'분 전에':'시작 시각에'} 알림을 보내요`:'약속 알림을 껐어요');return render(true)}
   if(a==='reviewSet'){await save('',D('fam','cfg'),{reviewOff:b.dataset.v==='1'},true);ST.cfg.reviewOff=b.dataset.v==='1';return render(true)}
   if(a==='ttDay'){const v=+b.dataset.v;ST.ttOff=v===0?0:Math.max(-7,Math.min(7,(ST.ttOff||0)+v));return render(true)}
-  if(a==='linkPlanGo'||a==='linkPlanNo'){const PL=id===LINKPLAN2.id?LINKPLAN2:LINKPLAN;if(a==='linkPlanGo'){let n=0;for(const[nm,list]of Object.entries(PL.kids)){const K=kids().find(k=>name(k)===nm);if(!K)continue;const rows=linkPlanRows(K,list,PL),autos=list.map(l=>l.auto);
+  if(a==='linkPlanGo'||a==='linkPlanNo'){const PL=id===LINKPLAN2.id?LINKPLAN2:LINKPLAN;if(a==='linkPlanGo'){let n=0;for(const[nm,list]of Object.entries(PL.kids)){const K=kids().find(k=>nk(k)===nm);if(!K)continue;const rows=linkPlanRows(K,list,PL),autos=list.map(l=>l.auto);
       let items=JSON.parse(JSON.stringify((ST.tpl[K]&&ST.tpl[K].items)||[])).filter(i=>!autos.includes(i.auto));rows.forEach(r=>{const nw={id:'t'+uid(),t:r.n,pt:r.pt,days:r.days.slice().sort(),lu:'',at:r.at,dur:r.dur};applyMode(nw,r.auto);items.push(nw);n++});await save('',D('tpl',K),{items},true)}
       toast(`${PL===LINKPLAN2?'영어교실':'학습 링크'} 약속 ${n}개를 넣었어요`)}else toast('넣지 않았어요');await save('',D('fam','cfg'),{seeds:{...(ST.cfg.seeds||{}),[PL.id]:Date.now()}},true);return render(true)}
   if(a==='refitOpen'){return refitModal(ST.selKid)}
   if(a==='refitGo'){const R=ST.refit;if(!R)return;await save('',D('tpl',R.K),{items:R.items},true);ST.refit=null;$('#modal').innerHTML='';toast(`${name(R.K)} 약속 시간을 학원 일정에 맞췄어요`);return render(true)}
   if(a==='progMv'){const K=k,P=b.dataset.p,n=Math.max(0,Math.min(PROG[P].d.length,progPtr(K,P)+(+b.dataset.v)));await F.FS.setDoc(D('progress','prog_'+K),{[P]:n},{merge:true});(ST.prog=ST.prog||{})[K]={...((ST.prog||{})[K]||{}),[P]:n};return render(true)}
-  if(a==='seedGo'||a==='seedNo'){const S=SEEDS.find(x=>x.id===id);if(!S)return;if(a==='seedGo'){const K=kids().find(k=>name(k)===S.kid);if(!K)return toast(S.kid+'를 찾지 못했어요');await applySeed(S,K,$('#seedRep')&&$('#seedRep').checked)}
+  if(a==='seedGo'||a==='seedNo'){const S=SEEDS.find(x=>x.id===id);if(!S)return;if(a==='seedGo'){const K=kids().find(k=>nk(k)===S.kid);if(!K)return toast(S.kid+'를 찾지 못했어요');await applySeed(S,K,$('#seedRep')&&$('#seedRep').checked)}
     await save('',D('fam','cfg'),{seeds:{...(ST.cfg.seeds||{}),[id]:Date.now()}},true);toast(a==='seedGo'?`${S.kid}의 계획표를 넣었어요`:'넣지 않았어요');return render(true)}
   if(a==='tplAdd'){const t=val('tplT'),p=+val('tplP')||0;if(!t)return toast('약속 내용을 적어 주세요');if(!ST.newDays.length)return toast('요일을 하나 이상 골라 주세요');const who=(ST.addKids||[ST.selKid]).filter(k=>kids().includes(k));if(!who.length)return toast('누가 할지 골라 주세요');const nw={t,pt:p,days:ST.newDays.slice(),lu:val('tplLu'),at:val('tplAt'),dur:+val('tplDur')||(val('tplAt')?30:0)};applyMode(nw,val('tplAuto'));
     for(const K of who){const items=[...((ST.tpl[K]&&ST.tpl[K].items)||[]),{id:'t'+uid(),...nw}];await save('',D('tpl',K),{items},true)}$('#tplT').value='';toast(who.map(name).join(', ')+'에게 약속을 넣었어요');return render(true)}
