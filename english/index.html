@@ -397,6 +397,20 @@ loadS();
 const save=()=>{S.updated=Date.now();try{localStorage.setItem(KEY(),JSON.stringify(S))}catch(e){}pushFB()};
 const nm=t=>t.replace(/[<>&"']/g,'').trim().slice(0,12);
 function srs(k,miss){const st=k.startsWith('g:')?S.g:S.w,s=st[k]||[0,0,0];if(miss){s[0]=1;s[2]+=miss}else s[0]=Math.min(s[0]+1,6);s[1]=today()+INT[s[0]];st[k]=s}
+const isSun=()=>new Date().getDay()===0;
+function weakSet(){
+  const ws=WORDS.filter(x=>S.w[x.k]&&S.w[x.k][2]>0).sort((a,b)=>S.w[b.k][2]-S.w[a.k][2]).slice(0,10);
+  const gs=Object.keys(S.g).filter(k=>S.g[k][2]>0&&GU[gitem(k).u]).sort((a,b)=>S.g[b][2]-S.g[a][2]).slice(0,6);
+  return{ws,gs};
+}
+function lweak(){
+  const T=today(),{ws,gs}=weakSet(),steps=[],rq=buildRev();
+  if(rq.length)steps.push({k:'rev',q:rq});
+  if(ws.length)steps.push({k:'wquiz',ws,title:'자주 틀린 단어 다시'});
+  if(gs.length)steps.push({k:'gweak',q:gs});
+  if(!steps.length)return home();
+  L={d:S.c.day,revOnly:true,weak:true,steps,si:-1,ok:0,n:0};nextStep();
+}
 function buildRev(){
   const T=today();
   const ws=WORDS.filter(x=>S.w[x.k]&&S.w[x.k][1]<=T).sort((a,b)=>S.w[a.k][1]-S.w[b.k][1]).slice(0,15);
@@ -426,6 +440,13 @@ function chome(){
   let main;
   if(fin)main=`<div class="card lesson"><p class="sub">${TOTAL}일 과정 완주</p><h2 class="dayt">모든 수업을 끝냈어요!</h2><p>이제 복습으로 오래 기억하게 지켜요.</p>${nd?`<button class="big" data-a="revonly">복습하기 (${nd}개)</button>`:''}</div>`;
   else if(doneT)main=`<div class="card lesson"><p class="sub">오늘 수업 완료</p><h2 class="dayt">내일 Day ${d}가 열려요</h2><p style="margin-top:0">잊어버릴 때쯤 다시 보는 게 오래 기억하는 비결이에요. 오늘은 여기까지!</p>${nd?`<button class="big" data-a="revonly">남은 복습하기 (${nd}개)</button>`:''}<button class="link" data-a="unlock">부모님: 오늘 한 수업 더 열기</button></div>`;
+  else if(isSun()&&c.wk!==T&&(weakSet().ws.length||weakSet().gs.length)){const W=weakSet();
+    main=`<div class="card lesson"><p class="sub">일요일</p><h2 class="dayt">🔁 약점 다시 짚기</h2>
+    <ol class="steps"><li><b>복습</b><span>${nd?nd+'개':'오늘은 없어요'}</span></li>
+    ${W.ws.length?`<li><b>자주 틀린 단어 ${W.ws.length}개</b><span class="en">${W.ws.slice(0,4).map(x=>x.w).join(', ')}${W.ws.length>4?' …':''}</span></li>`:''}
+    ${W.gs.length?`<li><b>틀렸던 문법 ${W.gs.length}문제</b><span>${[...new Set(W.gs.map(k=>gitem(k).u))].map(u=>(u+1)+'단원 '+GU[u].t).join(', ')}</span></li>`:''}</ol>
+    <button class="big" data-a="lweak">약점 다시 짚기 시작</button><button class="link" data-a="lstart">새 수업 Day ${d} 하기</button></div>`;
+  }
   else{
     const dw=dayWords(d),g=gram(d);
     const gt=g.rev?'문법 종합 복습 (약한 단원 위주)':`${g.u+1}단원 ${GU[g.u].t}<br>${g.part?'규칙 다시 듣기 + 문장 만들기':'규칙 배우기 + 틀린 곳 고치기'}`;
@@ -470,7 +491,8 @@ function nextStep(){
   const st=L.steps[L.si];
   if(st.k==='rev')return runStart(st.q,{title:'복습',onDone:stepDone});
   if(st.k==='wcard'){C={ws:st.ws,i:0,title:'새 단어 카드',onDone:()=>stepDone()};cReset();card();return sayW(C.ws[0].w)}
-  if(st.k==='wquiz')return runStart(wordQ(st.ws),{title:'새 단어 문제',onDone:stepDone});
+  if(st.k==='wquiz')return runStart(wordQ(st.ws),{title:st.title||'새 단어 문제',onDone:stepDone});
+  if(st.k==='gweak')return runStart(mix(st.q.map(gitem)),{title:'틀렸던 문법 다시',onDone:stepDone});
   if(st.k==='gintro'){G={u:st.u,again:st.again,onDone:()=>stepDone()};return gintro()}
   if(st.k==='gfix')return runStart(GU[st.u].f.map((_,i)=>({t:'F',u:st.u,i})),{title:`${st.u+1}단원 · 틀린 곳 고치기`,onDone:stepDone});
   if(st.k==='gorder')return runStart(mix(GU[st.u].o.map((_,i)=>({t:'O',u:st.u,i}))),{title:`${st.u+1}단원 · 문장 만들기`,onDone:stepDone});
@@ -486,9 +508,10 @@ function ldone(){
   const T=today(),c=S.c,d=L.d;
   if(!L.revOnly){if(c.last!==T){c.streak=(c.last===T-1)?c.streak+1:1;c.last=T}c.extra=false;c.day=d+1}
   S.h.push({d:new Date().toLocaleDateString('sv'),day:L.revOnly?0:d,ok:L.ok,n:L.n});save();
-  if(!L.revOnly)autoDone('english');
+  if(L.weak){c.wk=T;save()}
+  if(!L.revOnly||L.weak)autoDone('english');
   const pct=L.n?Math.round(L.ok/L.n*100):100;
-  app.innerHTML=`<div class="card res">${STAMP(L.revOnly?0:d)}<h2>${L.revOnly?'복습 완료!':'Day '+d+' 완료!'}</h2>
+  app.innerHTML=`<div class="card res">${STAMP(L.revOnly?0:d)}<h2>${L.weak?'약점 다시 짚기 완료!':L.revOnly?'복습 완료!':'Day '+d+' 완료!'}</h2>
   <p>한 번에 맞힌 것 <b>${L.ok}</b> / ${L.n} (${pct}%)</p><p class="sub">${c.streak}일 연속 공부 중 · 내일 또 만나요</p>
   <button class="big" data-a="home" style="margin-top:16px">처음으로</button></div>`;
   L=null;
@@ -793,6 +816,7 @@ app.addEventListener('click',e=>{
     case 'copy':{const ta=document.getElementById('rep'),cm=document.getElementById('cm');const sel=()=>{ta.focus();ta.select();cm.textContent='글자가 모두 선택됐어요. 길게 눌러 복사해 주세요.'};
       try{navigator.clipboard.writeText(ta.value).then(()=>{cm.textContent='복사됐어요! 대화창에 붙여넣어 주세요.'},sel)}catch(err){sel()}return}
     case 'lstart':return lstart(false);
+    case 'lweak':return lweak();
     case 'revonly':return lstart(true);
     case 'unlock':S.c.extra=true;save();return home();
     case 'retry':return RT&&RT();

@@ -276,7 +276,8 @@ function renderHome(){
   $('dday').textContent=dd>0?'D-'+dd:dd===0?'D-DAY':'완료';
   const si=stageIdx(),done=(S.days[today()]||0)>=15;
   $('mtitle').textContent=done?'오늘 미션 완료! 🎉':'오늘의 미션';
-  $('mdesc').textContent=si<STAGES.length?`지금 단계: ${si+1}단계 ${STAGES[si].n} (+ 앞에서 배운 것 복습)`:'모든 단계 통과! 이제 전체를 섞어서 3초 안에 맞혀요.';
+  const sun=new Date().getDay()===0&&weakList(8).length;if(sun)$('mtitle').textContent=done?'약점 다시 짚기 완료! 🎉':'🔁 일요일: 약점 다시 짚기';
+  $('mdesc').textContent=sun?'이번 주에 자주 틀린 곱셈 '+weakList(8).map(([a,b])=>a+'×'+b).join(', ')+'을(를) 다시 풀어요.':si<STAGES.length?`지금 단계: ${si+1}단계 ${STAGES[si].n} (+ 앞에서 배운 것 복습)`:'모든 단계 통과! 이제 전체를 섞어서 3초 안에 맞혀요.';
   $('goMission').textContent=done?'한 번 더 (15문제)':'미션 시작 (15문제)';
   let ds='';for(let i=13;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const c=S.days[ymd(d)]||0;ds+=`<span class="${c>=15?'full':c>0?'half':''}" title="${ymd(d)} ${c}문제"></span>`}
   $('days').innerHTML=ds;
@@ -296,6 +297,7 @@ function beep(ok){try{actx=actx||new (window.AudioContext||window.webkitAudioCon
 function start(mode,opt){
   let list=[];
   if(mode==='learn'){const d=opt,f=[1,2,3,4,5,6,7,8,9].map(b=>[d,b]);list=f.concat(f.slice(1).reverse(),shuffle(D.map(b=>[b,d])))}
+  else if(mode==='mission'&&new Date().getDay()===0&&weakList(8).length){const w=weakList(8);const r=ALL.filter(f=>lv(...f)<4);list=shuffle(weighted(w,r.length?10:15).concat(r.length?weighted(r,5):[]))}
   else if(mode==='mission'){const si=stageIdx();if(si>=STAGES.length)list=weighted(ALL,15);else{const cur=factsOf(STAGES[si].d),old=si?factsOf(STAGES.slice(0,si).flatMap(s=>s.d)):[];list=old.length?shuffle(weighted(cur,11).concat(weighted(old,4))):weighted(cur,15)}}
   else if(mode==='weak')list=weighted(weakList(8),12);
   else if(mode==='retry')list=shuffle(opt.concat(opt));

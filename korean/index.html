@@ -455,14 +455,36 @@ function home(){
     }
     weeks.push(`<div class="week${w === curWeek ? " cur" : ""}"><div class="wk"><b>${w}주</b> ${p.name}</div><div class="days">${cells}</div></div>`);
   }
+  const sunW = isSun() ? weakPick() : null, sunV = sunW ? weakVoc().length : 0;
   view.innerHTML = `
     <div class="eyebrow">하루 30분 · 훈련 15분 + 책 읽기 · 12주 60일</div>
     <h2>${nextIdx + 1}일째 훈련을 할 차례예요</h2>
     <p class="lead">단어 탐정 → 책 덮고 쓰기 → 꼼꼼 읽기 → 단서 찾기 → 책 읽기. 주차가 올라갈수록 글이 길어지고 읽을 쪽수가 늘어요.</p>
-    <div class="row" style="margin:4px 0 16px"><button class="btn" id="goNext">${nextIdx + 1}일 시작하기</button></div>
+    ${sunW ? `<div class="note nudge" style="margin:4px 0 10px"><b>🔁 일요일은 약점 다시 짚기</b><br>지난 기록에서 가장 약했던 <b>${sunW.i + 1}일째 「${esc(sunW.r.title || "")}」</b>을 다시 해요. ${sunV ? `자주 틀린 낱말 ${sunV}개도 다시 풀고, ` : ""}요약은 부합률 80%가 넘어야 다음으로 가요.</div>
+    <div class="row" style="margin:4px 0 16px"><button class="btn" id="goWeak">약점 다시 짚기 시작</button><button class="btn ghost" id="goNext">${nextIdx + 1}일 새 훈련</button></div>` : `<div class="row" style="margin:4px 0 16px"><button class="btn" id="goNext">${nextIdx + 1}일 시작하기</button></div>`}
     <details ${curWeek > 1 ? "" : "open"}><summary class="muted">전체 12주 보기</summary><div class="weeks">${weeks.join("")}</div></details>`;
   $("#goNext").onclick = () => start(nextIdx);
+  if ($("#goWeak")) $("#goWeak").onclick = () => start(sunW.i, { weak: true });
   view.querySelectorAll(".day").forEach(b => b.onclick = () => start(+b.dataset.day));
+}
+
+// ---------- 일요일: 약점 다시 짚기 ----------
+const isSun = () => new Date().getDay() === 0;
+function recScore(r){ const f = (a, b) => b ? a / b : 1; return f(r.voc, r.vocN) + f(r.detail, r.detailN) + f(r.clue, r.clueN) + f(r.keys, r.keysN); }
+function weakPick(){
+  const rs = Object.entries(records).map(([i, r]) => ({ i: +i, r, sc: recScore(r) + ((r.retries || []).some(x => x.date === today()) || r.date === today() ? 9 : 0) }));
+  if (!rs.length) return null;
+  rs.sort((a, b) => a.sc - b.sc || b.i - a.i);
+  return rs[0];
+}
+function dayDataSync(i){ if (i < DAYS.length) return DAYS[i]; const pd = (window.PRE_DAYS || [])[i - DAYS.length]; return pd || genDays[i] || null; }
+function weakVoc(){
+  const rows = Object.entries(records).sort((a, b) => b[1].day - a[1].day).slice(0, 10), out = [], seen = new Set();
+  for (const [i, r] of rows) for (const w of (r.vocMiss || [])){
+    if (seen.has(w)) continue; const d = dayDataSync(+i); const v = d && (d.voc || []).find(x => x.o[x.a] === w);
+    if (v){ seen.add(w); out.push(v); }
+  }
+  return out.slice(0, 5);
 }
 
 // ---------- 오늘 문제 만들기 (11일째부터) ----------
@@ -615,7 +637,7 @@ function inWeek(arr, i){ const w = weekOf(i); return arr.find(x => w >= x.w[0] &
 function bookToday(i){ const sc = inWeek(SCHEDULE, i); return bookTypeToday(i) === "비문학" ? sc.non : sc.lit; }
 function pageGoal(i){ const w = weekOf(i); return w <= 2 ? 10 : w <= 6 ? 12 : 15; }
 function bookTypeToday(i){ return [0, 1, 3].includes(i % 5) ? "비문학" : "문학"; }
-async function start(i){
+async function start(i, o){
   view.innerHTML = `<div class="rest"><h2>${i + 1}일 문제를 준비하는 중…</h2><p class="lead">지호의 지난 기록을 보고 오늘 문제를 맞춤으로 만들고 있어요. 30초쯤 걸릴 수 있어요.</p></div>`;
   let d;
   try { d = await getDay(i); }
@@ -625,7 +647,7 @@ async function start(i){
       : e.code === "rate_limited" ? "잠깐 요청이 많았어요. 1~2분 뒤에 다시 눌러 주세요."
       : "문제를 만들다가 잘 안됐어요. 다시 눌러 주세요.";
     view.innerHTML = `<div class="rest"><h2>문제를 아직 못 만들었어요</h2><p class="lead">${msg}</p><div class="row" style="justify-content:center"><button class="btn" id="re">다시 만들기</button><button class="btn ghost" id="back">처음으로</button></div></div>`;
-    $("#re").onclick = () => start(i); $("#back").onclick = home; return;
+    $("#re").onclick = () => start(i, o); $("#back").onclick = home; return;
   }
   S = { i, d, mode: d.mode || "one", stage: 0, t0: Date.now(), q: 0,
     voc: d.voc.map(v => ({ ...v, ...shuffleOpts(v.o, v.a), first: null })),
@@ -634,6 +656,7 @@ async function start(i){
     summary1: "", summary2: "", copy: 0, keysHit: 0, fb: null, book: null };
   S.rev = dueWords().slice(0, 5).map(w => ({ id: w.id, first: null }));
   S.stages = (S.rev.length ? ["rev", "rest"] : []).concat(STAGES);
+  if (o && o.weak){ S.weak = true; const wv = weakVoc(); if (wv.length) S.voc = wv.map(v => ({ ...v, ...shuffleOpts(v.o, v.a), first: null })); S.stages = S.stages.filter(x => x !== "book"); }
   render();
 }
 function next(){ S.stage++; S.q = 0; render(); }
@@ -709,22 +732,28 @@ function copyRate(text){
   return cw.filter(w => pw.has(w)).length / cw.length;
 }
 function keyHits(text){ return S.d.key.filter(k => k.k.some(w => text.includes(w))); }
+function modelCopy(text){ const mw = new Set(words(S.d.model || "")); const cw = words(text); return cw.length ? cw.filter(w => mw.has(w)).length / cw.length : 0; }
 function renderWrite(){
-  const second = !!S.summary1;
+  const re = S.rewrite != null, second = !re && !!S.summary1;
   view.innerHTML = stepBar() + `
     <div class="eyebrow">${S.i + 1}일 · 책 덮고 쓰기</div>
-    <h2>${second ? "같은 뜻을 다른 말로 바꿔 볼까?" : MODE[S.mode].h}</h2>
-    <p class="lead">${second ? "책에 있던 낱말 대신 지호가 평소에 쓰는 말로 바꿔 써요. 뜻은 그대로, 말만 지호 말로요." : MODE[S.mode].lead}</p>
-    ${second ? `<p class="muted">처음 쓴 문장: ${esc(S.summary1)}</p>` : ""}
+    <h2>${re ? "빠진 핵심을 넣어서 다시 써 봐요" : second ? "같은 뜻을 다른 말로 바꿔 볼까?" : MODE[S.mode].h}</h2>
+    <p class="lead">${re ? `부합률이 80%가 넘어야 다음으로 가요. (지금 ${S.match}% · ${S.sumTry}번째 도전)` : second ? "책에 있던 낱말 대신 지호가 평소에 쓰는 말로 바꿔 써요. 뜻은 그대로, 말만 지호 말로요." : MODE[S.mode].lead}</p>
+    ${re ? `<div class="note nudge">${S.d.key.filter(k => !S.lastHits.includes(k.d)).map(k => "○ " + esc(k.d)).join("<br>") || "핵심은 들어 있어요. 선생님 말을 보고 더 분명하게 써 봐요."}${S.fb && S.fb.tip ? `<br>✏️ ${esc(S.fb.tip)}` : ""}</div>` : second ? `<p class="muted">처음 쓴 문장: ${esc(S.summary1)}</p>` : ""}
     <label for="sum" class="muted">지호의 말로 쓰기</label>
-    <textarea id="sum" class="wongoji" placeholder="${esc(MODE[S.mode].ph)}"></textarea>
+    <textarea id="sum" class="wongoji" placeholder="${esc(MODE[S.mode].ph)}">${re ? esc(S.rewrite) : ""}</textarea>
     <div class="row"><button class="btn" id="go" disabled>다 썼어요</button></div>
     <div id="fb"></div>`;
   const ta = $("#sum"), go = $("#go");
-  ta.oninput = () => go.disabled = ta.value.trim().length < MODE[S.mode].min;
+  ta.oninput = () => go.disabled = ta.value.trim().length < MODE[S.mode].min; ta.oninput();
   go.onclick = () => {
     const text = ta.value.trim();
-    if (!second){
+    if (re){
+      S.copy = copyRate(text); S.summary2 = text;
+      if (S.copy >= 0.6 || modelCopy(text) >= 0.7){
+        $("#fb").innerHTML = `<div class="note nudge">${S.copy >= 0.6 ? "글에 있던 말을 그대로 많이 옮겼어요." : "선생님 예시를 그대로 옮겼어요."} 뜻은 그대로 두고 지호 말로 바꿔 써 볼까?</div>`; return;
+      }
+    } else if (!second){
       S.summary1 = text; S.copy = copyRate(text);
       if (S.copy >= 0.6){
         const n = words(text).length, m = Math.round(S.copy * n);
@@ -737,18 +766,17 @@ function renderWrite(){
   };
 }
 async function feedback(text){
-  const hits = keyHits(text); S.keysHit = hits.length;
-  view.querySelector(".row").remove();
+  const hits = keyHits(text); S.keysHit = Math.max(S.keysHit || 0, hits.length); S.lastHits = hits.map(k => k.d); S.sumTry = (S.sumTry || 0) + 1;
+  const row = view.querySelector(".row"); if (row) row.remove();
+  const ta = $("#sum"); if (ta) ta.readOnly = true;
   const box = $("#fb");
   const keysHtml = S.d.key.map(k => `<li>${hits.includes(k) ? "✔" : "○"} ${esc(k.d)}</li>`).join("");
   box.innerHTML = `<div class="note ok"><b>핵심 체크</b><ul style="margin:6px 0 0;padding-left:18px">${keysHtml}</ul></div>
-    <div id="ai" class="muted" style="margin-top:10px">${sample ? "선생님 한마디를 받아 오는 중…" : ""}</div>
-    <details style="margin-top:10px"><summary class="muted">이렇게 쓸 수도 있어요</summary><p>${esc(S.d.model)}</p></details>
-    <div class="row"><button class="btn" id="go">다음: 꼼꼼 읽기</button></div>`;
-  $("#go").onclick = next;
-  if (!sample) return;
-  try {
-    const r = await sample.json(
+    <div id="ai" class="muted" style="margin-top:10px">${sample ? "선생님이 요약을 보고 있어요…" : ""}</div><div id="gate"></div>`;
+  let match = Math.round(hits.length / Math.max(1, S.d.key.length) * 100);
+  if (sample){
+    try {
+      const r = await sample.json(
 `너는 초등학교 3학년 아이의 국어 요약을 봐 주는 다정한 선생님이다.
 아이는 아래 글을 읽고, 글을 덮은 채 ${MODE[S.mode].ask} 썼다.
 평가 기준: (1) 글의 핵심 내용이 들어 있는가 (2) 글의 문장을 그대로 베끼지 않고 자기 말로 바꿨는가 (3) 중요하지 않은 세부 내용만 쓰지 않았는가.
@@ -758,12 +786,21 @@ async function feedback(text){
 [좋은 답의 예] ${S.d.model}
 [아이가 쓴 답] ${text}
 
-반드시 아래 JSON만 출력해. 반말로, 친근하고 구체적으로. '틀렸다' 대신 '이렇게 하면 더 좋아' 말투. 각 문장은 40자 이내.
-{"stars":1에서 3 사이 정수,"good":"잘한 점 한 문장","tip":"다음에 바로 해 볼 수 있는 고칠 점 한 문장","better":"아이 문장을 아이 말투를 살려 조금만 고친 예시 한 문장"}`,
-      { modelTier: "quick" });
-    S.fb = r;
-    $("#ai").innerHTML = `<div class="note ok"><b>선생님 한마디 ${"★".repeat(Math.max(1, Math.min(3, r.stars | 0)))}</b><br>👍 ${esc(r.good)}<br>✏️ ${esc(r.tip)}<br><span class="muted">고쳐 보면: ${esc(r.better)}</span></div>`;
-  } catch (e) { $("#ai").textContent = "선생님 한마디를 이번엔 못 받아 왔어요 (" + ((e && e.code) || "오류") + ")"; }
+match는 '부합률'이다: 아이 답이 핵심 내용과 과제에 얼마나 맞는지 0~100 정수. 낱말이 달라도 뜻이 같으면 인정한다. 핵심을 모두 담고 과제 형식에 맞으면 80 이상, 핵심이 하나라도 빠지거나 뜻이 틀리면 80 미만.
+반드시 아래 JSON만 출력해. 반말로, 친근하고 구체적으로. '틀렸다' 대신 '이렇게 하면 더 좋아' 말투. 각 문장은 40자 이내. match가 80 미만이면 better에 정답을 쓰지 말고 빈 문자열로 둬.
+{"match":0~100 정수,"stars":1에서 3 사이 정수,"good":"잘한 점 한 문장","tip":"빠진 핵심을 찾도록 돕는 힌트 한 문장","better":"아이 문장을 아이 말투를 살려 조금만 고친 예시 한 문장"}`,
+        { modelTier: "quick" });
+      S.fb = r; if (Number.isFinite(+r.match)) match = Math.max(0, Math.min(100, Math.round(+r.match)));
+      $("#ai").innerHTML = `<div class="note ok"><b>선생님 한마디 ${"★".repeat(Math.max(1, Math.min(3, r.stars | 0)))}</b><br>👍 ${esc(r.good)}<br>✏️ ${esc(r.tip)}${r.better && match >= 80 ? `<br><span class="muted">고쳐 보면: ${esc(r.better)}</span>` : ""}</div>`;
+    } catch (e) { $("#ai").textContent = "선생님 한마디를 이번엔 못 받아 와서 핵심 체크로 봤어요 (" + ((e && e.code) || "오류") + ")"; }
+  }
+  if (modelCopy(text) >= 0.7) match = Math.min(match, 60);
+  S.match = match; const pass = match >= 80;
+  $("#gate").innerHTML = `<div class="note ${pass ? "ok" : "nudge"}" style="margin-top:10px"><b>부합률 ${match}%</b> ${pass ? "· 통과! 잘했어요." : "· 80%가 넘어야 다음으로 갈 수 있어요. ○ 표시된 핵심을 넣어 다시 써 봐요."}</div>
+    ${pass || S.sumTry >= 3 ? `<details style="margin-top:10px"${!pass ? " open" : ""}><summary class="muted">이렇게 쓸 수도 있어요</summary><p>${esc(S.d.model)}</p>${!pass ? `<p class="muted">그대로 옮기지 말고, 보고 나서 지호 말로 써요.</p>` : ""}</details>` : ""}
+    <div class="row">${pass ? `<button class="btn" id="go">다음: 꼼꼼 읽기</button>` : `<button class="btn" id="re2">다시 쓰기</button>`}</div>`;
+  if (pass){ S.rewrite = null; $("#go").onclick = next; }
+  else $("#re2").onclick = () => { S.rewrite = text; renderWrite(); };
 }
 
 // 3. 꼼꼼 읽기 (조건 낱말에 동그라미 → 답 고르기)
@@ -1185,7 +1222,7 @@ function renderEnd(){
     clueTap: cnt(S.clue, "clueFirst"), clue: cnt(S.clue, "first"), clueN: S.clue.length,
     whyClue: S.why ? !!S.why.clueFirst : null, whyOk: S.why ? !!S.why.first : null,
     summary1: S.summary1, summary2: S.summary2, copyPct: Math.round(S.copy * 100),
-    keys: S.keysHit, keysN: S.d.key.length, mode: S.mode, week: weekOf(S.i),
+    keys: S.keysHit, keysN: S.d.key.length, match: S.match == null ? null : S.match, sumTries: S.sumTry || 0, weak: !!S.weak, mode: S.mode, week: weekOf(S.i),
     vocMiss: S.voc.filter(v => v.first === false).map(v => v.o[v.a]), title: S.d.t, aiStars: S.fb ? (S.fb.stars | 0) : null,
     attempts: ((records[S.i] && records[S.i].attempts) || 0) + 1,
     book: S.book,
@@ -1199,7 +1236,7 @@ function renderEnd(){
     // 다시 한 날은 첫 기록을 공식 기록으로 두고, 다시 한 결과는 따로 남김
     saved = { ...old, attempts: rec.attempts, retries: (old.retries || []).concat([{ date: rec.date, minutes: rec.minutes, stars: rec.stars, voc: rec.voc, detail: rec.detail, clue: rec.clue, copyPct: rec.copyPct, summary1: rec.summary1, readMin: rec.book ? rec.book.minutes : null }]).slice(-5) };
   }
-  records[S.i] = saved; saveLocal(); updateStars(); try { autoDone("korean"); } catch (e) {}
+  records[S.i] = saved; saveLocal(); updateStars(); try { if (!isSun() || S.weak) autoDone("korean"); } catch (e) {}
   if (db) db.collection("sessions").doc("day" + String(rec.day).padStart(2, "0")).set(saved).catch(() => {});
   view.innerHTML = stepBar() + `<div class="rest">
     <h2>${S.i + 1}일 훈련 끝!</h2>
@@ -2315,11 +2352,18 @@ function kbFlow(f){
 
 사진이 조금 흐리거나 기울었거나 밑줄·손글씨가 있어도, 읽을 수 있는 만큼 읽고 평가해. 사진에 글자가 전혀 없거나 사진 자체가 없을 때만 {"unreadable":true} 를 출력해.
 아니면 반드시 아래 JSON만 출력해. 반말로, 친근하고 구체적으로. '틀렸다' 대신 '이렇게 하면 더 좋아' 말투. 각 문장은 45자 이내.
-{"title":"지문 제목이나 주제 (15자 이내)","stars":1에서 3 사이 정수,"good":"잘한 점 한 문장","tip":"다음에 바로 해 볼 수 있는 고칠 점 한 문장","better":"아이 문장을 아이 말투를 살려 조금만 고친 예시 한 문장","gist":"선생님이 쓴 이 글의 핵심 한 문장"}`,
+match는 '부합률': 아이 문장이 지문 전체 핵심과 얼마나 맞는지 0~100 정수(낱말이 달라도 뜻이 같으면 인정, 작은 세부만 쓰거나 핵심이 빠지면 80 미만). match가 80 미만이면 better에 정답을 쓰지 말고 빈 문자열.
+{"title":"지문 제목이나 주제 (15자 이내)","match":0~100 정수,"stars":1에서 3 사이 정수,"good":"잘한 점 한 문장","tip":"다음에 바로 해 볼 수 있는 고칠 점 한 문장","better":"아이 문장을 아이 말투를 살려 조금만 고친 예시 한 문장","gist":"선생님이 쓴 이 글의 핵심 한 문장"}`,
         { modelTier: "quick", image: K.pic });
-      if (r && r.good){ K.fb = r;
-        box.innerHTML = `<div class="note ok"><b>선생님 한마디 ${"★".repeat(Math.max(1, Math.min(3, r.stars | 0)))}</b>${r.title ? ` · 「${esc(r.title)}」` : ""}<br>👍 ${esc(r.good)}<br>✏️ ${esc(r.tip)}<br><span class="muted">고쳐 보면: ${esc(r.better)}</span>${r.gist ? `<br><span class="muted">선생님의 한 문장: ${esc(r.gist)}</span>` : ""}</div>`;
-        return doneBtn(); }
+      if (r && r.good){ K.fb = r; K.try = (K.try || 0) + 1;
+        const m = Number.isFinite(+r.match) ? Math.max(0, Math.min(100, Math.round(+r.match))) : 100, pass = m >= 80; K.match = m;
+        box.innerHTML = `<div class="note ok"><b>선생님 한마디 ${"★".repeat(Math.max(1, Math.min(3, r.stars | 0)))}</b>${r.title ? ` · 「${esc(r.title)}」` : ""}<br>👍 ${esc(r.good)}<br>✏️ ${esc(r.tip)}${pass && r.better ? `<br><span class="muted">고쳐 보면: ${esc(r.better)}</span>` : ""}${r.gist && (pass || K.try >= 3) ? `<br><span class="muted">선생님의 한 문장: ${esc(r.gist)}</span>` : ""}</div>
+          <div class="note ${pass ? "ok" : "nudge"}" style="margin-top:8px"><b>부합률 ${m}%</b> ${pass ? "· 통과!" : "· 80%가 넘어야 끝낼 수 있어요. 힌트를 보고 고쳐 써 봐요."}</div>`;
+        if (pass) return doneBtn();
+        const old = $("#kbDone"); if (old) old.closest(".row").remove();
+        ta.readOnly = false; box.insertAdjacentHTML("beforeend", `<div class="row"><button class="btn" id="kbAgain">고쳐서 다시 보내기</button></div>`);
+        $("#kbAgain").onclick = () => { const v = ta.value.trim(); if (v.length < 8) return; if (v === text){ $("#kbAgain").textContent = "문장을 고친 뒤 눌러요"; return; } text = v; ta.readOnly = true; analyze(); };
+        return; }
       retryBtns(r && r.unreadable ? "선생님이 사진 속 지문을 못 읽었어요. 다시 분석하기를 눌러 보고, 그래도 안 되면 지문이 화면에 꽉 차게 다시 찍어 볼까?" : "선생님 대답이 이상하게 왔어요. 다시 분석해 볼까?");
     } catch (er) { retryBtns(`선생님 한마디를 이번엔 못 받아 왔어요 (${esc((er && er.code) || "오류")}). 다시 분석해 볼까?`); }
   }
@@ -2327,7 +2371,7 @@ function kbFlow(f){
   function finish(){
       const d = today(); QD.days[d] = QD.days[d] || { manual: {} }; QD.days[d].manual = QD.days[d].manual || {};
       const b = K.fb || {};
-      QD.days[d].manual.kb = { sum: text, title: b.title || "", stars: b.stars | 0, good: b.good || "", tip: b.tip || "", better: b.better || "", gist: b.gist || "", photo: !!K.pic, at: Date.now() };
+      QD.days[d].manual.kb = { sum: text, match: K.match == null ? null : K.match, tries: K.try || 0, title: b.title || "", stars: b.stars | 0, good: b.good || "", tip: b.tip || "", better: b.better || "", gist: b.gist || "", photo: !!K.pic, at: Date.now() };
       qSave(); try { autoDone("kbook"); } catch (e) {} updateStars(); todayView();
   }
 }

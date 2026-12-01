@@ -693,6 +693,8 @@ function wkRange(w){const a=new Date(START);a.setDate(a.getDate()+(w-1)*7);const
 const best=id=>(S.les[id]&&S.les[id].best)||0;
 const unlocked=id=>S.open||id===1||best(id-1)>0||!!S.les[id];
 const totalStars=()=>LESSONS.reduce((s,L)=>s+best(L.id),0);
+const isSun=()=>new Date().getDay()===0;
+const weakLesson=()=>{const acc=L=>{const ks=(L.k||[]).map(k=>S.keys[k]).filter(x=>x&&x[1]);return ks.length?ks.reduce((t,x)=>t+x[0]/x[1],0)/ks.length:1};const done=LESSONS.filter(L=>S.les[L.id]&&S.les[L.id].tries);if(!done.length)return null;return done.map(L=>({L,sc:best(L.id)+acc(L)*3-(S.les[L.id].date===today()?-9:0)})).sort((a,b)=>a.sc-b.sc)[0].L};
 const recLesson=()=>LESSONS.find(L=>best(L.id)===0&&unlocked(L.id))||LESSONS.find(L=>best(L.id)<3)||LESSONS[23];
 
 /* ---------- 화면 ---------- */
@@ -704,12 +706,12 @@ function render(){const v=view();document.querySelectorAll('#tabs button').forEa
   $('#pill').innerHTML=`${star(1)}${totalStars()} <span class="small mute">/ 72</span>`;
   TG=null;$('#app').innerHTML=v==='warm'?vWarm():v==='lesson'?vLesson():v==='map'?vMap():v==='lab'?vLab():v==='parent'?vParent():vToday();paintSync();}
 
-function vToday(){const wk=weekNow(),L=recLesson();const d=S.daily[today()]||{};
+function vToday(){const wk=weekNow(),WL=isSun()?weakLesson():null,L=WL||recLesson();const d=S.daily[today()]||{};
   const items=[['warm','칠교 워밍업 5분 (누르면 시작!)'],['les','오늘의 수업 1개'],['hand','손으로 해보기 활동'],['rest','5분 쉬기']];
   return`<section class="hero">
   <div class="card"><div class="wk">${wk===0?'12월 1일 시작! 미리 해 봐도 좋아요':`${wk}주차 · ${wkRange(wk)}`}</div>
-   <h1>오늘은<br>「${L.t}」</h1><p class="mute" style="margin:0">${L.u} · ${L.w}주차 수업</p>
-   <div class="row"><button class="btn" data-a="start" data-id="${L.id}">시작하기</button>${stars(best(L.id))}</div>
+   <h1>${WL?'🔁 일요일 약점 다시 짚기<br>':'오늘은<br>'}「${L.t}」</h1><p class="mute" style="margin:0">${WL?'지난 기록에서 가장 약했던 수업이에요. 틀렸던 부분을 다시 풀어요.':`${L.u} · ${L.w}주차 수업`}</p>
+   <div class="row"><button class="btn" data-a="start" data-id="${L.id}"${WL?' data-w="1"':''}>${WL?'약점 다시 짚기 시작':'시작하기'}</button>${stars(best(L.id))}</div>
    <div class="daily">${items.map(([k,t])=>`<button class="chk ${d[k]?'on':''}" data-a="${k==='warm'&&!d[k]?'warmStart':'daily'}" data-k="${k}"><span class="bx"></span><span>${t}</span></button>`).join('')}</div>
   </div>
   <div class="card"><div class="bigfig">${L.f()}</div>
@@ -830,13 +832,13 @@ function vParent(){if(pinOK&&Date.now()-pinT>10*60*1000)pinOK=false;if(!pinOK||P
 /* ---------- 동작 ---------- */
 function startLesson(id){const L=LESSONS[id-1];if(!L||!unlocked(id))return;cur={L,step:'concept',qs:makeQs(L),i:0,sel:null,out:{},cells:new Set(),tries:0,state:'',res:[],t0:0};render();scrollTo(0,0)}
 function autoDone(key){try{if(!FB||!FB.user)return;const em=(FB.user.email||'').toLowerCase(),d=new Date(),t=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;FB.FS.setDoc(FB.FS.doc(FB.FS.getFirestore(),'done',em,'days',t),{auto:{[key]:Date.now()},date:t,who:em},{merge:true}).catch(()=>{})}catch(e){}}
-function finish(){autoDone('dohyung');const c=cur,L=c.L;const fo=c.res.filter(r=>r.ok).length,st=fo>=5?3:fo>=4?2:fo>=3?1:0;
+function finish(){if(!isSun()||cur.weak)autoDone('dohyung');const c=cur,L=c.L;const fo=c.res.filter(r=>r.ok).length,st=fo>=5?3:fo>=4?2:fo>=3?1:0;
   const r=S.les[L.id]||{best:0,tries:0};r.tries++;r.best=Math.max(r.best,st);r.last=fo;r.date=today();S.les[L.id]=r;
   c.res.forEach(x=>{const k=S.keys[x.key]||[0,0];k[1]++;if(x.ok)k[0]++;S.keys[x.key]=k;if(!x.ok){S.qw[1]++;if(x.quick)S.qw[0]++;S.log.unshift({d:today(),l:L.id,k:x.key,q:x.txt.slice(0,80),quick:x.quick})}});
   S.log=S.log.slice(0,60);const d=S.daily[today()]||{};d.les=1;S.daily[today()]=d;c.step='done';save();render();scrollTo(0,0)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a;
   if(a==='go'){cur=null;W_=null;if(b.dataset.v!=='parent'){pinOK=false;PIN.mode='';PIN.buf=''}if(location.hash==='#'+b.dataset.v)render();else location.hash=b.dataset.v;return}
-  if(a==='start'){W_=null;return startLesson(+b.dataset.id)}
+  if(a==='start'){W_=null;startLesson(+b.dataset.id);if(cur&&b.dataset.w==='1')cur.weak=1;return}
   if(a==='warmStart'){const list=warmSet();W_={list,i:0,t0:Date.now(),solved:0,hints:0,timeUp:false,done:false,tg:tgSetup(list[0])};render();return scrollTo(0,0)}
   if(a==='wnext'||a==='wskip'){const w=W_;if(w.i>=w.list.length-1||w.timeUp){w.done=true;const d=S.daily[today()]||{};d.warm=1;S.daily[today()]=d;S.tgc=(S.tgc||0)+w.solved;S.tgh=(S.tgh||0)+w.hints;save()}else{w.i++;w.tg=tgSetup(w.list[w.i])}render();return scrollTo(0,0)}
   if(a==='wquit'){W_=null;return render()}
