@@ -102,14 +102,15 @@ function render(){
  let h=nx?'<section class="next"><small>다음에 볼 영상</small><h2>'+nx.t+'</h2><a href="'+Y(nx.id)+'" target="_blank" rel="noopener">▶ 바로 보기</a></section>':'<section class="next"><small>완료</small><h2>모든 영상을 다 봤어요!</h2></section>';
  h+='<div class="prog"><span>본 영상 '+seen+' / '+all.length+'</span><span>'+Math.round(seen/all.length*100)+'%</span></div><div class="bar"><i style="width:'+(seen/all.length*100)+'%"></i></div>';
  h+=c.map(k=>{const ids=k.v.concat((k.x||[]).map(x=>x[0]));const d=ids.every(i=>S[i])&&(!k.hw||S['hw'+tab+'-'+k.w]);
-  return '<article class="wk'+(d?' done':'')+'"><h3>'+(k.n||k.w+'주차')+' <span>'+(k.d?'수업일 '+k.d:'')+(d?' ✓ 끝':'')+'</span></h3>'+
+  return '<article class="wk'+(d?' done':'')+'"><h3>'+(k.n||k.w+'주차')+' <span>'+studied(k,ids)+(d?' ✓ 끝':'')+'</span></h3>'+
   k.v.map((id,i)=>row(id,'수업 영상 '+(i+1))).join('')+(!k.hw&&k.x?k.x.map(([id,t])=>row(id,t)).join(''):'')+
   (k.none?'<div class="hw"><strong>숙제 없음</strong> · '+k.none+'</div>':'')+(k.hw?'<div class="hw"><strong>숙제</strong><ul>'+k.hw.map(t=>'<li>'+t+'</li>').join('')+'</ul>'+(k.x||[]).map(([id,t])=>row(id,t)).join('')+'<label class="c"><input type="checkbox" class="chk" data-id="hw'+k.w+'"'+(S['hw'+tab+'-'+k.w]?' checked':'')+'> 숙제 끝냈어요</label></div>':'')+'</article>'}).join('');
  h+=(PL2&&tab==='2'?'<p><a href="'+PL2+'" target="_blank" rel="noopener">유튜브 재생목록 전체 보기</a></p>':'')+'<p class="rule">혼자 풀 때는 연필로만! 볼펜·형광펜은 수업 시간에 같이 해요. 컨디션 좋을 때 집중해서 풀기.</p><button class="reset" id="rs">체크 모두 지우기</button>';
  m.innerHTML=h;
 }
+function studied(k,ids){const ds=ids.concat(k.hw?['hw'+tab+'-'+k.w]:[]).map(i=>S[i]).filter(v=>typeof v==='string').sort();if(!ds.length)return'';const f=x=>+x.slice(5,7)+'/'+ +x.slice(8);const a=f(ds[0]),b=f(ds[ds.length-1]);return '공부한 날 '+(a===b?a:a+'~'+b)}
 function row(id,t){return '<div class="v'+(S[id]?' seen':'')+'"><a href="'+Y(id)+'" target="_blank" rel="noopener" data-open="'+id+'"><b>▶</b>'+t+'</a><input type="checkbox" class="chk" aria-label="'+t+' 봤어요" data-id="'+id+'"'+(S[id]?' checked':'')+'></div>'}
-m.addEventListener('change',e=>{const id=e.target.dataset.id;if(!id)return;if(e.target.checked)S[id]=1;else delete S[id];save();render()});
+m.addEventListener('change',e=>{const id=e.target.dataset.id;if(!id)return;if(e.target.checked){const t=new Date();S[id]=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}else delete S[id];save();render()});
 m.addEventListener('click',e=>{if(e.target.id==='rs'){const b=e.target;if(b.dataset.c){S={};save();render()}else{b.dataset.c=1;b.textContent='한 번 더 누르면 지워져요'}}});
 ['1','2'].forEach(n=>document.getElementById('t'+n).addEventListener('click',()=>{tab=n;try{localStorage.setItem('cbr-tab',n)}catch(e){}render()}));
 render();
