@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="추론비판독해">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<link rel="icon" href="../icon-192.png">
+<script src="../config.js"></script>
+<title>추론비판독해 강의</title>
+<meta name="description" content="국어 추론비판독해 1·2(각 12주) 수업 녹화본을 주차 순서대로 모아 둔 강의 목록 앱. 영상 버튼을 누르면 유튜브가 열리고, 본 영상과 끝낸 숙제를 체크하면 로그인한 계정에 저장되어 여러 기기에서 이어지고, 다음에 볼 영상이 맨 위에 표시된다. 연필 노란색 바탕의 학습 플래너 느낌.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Black+Han+Sans&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fffdf6,#17161a);--ink:light-dark(#1f1d1a,#f1ede4);--mut:light-dark(#6b665c,#a8a296);--pen:#f5c400;--lead:light-dark(#2b2b2e,#e8e4da);--card:light-dark(#fff,#211f24);--line:light-dark(#e7e1d1,#34313a);--ok:light-dark(#1f7a4d,#5fd49a);--red:light-dark(#c2410c,#fb923c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--pen);color:#1f1d1a;padding:22px 16px 0}
+.w{max-width:860px;margin:0 auto}
+h1{font:400 clamp(30px,7vw,46px)/1.05 "Black Han Sans",sans-serif;margin:0 0 6px}
+header p{margin:0 0 16px;font-size:15px}
+.tabs{display:flex;gap:6px}
+.tabs button{flex:1;font:inherit;font-size:17px;font-weight:700;border:0;border-radius:14px 14px 0 0;padding:12px 8px;min-height:48px;background:#e0b300;color:#1f1d1a;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+main{padding:18px 16px 40px}
+.next{background:var(--lead);color:var(--bg);border-radius:20px;padding:20px;margin-bottom:22px}
+.next small{color:var(--pen);font-weight:700;font-size:14px}
+.next h2{font:400 26px/1.15 "Black Han Sans",sans-serif;margin:4px 0 12px}
+.next a{display:inline-flex;align-items:center;gap:8px;background:var(--pen);color:#1f1d1a;text-decoration:none;font-weight:700;font-size:18px;padding:12px 20px;border-radius:999px;min-height:48px}
+.bar{height:10px;background:var(--line);border-radius:9px;overflow:hidden;margin:6px 0 18px}.bar i{display:block;height:100%;background:var(--pen)}
+.prog{display:flex;justify-content:space-between;font-size:14px;color:var(--mut)}
+.wk{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.wk.done{opacity:.7}
+.wk h3{margin:0 0 10px;font:400 21px/1.2 "Black Han Sans",sans-serif;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.wk h3 span{font:14px "Gowun Dodum",sans-serif;color:var(--mut)}
+.v{display:flex;align-items:center;gap:10px;border-top:1px dashed var(--line);padding:8px 0}
+.v a{flex:1;color:var(--ink);text-decoration:none;font-weight:700;padding:8px 0;min-height:44px;display:flex;align-items:center;gap:10px}
+.v a b{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#e53935;color:#fff;font-size:13px;flex:none}
+.v.seen a{color:var(--mut);text-decoration:line-through}
+.chk{width:26px;height:26px;accent-color:var(--ok);flex:none;cursor:pointer}
+label.c{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);cursor:pointer;min-height:44px}
+.hw{margin-top:8px;background:light-dark(#fff7d1,#2c2716);border-radius:12px;padding:10px 12px}
+.hw strong{color:var(--red)}
+.hw ul{margin:4px 0 0;padding-left:20px}
+.rule{font-size:14px;color:var(--mut);border-left:4px solid var(--pen);padding:6px 12px;margin:20px 0}
+.empty{text-align:center;padding:30px 10px}
+.empty a{display:inline-block;margin-top:10px;background:var(--pen);color:#1f1d1a;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:700}
+.reset{font:inherit;font-size:14px;background:none;border:1px solid var(--line);color:var(--mut);border-radius:10px;padding:8px 14px;cursor:pointer;min-height:44px}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+</style></head><body>
+<header><div class="w"><h1>추론비판독해</h1><p><a href="../" style="color:inherit">← 우리가족</a> · 지호 국어 수업 녹화본, 주차 순서대로 · <span id="cloud">이 기기에 저장 중</span></p>
+<div class="tabs" role="tablist"><button id="t1" role="tab">추론비판독해 1</button><button id="t2" role="tab">추론비판독해 2</button></div></div></header>
+<main class="w" id="m"></main>
+<script>
+{
+const Y=id=>'https://youtu.be/'+id;
+const C1=[
+ {w:1,d:'5.10',v:['sixScr2SLV0','L7oZ79qA86w'],none:'배우는 단계라 숙제 없음'},
+ {w:2,d:'5.17',v:['sVbgltAJb-k','Y0--1NyrIQM'],none:'주요 표현을 배우는 단계라 숙제 없음'},
+ {w:3,d:'5.24',v:['ieCgr2vefBs','ZinnGvOkC2I'],hw:['교재 p20, 23, 24 혼자 풀고 채점하기','그다음 숙제 풀이 영상(15분) 보기: 실시간 수업 들었어도 꼭!'],x:[['nS0DWoYzbjc','숙제 풀이 영상 (15분)']]},
+ {w:4,d:'5.31',v:['sS4gZKuZDfo','8Kl95lCrsk4'],hw:['교재 p48~55 풀기 (연필로만, 채점은 수업 때 같이)','금요일 이후에 푸는 걸 권장','5월의 한자 4가지 영상(6분) 보기'],x:[['KIeSkSdiJyc','5월의 한자 4가지 (6분)']]},
+ {w:5,d:'6.7',v:['dp50BeKHQS0','ZKSHz8smUzw'],hw:['교재 56~59, 64~67, 72~75 풀고 채점까지 (고칠 필요 없음)','이번 주 금토일에 풀기 권장']},
+ {w:6,d:'6.14',v:['6dEFR__puaM','tNIjIraHR5Q'],hw:['교재 76~79, 84~87 풀고 채점 후 틀린 것 고치기']},
+ {w:7,d:'6.21',v:['6jzkBK0OL8M','awGb2M2vRjk'],hw:['교재 88~91, 96~99, 104~107 풀고 채점 후 고치기','끊어읽기는 필수!']},
+ {w:8,d:'6.28',v:['zA_L3UIAUiE','FxAPfMrwT_g'],hw:['교재 92~95, 112~115 풀고 채점 후 고치기','끊어읽기는 필수!']},
+ {w:9,d:'7.5 휴강',v:[],hw:['선생님 사정으로 수업이 취소된 주예요. 이 주 내용(p92~95, 112~115)은 10주차 아래 보충 영상으로 나와요','교재 p108~111, 116~119, 152~155 풀고 채점 후 틀린 것 고치기']},
+ {w:10,d:'7.12',v:['9ukMpAgWnHU','o5xkRv9NYNY'],hw:['10주차 수업을 먼저 듣고, 아래 9주차 보충 영상 2개를 필기하면서 보기','11주차 전까지 미리 풀어올 문제는 없음'],x:[['Am54iYWXulc','9주차 보충: p92~95 설명'],['1qZIcfdhNaY','9주차 보충: p112~115 설명']]},
+ {w:11,d:'7.19',v:['wBHIVITLWqo','U2GJIb9RpUs'],hw:['교재 p100~103, 120~123, 136~139, 160~163 풀고 채점 후 고치기','11주차 때 푼 지문 2개 중 수업 때 안 한 문제는 스스로 공부하기','마지막 숙제라 분량이 많아요']},
+ {w:12,d:'7.26',v:['oPfeRqAU11k','Z6Ys3t7Mkjg'],none:'1편 마지막 수업'},
+ {w:13,n:'1편 마무리 보충',d:'8.2',v:[],x:[['gsw7BwzDjEw','시 2편 감상'],['4PAtuDBuFLk','6~7월 한자 어휘 총정리 (사자성어 12개)'],['AKVkcaPuwmI','3달 독해 방법 총정리 + 남은 부분 공부법']]}
+];
+const PL2='https://www.youtube.com/playlist?list=PLWOCh0SWBDVk';
+const C2=[
+ {w:1,d:'8.9',v:['AE3UfMAEpRo','HciqtxfFFnk'],none:'배우는 단계라 숙제 없음'},
+ {w:2,d:'8.16',v:['e7lKkE_0eV4','WhzPWhjJzww'],none:'배우는 단계라 숙제 없음'},
+ {w:3,d:'8.23',v:['_bko0UHy-WQ','we3953Tuyxg'],hw:['교재 80~83, 108~111 풀고 채점까지 (고칠 필요 없음, 수업 때 같이)','끊어읽기는 습관으로 연습']},
+ {w:4,d:'8.30',v:['4zZ0b221gJo','QykPGeT_NLs'],hw:['교재 48~51, 68~71 풀고 채점까지 (고칠 필요 없음)']},
+ {w:5,d:'9.6',v:['eC4XQEPuKpg','CDfAbAtemDI'],hw:['교재 56~59, 64~67 풀고 채점까지 (고칠 필요 없음)','끊어읽기는 마침표가 있을 때만 표시해도 돼요']},
+ {w:6,d:'9.13',v:['CMJ_YpL2VB4','WvWF3yXf6P8'],hw:['교재 92~95, 124~127 풀고 채점까지 (고칠 필요 없음)']},
+ {w:7,d:'9.20',v:['XoRI6Y0d1FU','Kw4Pu65u73Q'],none:'추석 연휴라 숙제 없음'},
+ {w:8,d:'9.27',v:['YQ0ZpCDHaLE','qUnutxF5yEA'],hw:['교재 136~143 풀고 채점까지 (고칠 필요 없음)']},
+ {w:9,d:'10.4',v:['9UdzlWGC3t0','nkYvFsnBKRU'],hw:['교재 72~75, 144~147 풀고 채점까지 (고칠 필요 없음)']},
+ {w:10,d:'10.11',v:['2zfu-z4fHto','vnbWisxCCaQ'],hw:['교재 100~103, 112~115, 164~167 풀고 채점 후 틀린 것 고치기']},
+ {w:11,d:'10.18',v:['xntiIUUFfnE','d5I4VHAa090'],hw:['교재 96~99, 152~155 풀고 채점 후 틀린 것 고치기','금토일에 풀기 권장, 많이 틀려도 괜찮아요 (원래 어려운 지문)']},
+ {w:12,d:'10.25',v:['G-2Nk--pdh4','2IgSnkoSzw4'],hw:['2편 교재에서 아직 안 푼 부분은 혼자 풀고 답지로 채점 후 고치기 (배운 방법으로 다 풀 수 있음)','문제집 풀다 기억 안 나는 게 있으면 2편 교재를 다시 넘겨보기']},
+ {w:13,n:'추가 영상',d:'11.1',v:[],x:[['zkHjTZCMu04','12회차에 못 끝낸 p152~155 설명']]}
+];
+let S={};try{S=JSON.parse(localStorage.getItem('cbr-seen')||'{}')}catch(e){}
+try{if(!localStorage.getItem('cbr-seed1')){C1.filter(k=>k.w<=5).forEach(k=>{k.v.concat((k.x||[]).map(x=>x[0])).forEach(i=>S[i]=1);if(k.hw)S['hw1-'+k.w]=1});localStorage.setItem('cbr-seed1','1');localStorage.setItem('cbr-seen',JSON.stringify(S))}}catch(e){C1.filter(k=>k.w<=5).forEach(k=>k.v.forEach(i=>S[i]=1))}
+let REF=null,synced=false;
+const save=()=>{try{localStorage.setItem('cbr-seen',JSON.stringify(S))}catch(e){}if(REF&&synced)REF.set({seen:S,at:Date.now()}).catch(()=>{})};
+function cloudNote(t){const n=document.getElementById('cloud');if(n)n.textContent=t}
+let tab='1';try{tab=localStorage.getItem('cbr-tab')||'1'}catch(e){}
+const m=document.getElementById('m');
+function items(c){const a=[];c.forEach(k=>{k.v.forEach((id,i)=>a.push({id,t:k.w+'주차 수업 영상 '+(i+1)}));(k.x||[]).forEach(([id,t])=>a.push({id,t:(k.n||k.w+'주차')+' '+t}))});return a}
+function render(){
+ document.getElementById('t1').setAttribute('aria-selected',tab==='1');
+ document.getElementById('t2').setAttribute('aria-selected',tab==='2');
+ const c=tab==='1'?C1:C2;
+ if(!c.length){m.innerHTML='<div class="empty"><h2>추론비판독해 2</h2><p>재생목록 주소가 중간에 잘려서 아직 영상을 넣지 못했어요.<br>전체 주소를 받으면 주차별로 채워 넣을게요.</p>'+(PL2?'<a href="'+PL2+'" target="_blank" rel="noopener">유튜브 재생목록 열기</a>':'')+'</div>';return}
+ const all=items(c),seen=all.filter(x=>S[x.id]).length,nx=all.find(x=>!S[x.id]);
+ let h=nx?'<section class="next"><small>다음에 볼 영상</small><h2>'+nx.t+'</h2><a href="'+Y(nx.id)+'" target="_blank" rel="noopener">▶ 바로 보기</a></section>':'<section class="next"><small>완료</small><h2>모든 영상을 다 봤어요!</h2></section>';
+ h+='<div class="prog"><span>본 영상 '+seen+' / '+all.length+'</span><span>'+Math.round(seen/all.length*100)+'%</span></div><div class="bar"><i style="width:'+(seen/all.length*100)+'%"></i></div>';
+ h+=c.map(k=>{const ids=k.v.concat((k.x||[]).map(x=>x[0]));const d=ids.every(i=>S[i])&&(!k.hw||S['hw'+tab+'-'+k.w]);
+  return '<article class="wk'+(d?' done':'')+'"><h3>'+(k.n||k.w+'주차')+' <span>'+(k.d?'수업일 '+k.d:'')+(d?' ✓ 끝':'')+'</span></h3>'+
+  k.v.map((id,i)=>row(id,'수업 영상 '+(i+1))).join('')+(!k.hw&&k.x?k.x.map(([id,t])=>row(id,t)).join(''):'')+
+  (k.none?'<div class="hw"><strong>숙제 없음</strong> · '+k.none+'</div>':'')+(k.hw?'<div class="hw"><strong>숙제</strong><ul>'+k.hw.map(t=>'<li>'+t+'</li>').join('')+'</ul>'+(k.x||[]).map(([id,t])=>row(id,t)).join('')+'<label class="c"><input type="checkbox" class="chk" data-id="hw'+k.w+'"'+(S['hw'+tab+'-'+k.w]?' checked':'')+'> 숙제 끝냈어요</label></div>':'')+'</article>'}).join('');
+ h+=(PL2&&tab==='2'?'<p><a href="'+PL2+'" target="_blank" rel="noopener">유튜브 재생목록 전체 보기</a></p>':'')+'<p class="rule">혼자 풀 때는 연필로만! 볼펜·형광펜은 수업 시간에 같이 해요. 컨디션 좋을 때 집중해서 풀기.</p><button class="reset" id="rs">체크 모두 지우기</button>';
+ m.innerHTML=h;
+}
+function row(id,t){return '<div class="v'+(S[id]?' seen':'')+'"><a href="'+Y(id)+'" target="_blank" rel="noopener" data-open="'+id+'"><b>▶</b>'+t+'</a><input type="checkbox" class="chk" aria-label="'+t+' 봤어요" data-id="'+id+'"'+(S[id]?' checked':'')+'></div>'}
+m.addEventListener('change',e=>{const id=e.target.dataset.id;if(!id)return;if(e.target.checked)S[id]=1;else delete S[id];save();render()});
+m.addEventListener('click',e=>{if(e.target.id==='rs'){const b=e.target;if(b.dataset.c){S={};save();render()}else{b.dataset.c=1;b.textContent='한 번 더 누르면 지워져요'}}});
+['1','2'].forEach(n=>document.getElementById('t'+n).addEventListener('click',()=>{tab=n;try{localStorage.setItem('cbr-tab',n)}catch(e){}render()}));
+render();
+const gateEl=document.createElement('div');document.body.appendChild(gateEl);
+function gate(msg,loading){gateEl.innerHTML='<div style="position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:50;padding:20px"><div class="wk" style="max-width:420px;width:100%;text-align:center"><h1 style="font:400 30px \'Black Han Sans\',sans-serif;margin:0 0 8px">추론비판독해</h1>'+(loading?'<p>로그인 확인 중…</p>':'<p>본 영상 기록을 저장하려면 구글 계정으로 로그인해요.</p>'+(msg?'<p style="color:var(--red)">'+msg+'</p>':'')+'<button class="reset" id="gLogin" style="background:var(--pen);color:#1f1d1a;border:0;font-weight:700;font-size:17px;padding:12px 22px">Google로 로그인</button><p style="font-size:14px;color:var(--mut)">카카오톡 안 브라우저에서는 로그인이 안 돼요. Chrome이나 Safari로 열어 주세요.</p>')+'</div></div>';const b=document.getElementById('gLogin');if(b)b.onclick=login}
+let FB=null;
+async function login(){try{await FB.AU.signInWithPopup(FB.auth,new FB.AU.GoogleAuthProvider())}catch(e){gate(e&&e.code==='auth/popup-blocked'?'로그인 창이 막혔어요. 한 번 더 눌러 주세요.':e&&e.code==='auth/popup-closed-by-user'?'':'로그인이 안 됐어요 ('+((e&&e.code)||'')+')')}}
+(async()=>{const cfg=window.firebaseConfig;if(!cfg||!cfg.apiKey)return;gate('',true);
+ try{const V='https://www.gstatic.com/firebasejs/10.12.2/';const A=await import(V+'firebase-app.js'),AU=await import(V+'firebase-auth.js'),FS=await import(V+'firebase-firestore.js');
+  const app=A.initializeApp(cfg),auth=AU.getAuth(app),db=FS.getFirestore(app);FB={AU,FS,auth,db};let unsub=null;
+  AU.onAuthStateChanged(auth,u=>{if(unsub){unsub();unsub=null}REF=null;synced=false;if(!u){gate('');cloudNote('이 기기에 저장 중');return}gateEl.innerHTML='';
+   const ref=FS.doc(db,'progress','cbr_'+u.email.toLowerCase());
+   REF={set:d=>FS.setDoc(ref,d)};
+   unsub=FS.onSnapshot(ref,snap=>{
+    if(snap.metadata&&snap.metadata.fromCache&&!synced)return;
+    const c=snap.exists()?Object.assign({},(snap.data()||{}).seen||{}):null;
+    if(!synced){synced=true;const m=Object.assign({},c||{},S);const diff=!c||Object.keys(m).length!==Object.keys(c).length;S=m;try{localStorage.setItem('cbr-seen',JSON.stringify(S))}catch(e){}if(diff)REF.set({seen:S,at:Date.now()}).catch(()=>{})}
+    else if(c&&!snap.metadata.hasPendingWrites){S=c;try{localStorage.setItem('cbr-seen',JSON.stringify(S))}catch(e){}}
+    cloudNote(u.email+' 계정에 저장 · 다른 기기에서도 이어 보기');render()},
+    e=>{if(e&&e.code==='permission-denied')gate(u.email+' 계정은 가족 목록에 없어요.');cloudNote('이 기기에 저장 중')})})
+ }catch(e){gateEl.innerHTML=''}})();
+}
+</script></body></html>
