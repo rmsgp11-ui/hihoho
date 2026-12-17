@@ -79,7 +79,6 @@ const B=window.B800||[],N=B.length,START=new Date(2027,0,7),PER=2;
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const TN={F:'펀리딩',R:'리딩게이트',P:'종이책'};
 function link(i){const b=B[i];if(b[0]==='F')return'https://www.ebse.co.kr/apps/funReading/view.do?course_id=ECLIPFUN000001&clip_id='+b[2];if(b[0]==='R')return'https://www.readinggate.com/ko/8th/library/eb/search?keyword='+encodeURIComponent(b[1]);return''}
-/* 안드로이드에서 리딩게이트 앱이 있으면 앱으로 (책 제목은 복사해서 앱 검색에 붙여넣기) */
 function sub(i){const b=B[i];return b[0]==='F'?'펀리딩 '+b[3]:b[0]==='R'?'리딩게이트 '+b[3]+' · '+b[2]:'종이책 · '+b[3]}
 function today(){const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}
 function dayIdx(d){const t=d||new Date();const a=new Date(t.getFullYear(),t.getMonth(),t.getDate());return Math.round((a-START)/864e5)}
