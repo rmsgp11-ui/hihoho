@@ -14,7 +14,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR"
 button,input,select{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-#ptr{position:fixed;z-index:9;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 8px);margin:auto;width:max-content;max-width:90vw;padding:8px 16px;border-radius:20px;background:var(--ink);color:var(--bg);font-weight:700;opacity:0;pointer-events:none;transition:opacity .15s}
+#ptr{position:fixed;z-index:9;left:0;right:0;top:0;height:var(--pull,0px);display:flex;align-items:flex-end;justify-content:center;padding-bottom:14px;color:var(--on);font-weight:700;opacity:0;overflow:hidden;pointer-events:none;box-sizing:border-box}
+header,main,footer{transform:translateY(var(--pull,0px))}header{box-shadow:0 -300px 0 var(--panel)}
+.back header,.back main,.back footer{transition:transform .28s ease-out}.back #ptr{transition:height .28s ease-out,opacity .28s}
 html{overscroll-behavior-y:contain}
 </style></head><body>
 <div id="ptr" role="status"></div>
@@ -165,20 +167,23 @@ async function pull(force){
 }
 document.addEventListener('visibilitychange',pull);
 // 새 버전이 올라오면 스스로 바뀜 (고칠 때마다 APPV 숫자를 올릴 것)
-const APPV='16';let verAt=0;
+const APPV='17';let verAt=0;
 async function newer(force){if(document.hidden||asking||(force!==true&&Date.now()-verAt<60000))return false;verAt=Date.now();
   try{const t=await(await fetch(location.pathname+'?ck='+Date.now(),{cache:'no-store'})).text(),v=t.match(/const APPV='(\d+)'/)?.[1];
     if(v&&+v>+APPV&&!new URLSearchParams(location.search).has('u'+v)){location.replace(location.pathname+'?u'+v);return true}}catch(e){}return false}
 document.addEventListener('visibilitychange',newer);setTimeout(newer,3000);setInterval(newer,300000);
 // 맨 위에서 아래로 당기면 새로고침
-{let y0=null,far=0,busy=false,hide=0;const b=$('ptr'),say=(t,o=1)=>{b.textContent=t;b.style.opacity=o};
+{let y0=null,far=0,busy=false;const b=$('ptr'),root=document.documentElement,HOLD=64,GO=64;
+  const move=(px,soft)=>{document.body.classList.toggle('back',!!soft);root.style.setProperty('--pull',px+'px');b.style.opacity=Math.min(1,px/50)};
   addEventListener('touchstart',e=>{y0=!busy&&ready&&scrollY<=0&&e.touches.length===1&&!e.target.closest('select,input')?e.touches[0].clientY:null;far=0},{passive:true});
-  addEventListener('touchmove',e=>{if(y0===null)return;far=e.touches[0].clientY-y0;if(far<=0||scrollY>0){y0=null;far=0;b.style.opacity=0;return}
-    if(e.cancelable)e.preventDefault();clearTimeout(hide);say(far>80?'놓으면 새로고침':'당겨서 새로고침',Math.min(1,far/60))},{passive:false});
-  const end=async()=>{if(y0===null)return;y0=null;if(far<=80){b.style.opacity=0;return}busy=true;say('새 입금 확인하는 중…');
-    while(pulling)await new Promise(r=>setTimeout(r,150));if(await newer(true))return;const n=await pull(true);busy=false;
-    say(n>0?`새 입금 ${n}건`:n===0?'새 입금이 없어요':'확인하지 못했어요. 잠시 뒤 다시 당겨주세요');hide=setTimeout(()=>b.style.opacity=0,1800)};
-  addEventListener('touchend',end);addEventListener('touchcancel',()=>{y0=null;b.style.opacity=0})}
+  addEventListener('touchmove',e=>{if(y0===null)return;const d=e.touches[0].clientY-y0;if(d<=0||scrollY>0){if(far)move(0,true);y0=null;far=0;return}
+    if(e.cancelable)e.preventDefault();far=160*(1-Math.exp(-d/200));b.textContent=far>=GO?'놓으면 새로고침':'아래로 당겨서 새로고침';move(far)},{passive:false});
+  addEventListener('touchend',async()=>{if(y0===null)return;y0=null;if(far<GO){if(far)move(0,true);return}
+    busy=true;b.textContent='새 입금 확인하는 중…';move(HOLD,true);const t=Date.now();
+    if(await newer(true))return;while(pulling)await new Promise(r=>setTimeout(r,150));const n=await pull(true);
+    await new Promise(r=>setTimeout(r,Math.max(0,500-(Date.now()-t))));
+    b.textContent=n>0?`새 입금 ${n}건`:n===0?'새 입금이 없어요':'확인하지 못했어요';setTimeout(()=>{move(0,true);busy=false},900)});
+  addEventListener('touchcancel',()=>{if(y0!==null){y0=null;move(0,true)}})}
 setInterval(pull,120000);
 async function take(files){
   const sms=db.rows.filter(r=>r.s),gone={};
