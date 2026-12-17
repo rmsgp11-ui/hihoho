@@ -151,6 +151,7 @@ main{max-width:960px;margin:0 auto;padding:20px max(4vw,14px) 80px;display:grid;
 .g3{display:grid;grid-template-columns:minmax(0,1fr) 6em;gap:8px}
 .modal{position:fixed;inset:0;background:rgba(30,20,10,.5);display:grid;place-items:center;z-index:30;padding:18px;overflow-y:auto}.modal .card{margin:auto 0}
 .modal .card{max-width:440px;width:100%}
+.pv{display:flex;flex-direction:column;gap:4px;max-height:62vh;overflow-y:auto;margin:6px 0}.pv-u{font-weight:800;margin:10px 0 2px;font-size:14px}.pv-row{display:flex;gap:10px;text-align:left;border:1px solid rgba(128,128,128,.25);border-radius:10px;padding:8px 10px;background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer}.pv-d{min-width:58px;font-weight:700;display:flex;flex-direction:column}.pv-d small{font-weight:400;opacity:.7}.pv-row.now{border-color:#f08a5d;box-shadow:0 0 0 2px rgba(240,138,93,.35)}.pv-row.done .pv-t{text-decoration:line-through;text-decoration-thickness:2px;opacity:.45}.pv-row.done{background:rgba(120,200,120,.12)}
 .full{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:40;padding:20px;overflow:auto}
 .full .card{max-width:420px;width:100%;text-align:center;justify-items:center}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:14px;z-index:50;font-size:16px;max-width:90vw}
@@ -271,7 +272,7 @@ window.famShop={ledger:async a=>{if(!isAdmin())return'not-admin';await ledAdd((A
   report:async o=>{if(!isAdmin())return'not-admin';const clean=a=>(Array.isArray(a)?a:[]).slice(0,40).map(x=>({n:String(x.n||'').slice(0,40),product:String(x.product||'').slice(0,80),price:+x.price||0,ok:!!x.ok}));
     await save('',D('fam','cart'),{shop:{at:Date.now(),coupang:clean(o&&o.coupang),kurly:clean(o&&o.kurly),total:+(o&&o.total)||0,notes:String((o&&o.notes)||'').slice(0,300)},req:null},true);return'saved'}};
 /* ---------- 새 버전 자동 받기 ---------- */
-const APPV='114';
+const APPV='115';
 window.addEventListener('error',e=>{try{toast('오류: '+String(e.message||e).slice(0,80))}catch(x){}});window.addEventListener('unhandledrejection',e=>{try{const r=e.reason;toast('오류: '+String((r&&(r.code||r.message))||r).slice(0,80))}catch(x){}});
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?ck='+Date.now(),{cache:'no-store'});const t=await r.text(),m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],'1');location.reload()}}catch(e){}}
 setTimeout(checkUpdate,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(()=>{if(!document.hidden)checkUpdate()},10*60000);
@@ -505,6 +506,7 @@ function taskRow(K,i,d,date,canAct,lite){const tm=tmOf(d,i);if(!tm&&!i.proof&&!i
     if(i.sum&&ck&&ck.st==='sum'&&!r.cur)act=`<button class="btn sm ok" data-a="sumOpen" data-id="${esc(i.id)}">📝 요약하고 끝내기</button>`+act;
     if(tm&&!lite&&!r.cur&&!ms)act+=`<button class="btn sm ghost" data-a="tMove" data-id="${esc(i.id)}">미루기</button>`}
   if(isAdmin()&&ck&&ck.st==='wait'&&!on)act+=ck.kind==='timer'?`<button class="btn sm ok" data-a="chkOk" data-k="${esc(K)}" data-d="${date}" data-id="${esc(i.id)}">✓ 오답까지 완료</button>`:`<button class="btn sm" data-a="chkView" data-k="${esc(K)}" data-d="${date}" data-id="${esc(i.id)}">📷 사진 보고 확인</button>`;
+  if(lite&&i.prog&&PROG[i.prog]&&/~0$/.test(i.id||''))act=`<button class="btn sm ghost" data-a="progView" data-k="${esc(K)}" data-p="${i.prog}">📋 진도표 보기</button>`+act;
   if(lite){const lk=linkFor(K,i);if(lk){const ln=(allLinks(K).find(x=>x.u===lk)||{}).n||'';act=`<a class="btn sm ghost" href="${esc(lk)}" target="_blank" rel="noopener" style="text-decoration:none">${/reading|강의/.test(lk+ln)?'📺 강의 보기':'🔗 '+esc(ln||'열기')}</a>`+act}}
   return`<div class="trow ${on?'on':''} ${out?'out':''}"><button class="task ${on?'on':''}" data-a="tick" data-k="${esc(K)}" data-id="${esc(i.id)}" ${canAct&&!i.proof&&!i.timer&&!out?'':'disabled'}><span class="bx"></span><span class="tt">${esc(i.t)}${i.pdesc?`<br><span class="small" style="color:var(--ink,inherit)">📖 ${i.pdesc.map(esc).join('<br>📖 ')}</span>`:''}<br><span class="small">${meta}</span>${st?`<br><span class="small">${st}</span>`:''}</span>${LOCK}<span class="pt">${i.proof?`+${Math.ceil((+i.pt||0)/2)}×2`:'+'+(+i.pt||0)}</span></button>${act?`<div class="row" style="gap:6px">${act}</div>`:''}</div>`}
 setInterval(()=>{document.querySelectorAll('.tmr[data-s]').forEach(el=>{el.textContent=mmss(+el.dataset.acc+(Date.now()-+el.dataset.s))})},1000);
@@ -650,6 +652,13 @@ const progMap=(K,date)=>i=>{if(!i||!i.prog||!PROG[i.prog])return i;const P=PROG[
   ((ST.tpl[K]&&ST.tpl[K].items)||[]).filter(o=>o.at&&!o.prog&&(o.days||[]).includes(wd)).forEach(o=>busy.push([toMin(o.at),toMin(o.at)+(+o.dur||30)]));
   ((ST.sched[K]&&ST.sched[K].items)||[]).filter(o=>o.s&&(o.date?o.date===date:(o.days||[]).includes(wd)&&(!o.to||o.to>=t0))).forEach(o=>busy.push([toMin(o.s)-10,toMin(o.e||addMin(o.s,60))+10]));
   return Dy[2].map((b,k)=>{const j=jangOf(b),du=Math.max(15,Math.round(j*15/5)*5);for(let g=0;g<20;g++){const h=busy.find(x=>m<x[1]&&m+du>x[0]);if(!h)break;m=Math.ceil(h[1]/5)*5}const at=pad(Math.floor(m/60))+':'+pad(m%60);m+=du;const pg=(b.match(/p\.[\d-]+/)||[''])[0];return{...i,id:i.id+'~'+k,pbase:i.id,t:`${b.split(' ')[0]} ${pg}`,at,dur:du,pt:Math.max(5,Math.round(j*5)),pdesc:[head,b],pidx:x}})};
+function progSheet(K,P){const Pr=PROG[P];if(!Pr)return'';const ptr=progPtr(K,P),mk=(((ST.prog||{})[K]||{})['mk_'+P])||{};
+  const its=((ST.tpl[K]&&ST.tpl[K].items)||[]).filter(i=>i.prog===P),on=w=>its.some(i=>(i.days||[]).includes(w));
+  let dt=today(),dates={};for(let x=ptr,g=0;x<Pr.d.length&&g<800;g++){if(on(wdOf(dt))){dates[x]=dt;x++}dt=addDays(dt,1)}
+  const fd=s=>{const d=new Date(s+'T00:00:00');return`${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]})`};let last=-1,h='';
+  Pr.d.forEach((Dy,x)=>{if(Dy[0]!==last){last=Dy[0];h+=`<div class="pv-u">${esc(Pr.u[Dy[0]])}</div>`}const done=x<ptr||mk[x];
+   h+=`<button class="pv-row${done?' done':''}${x===ptr?' now':''}" data-a="progMark" data-k="${esc(K)}" data-p="${P}" data-v="${x}"><span class="pv-d">Day ${Dy[1]}<small>${done?(x<ptr?'끝 ✓':'✓'):dates[x]?fd(dates[x]):''}</small></span><span class="pv-t">${Dy[2].map(esc).join('<br>')}</span></button>`});
+  return`<h3>📋 ${esc(name(K))} 수학 진도표</h3><span class="small mute">전체 ${Pr.d.length}일 중 ${ptr}일 끝 · 줄을 누르면 쫙 그어져요. 날짜는 앞으로 할 예정일이에요.</span><div class="pv">${h}</div><button class="btn" data-a="closeM">닫기</button>`}
 function progCard(){if(!isAdmin())return'';return kids().map(K=>{const it=((ST.tpl[K]&&ST.tpl[K].items)||[]).find(i=>i.prog&&PROG[i.prog]);if(!it)return'';const P=PROG[it.prog],x=progPtr(K,it.prog),Dy=P.d[x];
   return`<section class="card" style="gap:6px"><h3>📘 ${esc(name(K))} 수학 진도</h3><span class="small">${Dy?`다음은 <b>${esc(P.u[Dy[0]])} Day ${Dy[1]}</b> (전체 ${P.d.length}일 중 ${x+1}번째)<br>${Dy[2].map(esc).join('<br>')}`:'진도표를 다 끝냈어요 🎉'}</span><span class="small mute">타이머로 끝내면 다음 날은 그다음 Day가 나와요. 빠지거나 몰아서 했으면 ‹ ›로 맞춰 주세요.</span>
    <div class="row"><button class="btn sm ghost" data-a="progMv" data-k="${esc(K)}" data-p="${it.prog}" data-v="-1">‹ 한 Day 앞으로</button><button class="btn sm ghost" data-a="progMv" data-k="${esc(K)}" data-p="${it.prog}" data-v="1">한 Day 뒤로 ›</button></div></section>`}).join('')}
@@ -1226,6 +1235,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
       toast(`${PL===LINKPLAN2?'영어교실':'학습 링크'} 약속 ${n}개를 넣었어요`)}else toast('넣지 않았어요');await save('',D('fam','cfg'),{seeds:{...(ST.cfg.seeds||{}),[PL.id]:Date.now()}},true);return render(true)}
   if(a==='refitOpen'){return refitModal(ST.selKid)}
   if(a==='refitGo'){const R=ST.refit;if(!R)return;await save('',D('tpl',R.K),{items:R.items},true);ST.refit=null;$('#modal').innerHTML='';toast(`${name(R.K)} 약속 시간을 학원 일정에 맞췄어요`);return render(true)}
+  if(a==='progView'){openModal(progSheet(k,b.dataset.p));return}
+  if(a==='progMark'){const P=b.dataset.p,x=+b.dataset.v;if(x<progPtr(k,P)){toast('앱에서 끝낸 Day라 이미 그어져 있어요');return}const cur=(((ST.prog||{})[k]||{})['mk_'+P])||{},mk={...cur};if(mk[x])delete mk[x];else mk[x]=today();(ST.prog=ST.prog||{})[k]={...((ST.prog||{})[k]||{}),['mk_'+P]:mk};const sc=($('#modal .pv')||{}).scrollTop||0;openModal(progSheet(k,P));const pv=$('#modal .pv');if(pv)pv.scrollTop=sc;F.FS.setDoc(D('progress','prog_'+k),{['mk_'+P]:mk},{merge:true}).catch(e=>toast('저장이 안 됐어요 ('+((e&&e.code)||'오류')+')'));return}
   if(a==='progMv'){const K=k,P=b.dataset.p,n=Math.max(0,Math.min(PROG[P].d.length,progPtr(K,P)+(+b.dataset.v)));await F.FS.setDoc(D('progress','prog_'+K),{[P]:n},{merge:true});(ST.prog=ST.prog||{})[K]={...((ST.prog||{})[K]||{}),[P]:n};return render(true)}
   if(a==='seedGo'||a==='seedNo'){const S=SEEDS.find(x=>x.id===id);if(!S)return;if(a==='seedGo'){const K=kids().find(k=>nk(k)===S.kid);if(!K)return toast(S.kid+'를 찾지 못했어요');await applySeed(S,K,$('#seedRep')&&$('#seedRep').checked)}
     await save('',D('fam','cfg'),{seeds:{...(ST.cfg.seeds||{}),[id]:Date.now()}},true);toast(a==='seedGo'?`${S.kid}의 계획표를 넣었어요`:'넣지 않았어요');return render(true)}
