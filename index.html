@@ -282,7 +282,7 @@ window.famShop={ledger:async a=>{if(!isAdmin())return'not-admin';await ledAdd((A
   report:async o=>{if(!isAdmin())return'not-admin';const clean=a=>(Array.isArray(a)?a:[]).slice(0,40).map(x=>({n:String(x.n||'').slice(0,40),product:String(x.product||'').slice(0,80),price:+x.price||0,ok:!!x.ok}));
     await save('',D('fam','cart'),{shop:{at:Date.now(),coupang:clean(o&&o.coupang),kurly:clean(o&&o.kurly),total:+(o&&o.total)||0,notes:String((o&&o.notes)||'').slice(0,300)},req:null},true);return'saved'}};
 /* ---------- 새 버전 자동 받기 ---------- */
-const APPV='163';
+const APPV='164';
 window.addEventListener('error',e=>{try{toast('오류: '+String(e.message||e).slice(0,80))}catch(x){}});window.addEventListener('unhandledrejection',e=>{try{const r=e.reason;toast('오류: '+String((r&&(r.code||r.message))||r).slice(0,80))}catch(x){}});
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?ck='+Date.now(),{cache:'no-store'});const t=await r.text(),m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],'1');location.reload()}}catch(e){}}
 setTimeout(checkUpdate,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(()=>{if(!document.hidden)checkUpdate()},10*60000);
@@ -868,6 +868,8 @@ function progSheet(K,P){const Pr=PROG[P];if(!Pr)return'';const ptr=progPtr(K,P),
   Pr.d.forEach((Dy,x)=>{if(Dy[0]!==last){last=Dy[0];h+=`<div class="pv-u">${esc(Pr.u[Dy[0]])}</div>`}const done=x<ptr||mk[x];
    h+=`<button class="pv-row${done?' done':''}${x===ptr?' now':''}" data-a="progMark" data-k="${esc(K)}" data-p="${P}" data-v="${x}"><span class="pv-d">Day ${Dy[1]}<small>${done?(x<ptr?'끝 ✓':'✓'):dates[x]?fd(dates[x]):''}</small></span><span class="pv-t">${Dy[2].map(esc).join('<br>')}</span></button>`});
   return`<h3>📋 ${esc(name(K))} 수학 진도표</h3><span class="small mute">전체 ${Pr.d.length}일 중 ${ptr}일 끝 · 줄을 누르면 쫙 그어져요. 날짜는 앞으로 할 예정일이에요.</span><div class="pv">${h}</div><button class="btn" data-a="closeM">닫기</button>`}
+function dpTestCard(K){if(!isAdmin())return'';const its=itemsFor(K,today()).filter(i=>i.t);if(!its.length)return'';
+  return`<section class="card"><h3>🧪 사진 인증 시험 · ${esc(name(K))}</h3><p class="muted">시험이라 포인트·완료 기록은 안 남아요. 사진(영어원서는 녹음)을 넣으면 AI 판정만 보여줘요.</p><div class="row" style="flex-wrap:wrap;gap:6px">${its.map(i=>`<button class="btn sm ghost" data-a="dpTest" data-k="${esc(K)}" data-id="${esc(i.id)}">${esc(i.t)}</button>`).join('')}</div></section>`}
 function progCard(only){if(!isAdmin())return'';return kids().filter(K=>!only||K===only).map(K=>{const it=((ST.tpl[K]&&ST.tpl[K].items)||[]).find(i=>i.prog&&PROG[i.prog]);if(!it)return'';const P=PROG[it.prog],x=progPtr(K,it.prog),Dy=P.d[x];
   return`<section class="card" style="gap:6px"><h3>📘 ${esc(name(K))} 수학 진도</h3><span class="small">${Dy?`다음은 <b>${esc(P.u[Dy[0]])} Day ${Dy[1]}</b> (전체 ${P.d.length}일 중 ${x+1}번째)<br>${Dy[2].map(esc).join('<br>')}`:'진도표를 다 끝냈어요 🎉'}</span><span class="small mute">타이머로 끝내면 다음 날은 그다음 Day가 나와요. 빠지거나 몰아서 했으면 ‹ ›로 맞춰 주세요.</span>
    <div class="row"><button class="btn sm ghost" data-a="progMv" data-k="${esc(K)}" data-p="${it.prog}" data-v="-1">‹ 한 Day 앞으로</button><button class="btn sm ghost" data-a="progMv" data-k="${esc(K)}" data-p="${it.prog}" data-v="1">한 Day 뒤로 ›</button><button class="btn sm" data-a="progView" data-k="${esc(K)}" data-p="${it.prog}">📋 진도표 보기</button></div></section>`}).join('')}
@@ -944,7 +946,7 @@ function vTasks(){const ks=kids();if(ST.ready&&Object.keys(ST.tpl).length){setTi
   if(!ks.includes(ST.selKid))ST.selKid=ks[0];const K=ST.selKid,date=ST.selDate||today();subPlan(K,date);
   const tpl=(ST.tpl[K]&&ST.tpl[K].items)||[],plan=(ST.plan[K]&&ST.plan[K][date]&&ST.plan[K][date].items)||[],t=today(),ti=itemsFor(K,t),d=doneDoc(K,t);
   const dayChips=(sel,act,id)=>MON.map(wd=>`<button class="chip ${sel.includes(wd)?'on':''}" data-a="${act}" data-wd="${wd}" ${id?`data-id="${esc(id)}"`:''}>${WD[wd]}</button>`).join('');
-  return`<div class="kidtabs">${ks.map(k=>`<button class="${k===K?'on':''}" data-a="selKid" data-k="${esc(k)}" style="--kc:${color(k)}">${esc(name(k))}</button>`).join('')}</div>${seedCards()}${progCard(K)}${wsCard(K)}${linkPlanCard()}${linkPlanCard(LINKPLAN2)}
+  return`<div class="kidtabs">${ks.map(k=>`<button class="${k===K?'on':''}" data-a="selKid" data-k="${esc(k)}" style="--kc:${color(k)}">${esc(name(k))}</button>`).join('')}</div>${seedCards()}${progCard(K)}${dpTestCard(K)}${wsCard(K)}${linkPlanCard()}${linkPlanCard(LINKPLAN2)}
   ${weekGrid(K)}
   <section class="card"><h3>${esc(name(K))}의 오늘 약속 (${dayCount(K,t).pd}/${dayCount(K,t).pt})</h3><p class="small mute" style="margin:0">약속을 누르면 포인트·요일·시간을 고치거나 지울 수 있어요.</p><button class="btn sm ghost" data-a="refitOpen" style="justify-self:start">🔄 학원 일정에 맞춰 시간 다시 맞추기</button><div class="list">${sortItems(d,ti).map(i=>admRow(K,i,d,t)).join('')||'<div class="empty">오늘 약속이 없어요</div>'}</div>
 
