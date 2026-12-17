@@ -48,7 +48,7 @@ button.up{width:100%;border:0}#gate p{margin:10px 0 0}#gate .b{display:flex;alig
 <label class="h">이름<input id="n" placeholder="누구" autocomplete="off"></label>
 <label class="h">금액<input id="a" inputmode="numeric" placeholder="얼마" autocomplete="off"></label>
 </div>
-<div class="vw" id="vw" role="group" aria-label="볼 입금"><button type="button" data-v="sale">카드+사람</button><button type="button" data-v="man">사람</button><button type="button" data-v="card">카드사</button><button type="button" data-v="pay">페이</button><button type="button" data-v="x">매출 아님</button></div>
+<div class="vw" id="vw" role="group" aria-label="볼 입금"><button type="button" data-v="sale">매출 전체</button><button type="button" data-v="man">사람</button><button type="button" data-v="card">카드사</button><button type="button" data-v="pay">페이</button><button type="button" data-v="x">매출 아님</button></div>
 <div class="row"><span></span><button class="b" id="reset" type="button">조건 지우기</button></div>
 </div></div></header>
 <style>
@@ -80,10 +80,10 @@ footer{color:var(--sub);font-size:14px}footer .b{margin-top:8px}
 const $=i=>document.getElementById(i),won=n=>n.toLocaleString('ko-KR')+'원',p2=n=>String(n).padStart(2,'0');
 let db={rows:[],owners:[]},tab=0,lim=200,lib,asking=false;
 let F=null,me='',ready=false,off=null;
-// 입금 종류: 매출(카드사·사람), 페이, 매출 아님(본인·대여금·세이프박스·이자·환급·쿠팡 취소·1원 인증 등)
+// 입금 종류: 매출(카드사·사람·페이), 매출 아님(본인·대여금·세이프박스·이자·환급·쿠팡 취소·1원 인증 등)
 const OFF=/세이프박스|이자|환급|캐시백|출금|보험|손보|화재|주식회사|㈜|쿠팡|배달|세무서|구청|시청|공단|CHAK|^(R|BC|HA)\d/;
 const kind=r=>db.owners.includes(r.n)||/대여금|상환/.test(r.m||'')||r.a<=1||OFF.test(r.n)?'x':/^(KB|NH|하나|신한|우|현|롯데|삼성|국민|비씨|농협)\d{5}|^\d{6,}[A-Z]?$|카드/.test(r.n)?'card':/토스_|엔에이치엔|페이/.test(r.n)?'pay':/\d{3}|은행|\(주\)/.test(r.n)?'x':'man';
-const VIEW={sale:['card','man'],man:['man'],card:['card'],pay:['pay'],x:['x']};let vw='sale';
+const VIEW={sale:['card','man','pay'],man:['man'],card:['card'],pay:['pay'],x:['x']};let vw='sale';
 const person=r=>VIEW[vw].includes(kind(r));
 const load=()=>lib??=(async()=>{for(const f of ['pdf.min.js','pdf.worker.min.js'])await new Promise((ok,no)=>{const s=document.createElement('script');s.src=f;s.onload=ok;s.onerror=()=>no(Error('lib'));document.head.append(s)});return window.pdfjsLib})().catch(e=>{lib=null;throw e});
 const day=d=>{const[y,m,x]=d.split('.').map(Number);return `${m}월 ${x}일 (${'일월화수목금토'[new Date(y,m-1,x).getDay()]})`};
@@ -215,7 +215,7 @@ function draw(){
   $('cnt').textContent=`입금 ${rows.length}건`;$('tot').textContent=won(rows.reduce((s,r)=>s+r.a,0));
   $('t0').setAttribute('aria-pressed',tab===0);$('t1').setAttribute('aria-pressed',tab===1);
   const C=add('card'),M=add('man'),Y=add('pay'),X=add('x');
-  let note=vw==='sale'?`카드사 ${C[1]} · 사람 ${M[1]}`+(Y[0]?`. 페이 ${Y[1]}은 합계에서 뺐어요.`:''):vw==='x'?'본인 이체, 대여금, 세이프박스, 이자, 환급, 쿠팡 취소처럼 매출이 아닌 입금이에요.':'',show=rows,near=false;
+  let note=vw==='sale'?`카드사 ${C[1]} · 사람 ${M[1]}`+(Y[0]?` · 페이 ${Y[1]}`:''):vw==='x'?'본인 이체, 대여금, 세이프박스, 이자, 환급, 쿠팡 취소처럼 매출이 아닌 입금이에요.':'',show=rows,near=false;
   if(!rows.length){
     const c=base.filter(person);
     if(at!==null&&c.length){near=true;show=[...c].sort((x,y)=>Math.abs(mins(x)-at)-Math.abs(mins(y)-at)).slice(0,3).sort((x,y)=>(y.d+y.t).localeCompare(x.d+x.t));note='그 시간 입금은 없어요. 가장 가까운 입금이에요.'}
