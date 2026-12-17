@@ -282,7 +282,7 @@ window.famShop={ledger:async a=>{if(!isAdmin())return'not-admin';await ledAdd((A
   report:async o=>{if(!isAdmin())return'not-admin';const clean=a=>(Array.isArray(a)?a:[]).slice(0,40).map(x=>({n:String(x.n||'').slice(0,40),product:String(x.product||'').slice(0,80),price:+x.price||0,ok:!!x.ok}));
     await save('',D('fam','cart'),{shop:{at:Date.now(),coupang:clean(o&&o.coupang),kurly:clean(o&&o.kurly),total:+(o&&o.total)||0,notes:String((o&&o.notes)||'').slice(0,300)},req:null},true);return'saved'}};
 /* ---------- 새 버전 자동 받기 ---------- */
-const APPV='151';
+const APPV='152';
 window.addEventListener('error',e=>{try{toast('오류: '+String(e.message||e).slice(0,80))}catch(x){}});window.addEventListener('unhandledrejection',e=>{try{const r=e.reason;toast('오류: '+String((r&&(r.code||r.message))||r).slice(0,80))}catch(x){}});
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?ck='+Date.now(),{cache:'no-store'});const t=await r.text(),m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],'1');location.reload()}}catch(e){}}
 setTimeout(checkUpdate,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(()=>{if(!document.hidden)checkUpdate()},10*60000);
@@ -740,7 +740,7 @@ const twPrompt=(w,y,nm)=>`사진은 초등학생(${nm})이 수학 문제집(${w.
 JSON으로만: {"orig":{"q":"","ans":"","unit":"","choices":[],"hint":"","sol":""},"cause":"","concept":"이 문제의 핵심 개념 한 줄","twins":[{"q":"","ans":"","unit":"","choices":[],"hint":"","sol":""}]}`;
 const twItem=(id,kind,src,tag,o)=>({id,kind,src,tag,q:String(o.q||'').slice(0,900),img:'',ans:[String(o.ans??'').slice(0,40)],unit:String(o.unit||'').slice(0,10),choices:Array.isArray(o.choices)?o.choices.map(x=>String(x).slice(0,60)).slice(0,5):[],hint:String(o.hint||'').slice(0,200),sol:String(o.sol||'').slice(0,600)});
 async function twinGen(K,force){const wk=twinWk(),key=K+wk;if(TW[key]==='run')return;TW[key]='run';render();
-  try{const rk=D('progress',`twinrep_${wk}_${K}`);if(!force){const ex=await F.FS.getDoc(rk);if(ex.exists())return;const lk=await F.FS.getDoc(D('progress',`twinlock_${wk}_${K}`));if(lk.exists()&&Date.now()-(lk.data().at||0)<15*60e3)return}
+  try{const rk=D('progress',`twinrep_${wk}_${K}`);if(!force){const ex=await F.FS.getDoc(rk);if(ex.exists()&&(ex.data().at||0)>=new Date(addDays(wk,5)+'T15:00:00').getTime())return;const lk=await F.FS.getDoc(D('progress',`twinlock_${wk}_${K}`));if(lk.exists()&&Date.now()-(lk.data().at||0)<15*60e3)return}
     await F.FS.setDoc(D('progress',`twinlock_${wk}_${K}`),{at:Date.now(),by:ST.me});
     const L=[];for(let k=-1;k<=5;k++){const d=addDays(wk,k);try{const sn=await F.FS.getDoc(D('done',K,'days',d));((sn.exists()&&sn.data().ws)||[]).forEach(w=>L.push({...w,d}))}catch(e){}}
     const rep={kid:K,week:wk,at:Date.now(),n:L.length,items:[],summary:''},set=[];
