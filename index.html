@@ -282,7 +282,7 @@ window.famShop={ledger:async a=>{if(!isAdmin())return'not-admin';await ledAdd((A
   report:async o=>{if(!isAdmin())return'not-admin';const clean=a=>(Array.isArray(a)?a:[]).slice(0,40).map(x=>({n:String(x.n||'').slice(0,40),product:String(x.product||'').slice(0,80),price:+x.price||0,ok:!!x.ok}));
     await save('',D('fam','cart'),{shop:{at:Date.now(),coupang:clean(o&&o.coupang),kurly:clean(o&&o.kurly),total:+(o&&o.total)||0,notes:String((o&&o.notes)||'').slice(0,300)},req:null},true);return'saved'}};
 /* ---------- 새 버전 자동 받기 ---------- */
-const APPV='140';
+const APPV='141';
 window.addEventListener('error',e=>{try{toast('오류: '+String(e.message||e).slice(0,80))}catch(x){}});window.addEventListener('unhandledrejection',e=>{try{const r=e.reason;toast('오류: '+String((r&&(r.code||r.message))||r).slice(0,80))}catch(x){}});
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?ck='+Date.now(),{cache:'no-store'});const t=await r.text(),m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],'1');location.reload()}}catch(e){}}
 setTimeout(checkUpdate,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(()=>{if(!document.hidden)checkUpdate()},10*60000);
@@ -348,7 +348,7 @@ async function pinKey(k){if(PIN.buf.length>=4)return;PIN.buf+=k;PIN.msg='';paint
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>10*60*1000&&!trusted()){unlocked=false;checkLock()}});
 
 /* ---------- 화면 ---------- */
-const TABS={kid:[['today','오늘'],['sched','달력'],['grow','나의 성장'],['letter','편지'],['food','먹고 싶은 것'],['point','포인트']],admin:[['home','가족'],['tasks','할 일'],['sched','일정'],['letter','편지'],['food','음식'],['cart','장바구니'],['ledger','가계부'],['reward','보상'],['learn','학습'],['set','설정']]};
+const TABS={kid:[['today','오늘'],['sched','달력'],['grow','나의 성장'],['letter','편지'],['food','먹고 싶은 것'],['point','포인트']],admin:[['home','가족'],['tasks','할 일'],['sched','일정'],['letter','편지'],['food','음식'],['ledger','가계부'],['reward','보상'],['learn','학습'],['set','설정']]};
 function view(){const tabs=TABS[ST.role]||[];const h=location.hash.slice(1);return tabs.some(t=>t[0]===h)?h:(tabs[0]||[''])[0]}
 let pending=false;
 /* ---------- 약속 알림: 서버(Worker)에 시간표를 맡겨 두면 5분마다 확인해서 아이 폰에 알림 ---------- */
@@ -920,7 +920,7 @@ function ingHtml(f,v){const it=v.items||[],buy=it.filter(x=>!isSeas(x)),sea=it.f
    <div class="sec">장볼 재료</div><div class="list">${buy.map((x,k)=>row(x,k,true)).join('')||'<span class="small mute">없어요</span>'}</div>
    ${sea.length?`<div class="sec">양념·조미료 (없는 것만 체크)</div><div class="list">${sea.map((x,k)=>row(x,buy.length+k,false)).join('')}</div>`:''}
    ${v.tip?`<span class="small">💡 ${esc(v.tip)}</span>`:''}
-   <div class="row"><button class="btn" data-a="cartAddIng">🧺 장바구니에 담기</button><button class="btn sm ghost" data-a="closeM">닫기</button></div>
+   <div class="row"><button class="btn sm ghost" data-a="closeM">닫기</button></div>
    <div class="sec">다른 이름으로 다시 알아보기</div><div class="addrow"><input id="ingName" maxlength="20" value="${esc(v.food||f.name)}"><button class="btn sm" data-a="foodIngName" data-id="${esc(f.id)}">다시</button></div>`}
 async function foodIng(id,re,alt){const f0=ST.food.find(x=>x.id===id);if(!f0)return;const f={...f0,name:alt||f0.name};let v=!re&&(f.ing||(()=>{try{return JSON.parse(localStorage.getItem('ing-'+id)||'null')}catch(e){return null}})());
   if(v&&!alt)return openModal(ingHtml(f,v));openModal(`<h3>🥕 ${esc(f.name)}</h3><p class="mute" style="margin:0">「${esc(f.name)}」 식재료를 알아보는 중…</p>`);
@@ -1003,14 +1003,14 @@ async function ledTipAsk(ym){if(!window.AI_URL)return toast('AI 연결 주소가
     const byCat=x=>{const o={};out(x).forEach(e=>{const k=catLabel(e.cat);o[k]=(o[k]||0)+(+e.amt||0)});return o};
     const rows=out(A).sort((a,b)=>a.d<b.d?-1:1).map(e=>`${e.d.slice(5)} ${catLabel(e.cat)} ${e.n} ${e.amt}`).slice(-120).join('\n');
     const [y,m]=ym.split('-').map(Number),isNow=ym===today().slice(0,7),dayN=isNow?+today().slice(8,10):new Date(y,m,0).getDate();
-    const prompt=`너는 초등학생 두 아이를 키우는 4인 가족의 다정한 가계 코치야. ${m}월 가계부(${isNow?`오늘까지 ${dayN}일치`:'한 달 전체'})를 보고 절약 피드백을 줘.
+    const prompt=`보호자의 할 일 뽑기: 초등학생 두 아이를 키우는 4인 가족 보호자가 ${m}월 가계부(${isNow?`오늘까지 ${dayN}일치`:'한 달 전체'})를 보고 이번 주부터 실천할 절약 할 일 3개와 잘한 점 하나를 뽑아 줘. 말투는 다정하게.
 분류별 출금(이번 달): ${JSON.stringify(byCat(A))}
 분류별 출금(지난달): ${JSON.stringify(byCat(B))}
 세부 내역(날짜 분류 내용 금액):
 ${rows||'(없음)'}
 규칙: 실제 내역에 근거해서(자주 간 곳·횟수·금액을 짚어서), 이번 주부터 바로 해 볼 수 있는 구체적 행동으로. 아끼라는 막연한 말, 훈계, 아이 교육비·병원비를 줄이라는 말은 하지 마. 각 문장은 40자 안팎으로 짧게.
 JSON만 출력: {"good":"잘한 점 한 문장","tips":["실천 팁1","실천 팁2","실천 팁3"]}`;
-    const tk=await F.auth.currentUser.getIdToken();const r=await fetch(window.AI_URL,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tk},body:JSON.stringify({tier:'quick',prompt})});
+    const tk=await F.auth.currentUser.getIdToken();const r=await fetch(window.AI_URL+'/work',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tk},body:JSON.stringify({tier:'quick',prompt})});
     if(!r.ok)throw new Error('AI '+r.status);const t2=((await r.json()).text)||'',v=JSON.parse(t2.slice(t2.indexOf('{'),t2.lastIndexOf('}')+1));
     const tips=(v.tips||[]).map(String).filter(Boolean).slice(0,3);if(!tips.length)throw new Error('empty');
     const doc={good:String(v.good||''),tips,at:Date.now(),n:out(A).length};ST.ledTip[ym]=doc;await save('',D('fam','ledtip_'+ym),doc)}catch(e){toast('절약 팁을 받지 못했어요. 잠시 뒤 다시 눌러 주세요')}finally{ST.tipBusy=0;render(true)}}
