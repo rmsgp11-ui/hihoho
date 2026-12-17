@@ -47,10 +47,18 @@ label.c{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);
 .empty a{display:inline-block;margin-top:10px;background:var(--pen);color:#1f1d1a;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:700}
 .reset{font:inherit;font-size:14px;background:none;border:1px solid var(--line);color:var(--mut);border-radius:10px;padding:8px 14px;cursor:pointer;min-height:44px}
 button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.pl{position:fixed;inset:0;z-index:40;background:#000;display:none;flex-direction:column}
+.pl.on{display:flex}
+.pl .bar2{display:flex;gap:8px;align-items:center;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:#111;color:#fff}
+.pl .bar2 b{flex:1;font-size:16px}
+.pl .bar2 button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:10px 14px;min-height:44px;cursor:pointer}
+.pl .fr{flex:1;display:grid;place-items:center}
+.pl iframe{width:100%;aspect-ratio:16/9;max-height:100%;border:0;background:#000}
 </style></head><body>
 <header><div class="w"><h1>추론비판독해</h1><p><a href="../" style="color:inherit">← 우리가족</a> · 지호 국어 수업 녹화본, 주차 순서대로 · <span id="cloud">이 기기에 저장 중</span></p>
 <div class="tabs" role="tablist"><button id="t1" role="tab">추론비판독해 1</button><button id="t2" role="tab">추론비판독해 2</button></div></div></header>
 <main class="w" id="m"></main>
+<div class="pl" id="pl" role="dialog" aria-modal="true"><div class="bar2"><b id="plT"></b><button id="plDone" style="background:var(--pen);color:#1f1d1a">다 봤어요 ✓</button><button id="plX" style="background:#333;color:#fff">닫기</button></div><div class="fr" id="plF"></div></div>
 <script>
 {
 const Y=id=>'https://youtu.be/'+id;
@@ -99,18 +107,25 @@ function render(){
  const c=tab==='1'?C1:C2;
  if(!c.length){m.innerHTML='<div class="empty"><h2>추론비판독해 2</h2><p>재생목록 주소가 중간에 잘려서 아직 영상을 넣지 못했어요.<br>전체 주소를 받으면 주차별로 채워 넣을게요.</p>'+(PL2?'<a href="'+PL2+'" target="_blank" rel="noopener">유튜브 재생목록 열기</a>':'')+'</div>';return}
  const all=items(c),seen=all.filter(x=>S[x.id]).length,nx=all.find(x=>!S[x.id]);
- let h=nx?'<section class="next"><small>다음에 볼 영상</small><h2>'+nx.t+'</h2><a href="'+Y(nx.id)+'" target="_blank" rel="noopener">▶ 바로 보기</a></section>':'<section class="next"><small>완료</small><h2>모든 영상을 다 봤어요!</h2></section>';
+ let h=nx?'<section class="next"><small>다음에 볼 영상</small><h2>'+nx.t+'</h2><a href="'+Y(nx.id)+'">▶ 바로 보기</a></section>':'<section class="next"><small>완료</small><h2>모든 영상을 다 봤어요!</h2></section>';
  h+='<div class="prog"><span>본 영상 '+seen+' / '+all.length+'</span><span>'+Math.round(seen/all.length*100)+'%</span></div><div class="bar"><i style="width:'+(seen/all.length*100)+'%"></i></div>';
  h+=c.map(k=>{const ids=k.v.concat((k.x||[]).map(x=>x[0]));const d=ids.every(i=>S[i])&&(!k.hw||S['hw'+tab+'-'+k.w]);
   return '<article class="wk'+(d?' done':'')+'"><h3>'+(k.n||k.w+'주차')+' <span>'+studied(k,ids)+(d?' ✓ 끝':'')+'</span></h3>'+
   k.v.map((id,i)=>row(id,'수업 영상 '+(i+1))).join('')+(!k.hw&&k.x?k.x.map(([id,t])=>row(id,t)).join(''):'')+
   (k.none?'<div class="hw"><strong>숙제 없음</strong> · '+k.none+'</div>':'')+(k.hw?'<div class="hw"><strong>숙제</strong><ul>'+k.hw.map(t=>'<li>'+t+'</li>').join('')+'</ul>'+(k.x||[]).map(([id,t])=>row(id,t)).join('')+'<label class="c"><input type="checkbox" class="chk" data-id="hw'+k.w+'"'+(S['hw'+tab+'-'+k.w]?' checked':'')+'> 숙제 끝냈어요</label></div>':'')+'</article>'}).join('');
- h+=(PL2&&tab==='2'?'<p><a href="'+PL2+'" target="_blank" rel="noopener">유튜브 재생목록 전체 보기</a></p>':'')+'<p class="rule">혼자 풀 때는 연필로만! 볼펜·형광펜은 수업 시간에 같이 해요. 컨디션 좋을 때 집중해서 풀기.</p><button class="reset" id="rs">체크 모두 지우기</button>';
+ h+='<p class="rule">혼자 풀 때는 연필로만! 볼펜·형광펜은 수업 시간에 같이 해요. 컨디션 좋을 때 집중해서 풀기.</p><button class="reset" id="rs">체크 모두 지우기</button>';
  m.innerHTML=h;
 }
 function studied(k,ids){const ds=ids.concat(k.hw?['hw'+tab+'-'+k.w]:[]).map(i=>S[i]).filter(v=>typeof v==='string').sort();if(!ds.length)return'';const f=x=>+x.slice(5,7)+'/'+ +x.slice(8);const a=f(ds[0]),b=f(ds[ds.length-1]);return '공부한 날 '+(a===b?a:a+'~'+b)}
-function row(id,t){return '<div class="v'+(S[id]?' seen':'')+'"><a href="'+Y(id)+'" target="_blank" rel="noopener" data-open="'+id+'"><b>▶</b>'+t+'</a><input type="checkbox" class="chk" aria-label="'+t+' 봤어요" data-id="'+id+'"'+(S[id]?' checked':'')+'></div>'}
+function row(id,t){return '<div class="v'+(S[id]?' seen':'')+'"><a href="'+Y(id)+'" data-open="'+id+'"><b>▶</b>'+t+'</a><input type="checkbox" class="chk" aria-label="'+t+' 봤어요" data-id="'+id+'"'+(S[id]?' checked':'')+'></div>'}
 m.addEventListener('change',e=>{const id=e.target.dataset.id;if(!id)return;if(e.target.checked){const t=new Date();S[id]=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}else delete S[id];save();render()});
+const pl=document.getElementById('pl');let plId='';
+function openV(id,t){plId=id;document.getElementById('plT').textContent=t;document.getElementById('plF').innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(id)+'?rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&fs=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="'+t+'"></iframe>';pl.classList.add('on');document.body.style.overflow='hidden'}
+function closeV(){pl.classList.remove('on');document.getElementById('plF').innerHTML='';document.body.style.overflow='';plId=''}
+document.getElementById('plX').onclick=closeV;
+document.getElementById('plDone').onclick=()=>{if(plId&&!S[plId]){const t=new Date();S[plId]=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');save()}closeV();render()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&plId)closeV()});
+m.addEventListener('click',e=>{const a=e.target.closest('a[href*="youtu.be/"]');if(a){e.preventDefault();const id=a.getAttribute('href').split('youtu.be/')[1];const tt=(a.closest('.v')?a.textContent.replace('▶',''):(a.closest('.next')?a.closest('.next').querySelector('h2').textContent:''));openV(id,(a.closest('.wk')?a.closest('.wk').querySelector('h3').firstChild.textContent+' ':'')+tt);return}});
 m.addEventListener('click',e=>{if(e.target.id==='rs'){const b=e.target;if(b.dataset.c){S={};save();render()}else{b.dataset.c=1;b.textContent='한 번 더 누르면 지워져요'}}});
 ['1','2'].forEach(n=>document.getElementById('t'+n).addEventListener('click',()=>{tab=n;try{localStorage.setItem('cbr-tab',n)}catch(e){}render()}));
 render();
