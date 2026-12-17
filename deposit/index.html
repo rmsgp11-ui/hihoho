@@ -86,7 +86,10 @@ const $=i=>document.getElementById(i),won=n=>n.toLocaleString('ko-KR')+'원',p2=
 let db={rows:[],owners:[]},tab=0,lim=60,lib,asking=false;
 let F=null,me='',ready=false,off=null,live=false;
 // 지난번에 본 내역을 이 기기에 두고, 열자마자 먼저 보여줌(보호자로 로그인된 기기만, 로그아웃·거부되면 지움)
-const CK='deposit-cache',keep=()=>{try{localStorage.setItem(CK,JSON.stringify({me,db}))}catch{}},forget=()=>{try{localStorage.removeItem(CK)}catch{}};
+// 업무앱·가족앱과 칸을 나눠 쓰는 localStorage 말고 이 앱만의 IndexedDB를 씀
+const box=new Promise((ok,no)=>{try{const q=indexedDB.open('deposit-app',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=no}catch(e){no(e)}});box.catch(()=>{});
+const idb=async(m,f)=>{try{const t=(await box).transaction('kv',m),r=f(t.objectStore('kv'));return await new Promise((ok,no)=>{t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=no})}catch{}};
+const keep=()=>idb('readwrite',o=>o.put({me,db},'last')),forget=()=>idb('readwrite',o=>o.delete('last'));try{localStorage.removeItem('deposit-cache')}catch{}
 // 입금 종류: 매출(카드사·페이, 사람), 화면에 안 보이는 매출 아님(본인·대여금·세이프박스·이자·환급·쿠팡 취소·1원 인증 등)
 const OFF=/세이프박스|이자|환급|캐시백|출금|보험|손보|화재|주식회사|㈜|쿠팡|배달|세무서|구청|시청|공단|CHAK|^(R|BC|HA)\d/;
 const kind=r=>db.owners.includes(r.n)||/대여금|상환/.test(r.m||'')||r.a<=1||OFF.test(r.n)?'x':/^(KB|NH|하나|신한|우|현|롯데|삼성|국민|비씨|농협)\d{5}|^\d{6,}[A-Z]?$|카드/.test(r.n)?'card':/토스_|엔에이치엔|페이/.test(r.n)?'card':/\d{3}|은행|\(주\)/.test(r.n)?'x':'man';
@@ -168,7 +171,7 @@ async function pull(force){
 }
 document.addEventListener('visibilitychange',pull);
 // 새 버전이 올라오면 스스로 바뀜 (고칠 때마다 APPV 숫자를 올릴 것)
-const APPV='18';let verAt=0;
+const APPV='19';let verAt=0;
 async function newer(force){if(document.hidden||asking||(force!==true&&Date.now()-verAt<60000))return false;verAt=Date.now();
   try{const t=await(await fetch(location.pathname+'?ck='+Date.now(),{cache:'no-store'})).text(),v=t.match(/const APPV='(\d+)'/)?.[1];
     if(v&&+v>+APPV&&!new URLSearchParams(location.search).has('u'+v)){location.replace(location.pathname+'?u'+v);return true}}catch(e){}return false}
@@ -279,7 +282,8 @@ function gate(t,btn=true,denied=false){ready=false;$('gmsg').textContent=t;$('lo
 const signin=async()=>{try{await F.AU.signInWithPopup(F.auth,new F.AU.GoogleAuthProvider())}
   catch(e){if(/popup-closed|cancelled/.test(e?.code))return;gate(e?.code==='auth/popup-blocked'?'로그인 창이 막혔어요. 한 번 더 눌러 주세요.':'로그인이 안 됐어요 ('+(e?.code||'오류')+')')}};
 $('login').onclick=signin;
-try{const c=JSON.parse(localStorage.getItem(CK));if(c?.me&&Array.isArray(c.db?.rows)&&c.db.rows.length){me=c.me;db=c.db;ready=true;fill();draw()}}catch{}
+let first=true; // 로그인 결과가 먼저 오면 저장본은 쓰지 않음
+const early=idb('readonly',o=>o.get('last')).then(c=>{if(first&&c?.me&&c.db?.rows?.length){me=c.me;db=c.db;ready=true;fill();draw()}});
 (async()=>{
   try{
     let A,AU,FS;if(window.__MOCK_FB)({A,AU,FS}=window.__MOCK_FB);
@@ -287,6 +291,7 @@ try{const c=JSON.parse(localStorage.getItem(CK));if(c?.me&&Array.isArray(c.db?.r
     // 가족앱과 같은 로그인을 씀: 가족앱에 로그인돼 있으면 바로 들어감
     const app=A.initializeApp(window.firebaseConfig||{});F={AU,FS,auth:AU.getAuth(app),db:FS.getFirestore(app)};
     AU.onAuthStateChanged(F.auth,async u=>{
+      if(first){await Promise.race([early,new Promise(r=>setTimeout(r,500))]);first=false}
       const was=me;off?.();off=null;live=false;me=(u?.email||'').toLowerCase();
       if(!u||me!==was){forget();db={rows:[],owners:[],docs:[]};$('msg').textContent='';ready=false}
       if(!u)return gate('가족앱 보호자 구글 계정으로 로그인해 주세요.');
