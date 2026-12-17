@@ -51,7 +51,7 @@ button.up{width:100%;border:0}#gate p{margin:10px 0 0}#gate .b{display:flex;alig
 <label class="h">이름<input id="n" placeholder="누구" autocomplete="off"></label>
 <label class="h">금액<input id="a" inputmode="numeric" placeholder="얼마" autocomplete="off"></label>
 </div>
-<div class="vw" id="vw" role="group" aria-label="볼 입금"><button type="button" data-v="sale">매출 전체</button><button type="button" data-v="man">사람</button><button type="button" data-v="card">카드사</button></div>
+<div class="vw" id="vw" role="group" aria-label="볼 입금"><button type="button" data-v="sale">매출 전체</button><button type="button" data-v="man">계좌이체</button><button type="button" data-v="card">카드사</button></div>
 <div class="row"><span></span><button class="b" id="reset" type="button">조건 지우기</button></div>
 </div></div></header>
 <style>
@@ -230,7 +230,7 @@ function draw(){
   $('cnt').textContent=`입금 ${rows.length}건`;$('tot').textContent=won(rows.reduce((s,r)=>s+r.a,0));
   $('t0').setAttribute('aria-pressed',tab===0);$('t1').setAttribute('aria-pressed',tab===1);
   const C=add('card'),M=add('man');
-  let note=vw==='sale'?`카드사 ${C[1]} · 사람 ${M[1]}`:'',show=rows,near=false;
+  let note=vw==='sale'?`카드사 ${C[1]} · 계좌이체 ${M[1]}`:'',show=rows,near=false;
   if(!rows.length){
     const c=base.filter(person);
     if(at!==null&&c.length){near=true;show=[...c].sort((x,y)=>Math.abs(mins(x)-at)-Math.abs(mins(y)-at)).slice(0,3).sort((x,y)=>(y.d+y.t).localeCompare(x.d+x.t));note='그 시간 입금은 없어요. 가장 가까운 입금이에요.'}
