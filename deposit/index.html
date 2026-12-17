@@ -14,7 +14,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR"
 button,input,select{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#ptr{position:fixed;z-index:9;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 8px);margin:auto;width:max-content;max-width:90vw;padding:8px 16px;border-radius:20px;background:var(--ink);color:var(--bg);font-weight:700;opacity:0;pointer-events:none;transition:opacity .15s}
+html{overscroll-behavior-y:contain}
 </style></head><body>
+<div id="ptr" role="status"></div>
 <style>
 header{background:var(--panel);color:var(--on)}
 h1{font-size:34px;line-height:1.1;font-weight:800;margin:0}
@@ -141,12 +144,13 @@ async function read(file,onp){
 const sec=r=>{const[y,m,d]=r.d.split('.'),[h,i,c]=r.t.split(':');return Date.UTC(y,m-1,d,h,i,c)/1000};
 const same=(x,y)=>x.a===y.a&&Math.abs(sec(x)-sec(y))<=600&&(x.b==null||y.b==null||x.b===y.b);
 let pulling=false,pulled=0,srv=0;
-async function pull(){
-  if(!ready||pulling||asking||!window.AI_URL||document.hidden||Date.now()-pulled<60000)return;pulling=true;pulled=Date.now();
+// 돌려주는 값: 새로 넣은 건수, 못 읽었으면 -1
+async function pull(force){
+  if(!ready||pulling||asking||!window.AI_URL||document.hidden||(force!==true&&Date.now()-pulled<20000))return -1;pulling=true;pulled=Date.now();
   try{
     const base=window.AI_URL.replace(/\/$/,''),tk=await F.auth.currentUser.getIdToken(),go=(u,b)=>fetch(base+u,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tk},body:JSON.stringify(b)});
-    if(!srv)srv=(await(await fetch(base+'/deposit/')).json()).deposit;if(!srv)return;
-    const r=await go('/deposit/pull',{});if(!r.ok)return;
+    if(!srv)srv=(await(await fetch(base+'/deposit/')).json()).deposit;if(!srv)return -1;
+    const r=await go('/deposit/pull',{});if(!r.ok)return -1;
     const L=(await r.json()).items||[],fresh={},used=new Set();let n=0;
     for(const x of L){
       const hit=db.rows.find(y=>!y.s&&!used.has(y)&&same(x,y));if(hit){used.add(hit);continue}
@@ -155,10 +159,21 @@ async function pull(){
     }
     const{FS}=F;for(const[m,rows]of Object.entries(fresh))await FS.setDoc(FS.doc(F.db,'deposit',m),{rows},{merge:true});
     if(L.length)await go('/deposit/ack',{ids:L.map(x=>x.id)});
-    if(n)$('msg').textContent=`문자로 온 입금 ${n}건을 넣었어요.`;
-  }catch(e){}finally{pulling=false}
+    if(n)$('msg').textContent=`새 입금 ${n}건을 넣었어요.`;
+    return n;
+  }catch(e){return -1}finally{pulling=false}
 }
-document.addEventListener('visibilitychange',pull);setInterval(pull,120000);
+document.addEventListener('visibilitychange',pull);
+// 맨 위에서 아래로 당기면 새로고침
+{let y0=null,far=0,busy=false,hide=0;const b=$('ptr'),say=(t,o=1)=>{b.textContent=t;b.style.opacity=o};
+  addEventListener('touchstart',e=>{y0=!busy&&ready&&scrollY<=0&&e.touches.length===1&&!e.target.closest('select,input')?e.touches[0].clientY:null;far=0},{passive:true});
+  addEventListener('touchmove',e=>{if(y0===null)return;far=e.touches[0].clientY-y0;if(far<=0||scrollY>0){y0=null;far=0;b.style.opacity=0;return}
+    if(e.cancelable)e.preventDefault();clearTimeout(hide);say(far>80?'놓으면 새로고침':'당겨서 새로고침',Math.min(1,far/60))},{passive:false});
+  const end=async()=>{if(y0===null)return;y0=null;if(far<=80){b.style.opacity=0;return}busy=true;say('새 입금 확인하는 중…');
+    while(pulling)await new Promise(r=>setTimeout(r,150));const n=await pull(true);busy=false;
+    say(n>0?`새 입금 ${n}건`:n===0?'새 입금이 없어요':'확인하지 못했어요. 잠시 뒤 다시 당겨주세요');hide=setTimeout(()=>b.style.opacity=0,1800)};
+  addEventListener('touchend',end);addEventListener('touchcancel',()=>{y0=null;b.style.opacity=0})}
+setInterval(pull,120000);
 async function take(files){
   const sms=db.rows.filter(r=>r.s),gone={};
   let add=0,dup=0,bad=[],miss=0,none=[];const fresh={},own={},id=x=>[x.d,x.t,x.a,x.b].join('|'),have=new Set(db.rows.map(id));
