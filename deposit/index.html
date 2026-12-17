@@ -164,13 +164,19 @@ async function pull(force){
   }catch(e){return -1}finally{pulling=false}
 }
 document.addEventListener('visibilitychange',pull);
+// 새 버전이 올라오면 스스로 바뀜 (고칠 때마다 APPV 숫자를 올릴 것)
+const APPV='16';let verAt=0;
+async function newer(force){if(document.hidden||asking||(force!==true&&Date.now()-verAt<60000))return false;verAt=Date.now();
+  try{const t=await(await fetch(location.pathname+'?ck='+Date.now(),{cache:'no-store'})).text(),v=t.match(/const APPV='(\d+)'/)?.[1];
+    if(v&&+v>+APPV&&!new URLSearchParams(location.search).has('u'+v)){location.replace(location.pathname+'?u'+v);return true}}catch(e){}return false}
+document.addEventListener('visibilitychange',newer);setTimeout(newer,3000);setInterval(newer,300000);
 // 맨 위에서 아래로 당기면 새로고침
 {let y0=null,far=0,busy=false,hide=0;const b=$('ptr'),say=(t,o=1)=>{b.textContent=t;b.style.opacity=o};
   addEventListener('touchstart',e=>{y0=!busy&&ready&&scrollY<=0&&e.touches.length===1&&!e.target.closest('select,input')?e.touches[0].clientY:null;far=0},{passive:true});
   addEventListener('touchmove',e=>{if(y0===null)return;far=e.touches[0].clientY-y0;if(far<=0||scrollY>0){y0=null;far=0;b.style.opacity=0;return}
     if(e.cancelable)e.preventDefault();clearTimeout(hide);say(far>80?'놓으면 새로고침':'당겨서 새로고침',Math.min(1,far/60))},{passive:false});
   const end=async()=>{if(y0===null)return;y0=null;if(far<=80){b.style.opacity=0;return}busy=true;say('새 입금 확인하는 중…');
-    while(pulling)await new Promise(r=>setTimeout(r,150));const n=await pull(true);busy=false;
+    while(pulling)await new Promise(r=>setTimeout(r,150));if(await newer(true))return;const n=await pull(true);busy=false;
     say(n>0?`새 입금 ${n}건`:n===0?'새 입금이 없어요':'확인하지 못했어요. 잠시 뒤 다시 당겨주세요');hide=setTimeout(()=>b.style.opacity=0,1800)};
   addEventListener('touchend',end);addEventListener('touchcancel',()=>{y0=null;b.style.opacity=0})}
 setInterval(pull,120000);
