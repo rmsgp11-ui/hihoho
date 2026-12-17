@@ -64,7 +64,7 @@ li button{justify-self:start;max-width:100%;min-height:44px;padding:0;border:0;b
 li strong{white-space:nowrap}
 .note{color:var(--sub);margin:14px 0 0;font-size:15px}
 .more{width:100%;margin-top:16px}
-footer{color:var(--sub);font-size:14px}footer .b{margin-top:8px}
+footer{color:var(--sub);font-size:14px}footer .b{margin-top:8px}#lkm{overflow-wrap:anywhere;color:var(--ink);font-size:16px}
 </style>
 <main>
 <div id="res" hidden>
@@ -74,7 +74,7 @@ footer{color:var(--sub);font-size:14px}footer .b{margin-top:8px}
 </div>
 <div class="in" id="empty" hidden><h2>이렇게 써요</h2><p>카카오뱅크에서 받은 거래내역 PDF나 엑셀을 올리면 입금만 골라 보여줘요. 날짜와 시, 분을 고르면 그 시간에 누가 보냈는지 나와요. 한 명이 올리면 보호자 두 사람 모두에게 보여요.</p></div>
 </main>
-<footer><div class="in"><span id="who"></span> <button class="b" id="wipe" type="button" hidden>내역 모두 지우기</button></div></footer>
+<footer><div class="in"><span id="who"></span> <button class="b" id="link" type="button" hidden>문자 자동 연결</button> <button class="b" id="wipe" type="button" hidden>내역 모두 지우기</button><div id="lk" hidden><p id="lkm" role="status">주소 준비하는 중…</p><button class="b" id="cp" type="button" hidden>단축어 주소 복사</button></div></div></footer>
 <script>
 {
 const $=i=>document.getElementById(i),won=n=>n.toLocaleString('ko-KR')+'원',p2=n=>String(n).padStart(2,'0');
@@ -206,7 +206,7 @@ function item(r){
   const b=nameBtn(r.n);if(r.m)b.append(el('small',' '+r.m));if(r.s)b.append(el('small',' 문자'));li.append(t,b,el('strong',won(r.a)));return li;
 }
 function draw(){
-  const has=ready&&db.rows.length>0;$('upl').hidden=!ready;$('gate').hidden=ready;$('who').textContent=me;
+  const has=ready&&db.rows.length>0;$('upl').hidden=!ready;$('gate').hidden=ready;$('who').textContent=me;$('link').hidden=!ready;if(!ready){$('lk').hidden=true;$('cp').hidden=true;link=''}
   for(const i of['search','res','wipe'])$(i).hidden=!has;
   $('empty').hidden=has||!ready;$('upt').textContent=has?'거래내역 더 올리기':'거래내역 올리기 (PDF·엑셀)';
   if(!has)return;
@@ -234,6 +234,13 @@ function draw(){
 $('h').append(new Option('전체',''),...Array.from({length:24},(_,i)=>new Option(p2(i)+'시',i)));
 for(const i of['d','h','m','r','n','a'])$(i).addEventListener('input',()=>{lim=200;draw()});
 $('vw').onclick=e=>{const v=e.target.dataset.v;if(v){vw=v;lim=200;draw()}};
+let link='';
+$('link').onclick=async()=>{$('lk').hidden=false;if(link)return;$('lkm').textContent='주소 준비하는 중…';
+  try{const base=window.AI_URL.replace(/\/$/,''),r=await fetch(base+'/deposit/key',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+await F.auth.currentUser.getIdToken()},body:'{}'}),k=(await r.json()).key;if(!r.ok||!k)throw 0;
+    link=base+'/deposit/in?t='+k;$('lkm').textContent='아래 버튼을 누르면 주소가 복사돼요. 비밀번호가 들어 있으니 다른 사람에게 보내지 마세요.';$('cp').hidden=false}
+  catch(e){$('lkm').textContent='주소를 못 가져왔어요. 잠시 뒤 다시 눌러주세요.'}};
+$('cp').onclick=async()=>{try{await navigator.clipboard.writeText(link);$('lkm').textContent='복사했어요. 단축어의 주소 칸에 붙여넣으세요.'}
+  catch(e){$('lkm').textContent='복사가 안 돼서 주소를 보여드려요. 길게 눌러 복사하세요: '+link}};
 $('file').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)take(f)};
 $('reset').onclick=()=>{for(const i of['d','h','m','n','a'])$(i).value='';$('r').value='10';lim=200;draw()};
 $('t0').onclick=()=>{tab=0;draw()};$('t1').onclick=()=>{tab=1;draw()};

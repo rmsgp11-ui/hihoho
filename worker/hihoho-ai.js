@@ -103,7 +103,8 @@ async function depositApi(req, env, url, J){
   if (req.method !== "POST") return J({ ok: true, deposit: 1 });
   if (!env.KV) return J({ error: "no_kv" }, 500);
   if (url.pathname === "/deposit/in"){
-    if (!env.INGEST_TOKEN || (req.headers.get("x-token") || url.searchParams.get("t") || "") !== env.INGEST_TOKEN) return plain({ error: "token" }, 403);
+    const tok = req.headers.get("x-token") || url.searchParams.get("t") || "";
+    if (!tok || (tok !== env.INGEST_TOKEN && tok !== await env.KV.get("depkey"))) return plain({ error: "token" }, 403);
     const body = await req.text().catch(() => ""); let b; try { b = JSON.parse(body); } catch (e) { b = { sms: body }; }
     const flat = v => v == null ? "" : typeof v === "object" ? Object.values(v).map(flat).join(" ") : String(v);
     const txt = flat((b && typeof b === "object" && (b.sms ?? b.text ?? b.문자)) ?? b).replace(/\s+/g, " ").trim().slice(0, 400);
@@ -133,6 +134,11 @@ async function depositApi(req, env, url, J){
   if (req.headers.get("origin") !== ORIGIN) return J({ error: "origin" }, 403);
   let em; try { em = await verify((req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "")); } catch (e) { return J({ error: "auth" }, 401); }
   if (!ADMIN.includes(await sha(em))) return J({ error: "not_admin" }, 403);
+  if (url.pathname === "/deposit/key"){ // 가게 입금 전용 열쇠(가계부 것과 별개). 입금 문자를 넣는 데만 쓰임
+    let k = await env.KV.get("depkey");
+    if (!k){ k = [...crypto.getRandomValues(new Uint8Array(18))].map(v => v.toString(16).padStart(2, "0")).join(""); await env.KV.put("depkey", k); }
+    return J({ key: k });
+  }
   if (url.pathname === "/deposit/pull"){
     const flag = await env.KV.get("depflag"); if (!flag) return J({ items: [] });
     const items = []; for (const k of (await env.KV.list({ prefix: "dep:" })).keys){ try { const v = JSON.parse(await env.KV.get(k.name) || "null"); if (v) items.push(v); } catch (e) {} }
