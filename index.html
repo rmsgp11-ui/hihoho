@@ -272,7 +272,7 @@ window.famShop={ledger:async a=>{if(!isAdmin())return'not-admin';await ledAdd((A
   report:async o=>{if(!isAdmin())return'not-admin';const clean=a=>(Array.isArray(a)?a:[]).slice(0,40).map(x=>({n:String(x.n||'').slice(0,40),product:String(x.product||'').slice(0,80),price:+x.price||0,ok:!!x.ok}));
     await save('',D('fam','cart'),{shop:{at:Date.now(),coupang:clean(o&&o.coupang),kurly:clean(o&&o.kurly),total:+(o&&o.total)||0,notes:String((o&&o.notes)||'').slice(0,300)},req:null},true);return'saved'}};
 /* ---------- 새 버전 자동 받기 ---------- */
-const APPV='116';
+const APPV='117';
 window.addEventListener('error',e=>{try{toast('오류: '+String(e.message||e).slice(0,80))}catch(x){}});window.addEventListener('unhandledrejection',e=>{try{const r=e.reason;toast('오류: '+String((r&&(r.code||r.message))||r).slice(0,80))}catch(x){}});
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?ck='+Date.now(),{cache:'no-store'});const t=await r.text(),m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],'1');location.reload()}}catch(e){}}
 setTimeout(checkUpdate,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(()=>{if(!document.hidden)checkUpdate()},10*60000);
@@ -1236,7 +1236,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
       toast(`${PL===LINKPLAN2?'영어교실':'학습 링크'} 약속 ${n}개를 넣었어요`)}else toast('넣지 않았어요');await save('',D('fam','cfg'),{seeds:{...(ST.cfg.seeds||{}),[PL.id]:Date.now()}},true);return render(true)}
   if(a==='refitOpen'){return refitModal(ST.selKid)}
   if(a==='refitGo'){const R=ST.refit;if(!R)return;await save('',D('tpl',R.K),{items:R.items},true);ST.refit=null;$('#modal').innerHTML='';toast(`${name(R.K)} 약속 시간을 학원 일정에 맞췄어요`);return render(true)}
-  if(a==='progView'){openModal(progSheet(k,b.dataset.p));return}
+  if(a==='progView'){openModal(progSheet(k,b.dataset.p));const pv=$('#modal .pv'),nw=$('#modal .pv-row.now');if(pv&&nw)pv.scrollTop=nw.offsetTop-pv.offsetTop-40;return}
   if(a==='progMark'){const P=b.dataset.p,x=+b.dataset.v;if(x<progPtr(k,P)){toast('앱에서 끝낸 Day라 이미 그어져 있어요');return}const cur=(((ST.prog||{})[k]||{})['mk_'+P])||{},mk={...cur};if(mk[x])delete mk[x];else mk[x]=today();(ST.prog=ST.prog||{})[k]={...((ST.prog||{})[k]||{}),['mk_'+P]:mk};const sc=($('#modal .pv')||{}).scrollTop||0;openModal(progSheet(k,P));const pv=$('#modal .pv');if(pv)pv.scrollTop=sc;F.FS.setDoc(D('progress','prog_'+k),{['mk_'+P]:mk},{merge:true}).catch(e=>toast('저장이 안 됐어요 ('+((e&&e.code)||'오류')+')'));return}
   if(a==='progMv'){const K=k,P=b.dataset.p,n=Math.max(0,Math.min(PROG[P].d.length,progPtr(K,P)+(+b.dataset.v)));await F.FS.setDoc(D('progress','prog_'+K),{[P]:n},{merge:true});(ST.prog=ST.prog||{})[K]={...((ST.prog||{})[K]||{}),[P]:n};return render(true)}
   if(a==='seedGo'||a==='seedNo'){const S=SEEDS.find(x=>x.id===id);if(!S)return;if(a==='seedGo'){const K=kids().find(k=>nk(k)===S.kid);if(!K)return toast(S.kid+'를 찾지 못했어요');await applySeed(S,K,$('#seedRep')&&$('#seedRep').checked)}
