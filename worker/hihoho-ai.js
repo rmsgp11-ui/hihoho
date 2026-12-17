@@ -281,7 +281,7 @@ export default {
       if (!r.ok) return J({ error: "upstream", status: r.status }, 502);
       const d = await r.json(), t = (d.content || []).filter(c => c.type === "text").map(c => c.text).join("");
       let v = {}, perr = ""; try { v = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1)); } catch (e) { perr = t.slice(0, 300); const g = k => { const m = t.match(new RegExp('"' + k + '"\\s*:\\s*"([^"]*)"')); return m ? m[1] : ""; }; v = { read: /"read"\s*:\s*true/.test(t), reason: g("reason"), good: g("good"), tip: g("tip"), issues: [] }; }
-      return J({ ok: true, perr, words: nW, wpm, pauses: pauses.length, text: text.slice(0, 1500), read: v.read === true, reason: v.reason || "", good: v.good || "", issues: Array.isArray(v.issues) ? v.issues.slice(0, 4) : [], tip: v.tip || "" });
+      return J({ ok: true, perr: perr || (v.read === undefined ? t.slice(0, 300) : ""), words: nW, wpm, pauses: pauses.length, text: text.slice(0, 1500), read: v.read === true, reason: v.reason || "", good: v.good || "", issues: Array.isArray(v.issues) ? v.issues.slice(0, 4) : [], tip: v.tip || "" });
     }
     const isWork = url.pathname === "/work";
     if (isWork && !ADMIN.includes(await sha(em))) return J({ error: "not_admin" }, 403);
