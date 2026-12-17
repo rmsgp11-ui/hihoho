@@ -224,7 +224,13 @@ const fam=()=>Object.keys(ST.members).sort((a,b)=>(ST.members[a].role===ST.membe
 const isAdmin=()=>ST.role==='admin';
 
 /* ---------- 할 일·포인트 계산 ---------- */
-function itemsFor(K,date){const wd=wdOf(date);const t=((ST.tpl[K]&&ST.tpl[K].items)||[]).filter(i=>(i.days||[]).includes(wd));const p=((ST.plan[K]&&ST.plan[K][date]&&ST.plan[K][date].items)||[]);return[...t,...p,...(doneDoc(K,date).moved||[])].flatMap(progMap(K,date)).map(sunMap(date))}
+const GU='https://rmsgp11-ui.github.io/hihoho/',GROUPS={
+ '국어':{'은호':{1:['뿌리깊은 독해','책읽기'],3:['뿌리깊은 독해','책읽기'],5:['뿌리깊은 독해','책읽기'],2:['빠작','책읽기'],4:['빠작','책읽기'],0:['빠작','책읽기']},
+        '지호':{1:['고전시가활용정점'],3:['고전시가활용정점'],5:['고전시가활용정점'],2:[['추론비판독해',GU+'reading/','📺 강의 보기']],4:[['추론비판독해',GU+'reading/','📺 강의 보기']],0:[['추론비판독해',GU+'reading/','📺 강의 보기']]}},
+ '영어':{'은호':{all:[['클래스5','https://play.class5.co.kr/','🔗 클래스5'],'영어원서읽기']},
+        '지호':{all:[['클래스5','https://play.class5.co.kr/','🔗 클래스5'],['영어원서읽기',GU+'books800/','🔗 800권']]}}};
+const grpMap=date=>K=>i=>{const G=i&&GROUPS[i.t];if(!G||i.prog)return i;const nm=name(K)||'',kk=Object.keys(G).find(x=>nm.includes(x));if(!kk)return i;const w=wdOf(date),L=G[kk][w]||G[kk].all;if(!L)return i;return{...i,pdesc:L.map(x=>Array.isArray(x)?x[0]:x),plinks:L.filter(Array.isArray).map(x=>({u:x[1],n:x[2]}))}};
+function itemsFor(K,date){const wd=wdOf(date);const t=((ST.tpl[K]&&ST.tpl[K].items)||[]).filter(i=>(i.days||[]).includes(wd));const p=((ST.plan[K]&&ST.plan[K][date]&&ST.plan[K][date].items)||[]);return[...t,...p,...(doneDoc(K,date).moved||[])].flatMap(progMap(K,date)).map(grpMap(date)(K)).map(sunMap(date))}
 const doneDoc=(K,date)=>(ST.done[K]&&ST.done[K][date])||{p:{},own:[]};
 const isOut=(d,i)=>!!(d.out&&d.out[i.id]);
 const tmOf=(d,i)=>(d.re&&d.re[i.id])||i.at||'';
@@ -272,7 +278,7 @@ window.famShop={ledger:async a=>{if(!isAdmin())return'not-admin';await ledAdd((A
   report:async o=>{if(!isAdmin())return'not-admin';const clean=a=>(Array.isArray(a)?a:[]).slice(0,40).map(x=>({n:String(x.n||'').slice(0,40),product:String(x.product||'').slice(0,80),price:+x.price||0,ok:!!x.ok}));
     await save('',D('fam','cart'),{shop:{at:Date.now(),coupang:clean(o&&o.coupang),kurly:clean(o&&o.kurly),total:+(o&&o.total)||0,notes:String((o&&o.notes)||'').slice(0,300)},req:null},true);return'saved'}};
 /* ---------- 새 버전 자동 받기 ---------- */
-const APPV='124';
+const APPV='125';
 window.addEventListener('error',e=>{try{toast('오류: '+String(e.message||e).slice(0,80))}catch(x){}});window.addEventListener('unhandledrejection',e=>{try{const r=e.reason;toast('오류: '+String((r&&(r.code||r.message))||r).slice(0,80))}catch(x){}});
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?ck='+Date.now(),{cache:'no-store'});const t=await r.text(),m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],'1');location.reload()}}catch(e){}}
 setTimeout(checkUpdate,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(()=>{if(!document.hidden)checkUpdate()},10*60000);
@@ -506,8 +512,9 @@ function taskRow(K,i,d,date,canAct,lite){const tm=tmOf(d,i);if(!tm&&!i.proof&&!i
     if(i.sum&&ck&&ck.st==='sum'&&!r.cur)act=`<button class="btn sm ok" data-a="sumOpen" data-id="${esc(i.id)}">📝 요약하고 끝내기</button>`+act;
     if(tm&&!lite&&!r.cur&&!ms)act+=`<button class="btn sm ghost" data-a="tMove" data-id="${esc(i.id)}">미루기</button>`}
   if(isAdmin()&&ck&&ck.st==='wait'&&!on)act+=ck.kind==='timer'?`<button class="btn sm ok" data-a="chkOk" data-k="${esc(K)}" data-d="${date}" data-id="${esc(i.id)}">✓ 오답까지 완료</button>`:`<button class="btn sm" data-a="chkView" data-k="${esc(K)}" data-d="${date}" data-id="${esc(i.id)}">📷 사진 보고 확인</button>`;
+  if(lite&&i.plinks&&i.plinks.length)act=i.plinks.map(l=>`<a class="btn sm ghost" href="${esc(l.u)}" target="_blank" rel="noopener" style="text-decoration:none">${esc(l.n)}</a>`).join('')+act;
   if(lite&&i.prog&&PROG[i.prog]&&/~0$/.test(i.id||''))act=`<button class="btn sm ghost" data-a="progView" data-k="${esc(K)}" data-p="${i.prog}">📋 진도표 보기</button>`+act;
-  if(lite){const lk=linkFor(K,i);if(lk){const ln=(allLinks(K).find(x=>x.u===lk)||{}).n||'';act=`<a class="btn sm ghost" href="${esc(lk)}" target="_blank" rel="noopener" style="text-decoration:none">${/reading|강의/.test(lk+ln)?'📺 강의 보기':'🔗 '+esc(ln||'열기')}</a>`+act}}
+  if(lite&&!i.plinks&&!i.prog){const lk=linkFor(K,i);if(lk){const ln=(allLinks(K).find(x=>x.u===lk)||{}).n||'';act=`<a class="btn sm ghost" href="${esc(lk)}" target="_blank" rel="noopener" style="text-decoration:none">${/reading|강의/.test(lk+ln)?'📺 강의 보기':'🔗 '+esc(ln||'열기')}</a>`+act}}
   return`<div class="trow ${on?'on':''} ${out?'out':''}"><button class="task ${on?'on':''}" data-a="tick" data-k="${esc(K)}" data-id="${esc(i.id)}" ${canAct&&!i.proof&&!i.timer&&!out?'':'disabled'}><span class="bx"></span><span class="tt">${esc(i.t)}${i.pdesc?`<br><span class="small" style="color:var(--ink,inherit)">📖 ${i.pdesc.map(esc).join('<br>📖 ')}</span>`:''}<br><span class="small">${meta}</span>${st?`<br><span class="small">${st}</span>`:''}</span>${LOCK}<span class="pt">${i.proof?`+${Math.ceil((+i.pt||0)/2)}×2`:'+'+(+i.pt||0)}</span></button>${act?`<div class="row" style="gap:6px">${act}</div>`:''}</div>`}
 setInterval(()=>{document.querySelectorAll('.tmr[data-s]').forEach(el=>{el.textContent=mmss(+el.dataset.acc+(Date.now()-+el.dataset.s))})},1000);
 function shrinkPhoto(file,mx,q){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,(mx||1568)/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',q||.85))};img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};img.src=u})}
@@ -654,7 +661,7 @@ const progMap=(K,date)=>i=>{if(!i||!i.prog||!PROG[i.prog])return i;const pn=prog
   ((ST.tpl[K]&&ST.tpl[K].items)||[]).filter(o=>o.at&&!o.prog&&(o.days||[]).includes(wd)).forEach(o=>busy.push([toMin(o.at),toMin(o.at)+(+o.dur||30)]));
   ((ST.sched[K]&&ST.sched[K].items)||[]).filter(o=>o.s&&(o.date?o.date===date:(o.days||[]).includes(wd)&&(!o.to||o.to>=t0))).forEach(o=>busy.push([toMin(o.s)-10,toMin(o.e||addMin(o.s,60))+10]));
   const L=[...Ds.flatMap(y=>y[2]),...(PEXTRA[wd]||[])],J=L.reduce((a,b)=>a+jangOf(b),0),du=Math.max(20,Math.round(J*15/5)*5);for(let g=0;g<20;g++){const h=busy.find(x=>m<x[1]&&m+du>x[0]);if(!h)break;m=Math.ceil(h[1]/5)*5}const at=pad(Math.floor(m/60))+':'+pad(m%60);
-  return[{...i,id:i.id+'~0',pbase:i.id,t:'수학',at,dur:du,pt:Math.max(5,Math.round(J*5)),pdesc:L.map(b=>b.replace(/\s*\([\d.]+장\)\s*$/,'')),phead:head,pidx:x,pn:Ds.length}]};
+  return[{...i,id:i.id+'~0',pbase:i.id,t:'수학',at,dur:du,pt:L.some(b=>/하이레벨|왕중왕/.test(b))?30:L.some(b=>/레벨업|왕문제/.test(b))?25:Math.max(5,Math.round(J*5)),pdesc:L.map(b=>b.replace(/\s*\([\d.]+장\)\s*$/,'')),phead:head,pidx:x,pn:Ds.length}]};
 function progSheet(K,P){const Pr=PROG[P];if(!Pr)return'';const ptr=progPtr(K,P),mk=(((ST.prog||{})[K]||{})['mk_'+P])||{};
   const its=((ST.tpl[K]&&ST.tpl[K].items)||[]).filter(i=>i.prog===P),on=w=>its.some(i=>(i.days||[]).includes(w));
   let dt=today(),dates={};for(let x=ptr,g=0;x<Pr.d.length&&g<800;g++){const w=wdOf(dt);if(on(w))for(let q=progPer(P,w);q>0;q--){dates[x]=dt;x++}dt=addDays(dt,1)}
