@@ -2,7 +2,7 @@
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>입금 찾기</title>
-<meta name="robots" content="noindex"><meta name="apple-mobile-web-app-title" content="입금 찾기"><link rel="icon" href="../icon-192.png"><link rel="apple-touch-icon" href="../icon-192.png">
+<meta name="robots" content="noindex"><meta name="apple-mobile-web-app-title" content="입금 찾기"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#00a86b">
 <script src="../config.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
 <style>
@@ -35,9 +35,9 @@ button.up{width:100%;border:0}#gate p{margin:10px 0 0}#gate .b{display:flex;alig
 <header><div class="in">
 <h1>입금 찾기</h1>
 <div id="gate"><p id="gmsg" role="status">로그인 확인 중…</p><button class="up" id="login" type="button" hidden>Google로 로그인</button><a class="b" id="other" href="../" hidden>가족앱에서 로그인하기</a><p id="ghint" hidden>로그인이 안 되면 가족앱에서 먼저 로그인한 뒤 이 화면을 다시 열어 주세요. 카카오톡 안에서는 로그인이 안 돼요.</p></div>
-<label class="up" id="upl" hidden><span id="upt">거래내역 PDF 올리기</span><input id="file" type="file" accept="application/pdf,.pdf" multiple></label>
+<label class="up" id="upl" hidden><span id="upt">거래내역 올리기 (PDF·엑셀)</span><input id="file" type="file" accept="application/pdf,.pdf,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple></label>
 <p id="msg" role="status"></p>
-<form id="pw" hidden><input id="pdfpassword" type="password" placeholder="PDF 비밀번호" aria-label="PDF 비밀번호" autocomplete="off"><button class="b">열기</button></form>
+<form id="pw" hidden><input id="pdfpassword" type="password" placeholder="파일 비밀번호" aria-label="파일 비밀번호" autocomplete="off"><button class="b">열기</button></form>
 <div id="search" hidden>
 <div class="f">
 <label class="w">날짜<select id="d"></select></label>
@@ -70,7 +70,7 @@ footer{color:var(--sub);font-size:14px}footer .b{margin-top:8px}
 <div class="in"><div class="tabs"><button id="t0" type="button">입금 내역</button><button id="t1" type="button">이름별 합계</button></div>
 <p class="note" id="note"></p><div id="list"></div><button class="b more" id="more" type="button">더 보기</button></div>
 </div>
-<div class="in" id="empty" hidden><h2>이렇게 써요</h2><p>카카오뱅크에서 받은 거래내역서 PDF를 올리면 입금만 골라 보여줘요. 날짜와 시, 분을 고르면 그 시간에 누가 보냈는지 나와요. 한 명이 올리면 보호자 두 사람 모두에게 보여요.</p></div>
+<div class="in" id="empty" hidden><h2>이렇게 써요</h2><p>카카오뱅크에서 받은 거래내역 PDF나 엑셀을 올리면 입금만 골라 보여줘요. 날짜와 시, 분을 고르면 그 시간에 누가 보냈는지 나와요. 한 명이 올리면 보호자 두 사람 모두에게 보여요.</p></div>
 </main>
 <footer><div class="in"><span id="who"></span> <button class="b" id="wipe" type="button" hidden>내역 모두 지우기</button></div></footer>
 <script>
@@ -78,8 +78,8 @@ footer{color:var(--sub);font-size:14px}footer .b{margin-top:8px}
 const $=i=>document.getElementById(i),won=n=>n.toLocaleString('ko-KR')+'원',p2=n=>String(n).padStart(2,'0');
 let db={rows:[],owners:[]},tab=0,lim=200,lib,asking=false;
 let F=null,me='',ready=false,off=null;
-const NOT=/\d|카드|페이|은행|보험|세이프박스|이자|출금|캐시백|주식회사|\(주\)|㈜|토스|쿠팡|배달|네이버|카카오|환급|세무서|구청|시청|공단/;
-const person=r=>!NOT.test(r.n)&&!db.owners.includes(r.n);
+const NOT=/\d|카드|페이|은행|보험|세이프박스|이자|출금|캐시백|주식회사|\(주\)|㈜|토스|쿠팡|CHAK|화재|손보|배달|네이버|카카오|환급|세무서|구청|시청|공단/;
+const person=r=>!NOT.test(r.n)&&!db.owners.includes(r.n)&&!/대여금|상환/.test(r.m||'');
 const load=()=>lib??=(async()=>{for(const f of ['pdf.min.js','pdf.worker.min.js'])await new Promise((ok,no)=>{const s=document.createElement('script');s.src=f;s.onload=ok;s.onerror=()=>no(Error('lib'));document.head.append(s)});return window.pdfjsLib})().catch(e=>{lib=null;throw e});
 const day=d=>{const[y,m,x]=d.split('.').map(Number);return `${m}월 ${x}일 (${'일월화수목금토'[new Date(y,m-1,x).getDay()]})`};
 
@@ -95,9 +95,32 @@ function parse(lines){
   }
   return{rows,owners,seen};
 }
+let xl;
+const loadX=()=>xl??=new Promise((ok,no)=>{const s=document.createElement('script');s.src='xlsx-populate.min.js';s.onload=()=>ok(window.XlsxPopulate);s.onerror=()=>{xl=null;no(Error('lib'))};document.head.append(s)});
+const askPw=msg=>new Promise(ok=>{$('msg').textContent=msg;$('pw').hidden=false;$('pdfpassword').value='';$('pdfpassword').focus();
+  $('pw').onsubmit=e=>{e.preventDefault();$('pw').hidden=true;const v=$('pdfpassword').value;$('pdfpassword').value='';ok(v)}});
+async function readX(file,buf){
+  const X=await loadX(),b=new Uint8Array(buf),locked=b[0]===0xD0&&b[1]===0xCF;let wb,again=false;
+  while(!wb){
+    const o={};if(locked){o.password=await askPw(again?'비밀번호가 맞지 않아요. 다시 넣어주세요.':'비밀번호가 걸린 엑셀이에요. 비밀번호를 넣어주세요.');$('msg').textContent='엑셀 여는 중';await new Promise(r=>setTimeout(r,50))}
+    try{wb=await X.fromDataAsync(buf,o)}catch(e){if(!locked)throw e;again=true}
+  }
+  const rows=[],owners=[];let seen=0,c=null;
+  for(const r of wb.sheet(0).usedRange().value()){
+    const v=r.map(x=>x==null?'':String(x).trim());
+    if(!c){const i=v.indexOf('성명');if(i>=0&&v[i+1])owners.push(v[i+1]);
+      if(v.includes('거래일시')&&v.includes('거래금액')){const at=k=>v.findIndex(x=>x.replace(/\s/g,'')===k);c={t:at('거래일시'),io:at('구분'),a:at('거래금액'),b:at('거래후잔액'),k:at('거래구분'),n:at('내용'),m:at('메모')}}continue}
+    const t=v[c.t].match(/^(\d{4}\.\d\d\.\d\d)\s+(\d\d:\d\d:\d\d)$/);if(!v[c.t])continue;seen++;
+    const a=+v[c.a].replace(/,/g,''),bal=+v[c.b]?.replace(/,/g,'');if(!t||!v[c.a]||isNaN(a)||isNaN(bal))continue;
+    const o={d:t[1],t:t[2],io:v[c.io],a,b:bal,n:v[c.n]||v[c.k]||'(이름 없음)'};if(v[c.m])o.m=v[c.m];rows.push(o);
+  }
+  return{rows,owners,seen};
+}
 async function read(file,onp){
+  const buf=await file.arrayBuffer(),h=new Uint8Array(buf,0,Math.min(2,buf.byteLength));
+  if((h[0]===0xD0&&h[1]===0xCF)||(h[0]===0x50&&h[1]===0x4B))return readX(file,buf);
   const L=await load();
-  const task=L.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false});
+  const task=L.getDocument({data:new Uint8Array(buf),isEvalSupported:false});
   task.onPassword=(cb,why)=>{asking=true;$('pw').hidden=false;$('msg').textContent=why===2?'비밀번호가 맞지 않아요. 다시 넣어주세요.':'비밀번호가 걸린 PDF예요. 비밀번호를 넣어주세요.';$('pdfpassword').value='';$('pdfpassword').focus();
     $('pw').onsubmit=e=>{e.preventDefault();$('pw').hidden=true;asking=false;cb($('pdfpassword').value);$('pdfpassword').value=''}};
   const doc=await task.promise,lines=[];
@@ -120,7 +143,7 @@ async function take(files){
       
       for(const x of r.rows){if(!/입금/.test(x.io)||x.a<=0)continue;if(have.has(id(x))){dup++;continue}have.add(id(x));const{io,...y}=x;(fresh[x.d.slice(0,7).replace('.','-')]??={})[id(x).replace(/[.:|]/g,'_')]=y;add++}
       for(const o of r.owners)own[o]=true;
-    }catch(e){bad.push(e.message==='lib'?'PDF 읽기 도구를 못 불러왔어요. 인터넷 연결을 확인하고 다시 올려주세요.':`${f.name}: 열 수 없는 파일이에요.`)}
+    }catch(e){bad.push(e.message==='lib'?'파일 읽기 도구를 못 불러왔어요. 인터넷 연결을 확인하고 다시 올려주세요.':`${f.name}: 열 수 없는 파일이에요.`)}
   }
   if(add||Object.keys(own).length){
     $('msg').textContent='저장하는 중';
@@ -130,7 +153,7 @@ async function take(files){
   }
   const out=[];
   if(add||dup)out.push(`입금 ${add}건을 넣었어요.`+(dup?` 이미 있던 ${dup}건은 건너뛰었어요.`:''));
-  if(none.length)out.push(`${none.join(', ')}에서 거래내역을 찾지 못했어요. 카카오뱅크 거래내역서 PDF인지 확인해주세요.`);
+  if(none.length)out.push(`${none.join(', ')}에서 거래내역을 찾지 못했어요. 카카오뱅크 거래내역 PDF나 엑셀인지 확인해주세요.`);
   if(miss)out.push(`읽지 못한 줄이 ${miss}개 있어요. 원본과 확인해주세요.`);
   $('msg').textContent=[...bad,...out].join(' ');
 }
@@ -151,18 +174,18 @@ const el=(t,txt,p={})=>Object.assign(document.createElement(t),{textContent:txt}
 const nameBtn=n=>el('button',n,{type:'button',title:'이 이름만 보기',onclick(){$('n').value=n;tab=0;lim=200;draw();scrollTo(0,0)}});
 function item(r){
   const li=el('li',''),t=el('time',r.t.slice(0,5));t.append(el('small',r.t.slice(5)));
-  li.append(t,nameBtn(r.n),el('strong',won(r.a)));return li;
+  const b=nameBtn(r.n);if(r.m)b.append(el('small',' '+r.m));li.append(t,b,el('strong',won(r.a)));return li;
 }
 function draw(){
   const has=ready&&db.rows.length>0;$('upl').hidden=!ready;$('gate').hidden=ready;$('who').textContent=me;
   for(const i of['search','res','wipe'])$(i).hidden=!has;
-  $('empty').hidden=has||!ready;$('upt').textContent=has?'PDF 더 올리기':'거래내역 PDF 올리기';
+  $('empty').hidden=has||!ready;$('upt').textContent=has?'거래내역 더 올리기':'거래내역 올리기 (PDF·엑셀)';
   if(!has)return;
   const po=$('p').checked,{base,hit,at}=find(),rows=po?hit.filter(person):hit,hid=hit.length-rows.length;
   $('r').disabled=$('h').value===''||$('m').value==='';
   $('cnt').textContent=`입금 ${rows.length}건`;$('tot').textContent=won(rows.reduce((s,r)=>s+r.a,0));
   $('t0').setAttribute('aria-pressed',tab===0);$('t1').setAttribute('aria-pressed',tab===1);
-  let note=hid?`카드·페이·본인 입금 ${hid}건은 숨겼어요.`:'',show=rows,near=false;
+  let note=hid?`카드·페이·본인·대여금 ${hid}건은 숨겼어요.`:'',show=rows,near=false;
   if(!rows.length){
     const c=po?base.filter(person):base;
     if(at!==null&&c.length){near=true;show=[...c].sort((x,y)=>Math.abs(mins(x)-at)-Math.abs(mins(y)-at)).slice(0,3).sort((x,y)=>(y.d+y.t).localeCompare(x.d+x.t));note='그 시간 입금은 없어요. 가장 가까운 입금이에요. '+note}
