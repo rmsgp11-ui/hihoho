@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="은호 원서">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#2e6be6">
+<script src="../config.js"></script>
+<script src="books.js"></script>
+<title>은호 원서 도장판</title>
+<meta name="description" content="은호 영어 쉬운 책 소리 내어 읽기 도장판. 책마다 펀리딩·리딩게이트로 바로 가는 링크가 있고, 다 읽으면 도장을 찍는다. 아이 화면과 부모 관리 화면이 있고 구글 로그인으로 기록이 저장된다.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f4f7ff;--ink:#1d2433;--mut:#667089;--card:#fff;--line:#dfe5f2;--p:#2e6be6;--f:#2e6be6;--r:#0a9d6f;--pp:#c06000;--stamp:#e0352b;--gold:#f0a000}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+header{background:var(--p);color:#fff;padding:18px 16px 16px}
+.w{max-width:900px;margin:0 auto}
+h1{font:400 clamp(28px,7vw,40px)/1.1 "Jua",sans-serif;margin:0}
+.who{font-size:14px;opacity:.9;margin-top:4px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.who button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:999px;padding:4px 12px;font:inherit;font-size:13px;cursor:pointer}
+main{padding:16px 14px 50px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.big{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.cnt{font:400 46px/1 "Jua",sans-serif;color:var(--p)}.cnt small{font-size:20px;color:var(--mut)}
+.bar{height:14px;background:var(--line);border-radius:9px;overflow:hidden;margin:10px 0 6px;position:relative}.bar i{display:block;height:100%;background:linear-gradient(90deg,#2e6be6,#6fa0ff);border-radius:9px}
+.bar b{position:absolute;top:-3px;bottom:-3px;width:3px;background:var(--stamp);border-radius:2px}
+.msg{font-size:15px;color:var(--mut)}.msg strong{color:var(--ink)}
+.ok{color:var(--r)!important}.late{color:var(--stamp)!important}
+h2{font:400 22px/1.2 "Jua",sans-serif;margin:0 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}h2 span{font:14px "Gowun Dodum",sans-serif;color:var(--mut)}
+.bk{display:flex;align-items:center;gap:10px;border-top:1px dashed var(--line);padding:9px 0}
+.bk:first-of-type{border-top:0}
+.num{flex:none;width:44px;height:44px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font:400 16px "Jua",sans-serif;color:var(--mut)}
+.bk .t{flex:1}.bk .t b{display:block;font-size:17px;line-height:1.25}
+.tag{display:inline-block;font-size:12px;font-weight:700;color:#fff;border-radius:6px;padding:1px 7px;margin-bottom:2px}
+.tF{background:var(--f)}.tR{background:var(--r)}.tP{background:var(--pp)}
+.btn{flex:none;border:0;border-radius:12px;font:inherit;font-weight:700;font-size:15px;min-height:44px;padding:0 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
+.open{background:#eef3ff;color:var(--p)}
+.st{background:var(--stamp);color:#fff;font-family:"Jua";font-size:17px}
+.done .num{background:var(--stamp);border-color:var(--stamp);color:#fff}
+.done .t b{color:var(--mut);text-decoration:line-through}
+.pages{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px}
+.pages button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font:inherit;font-size:14px;cursor:pointer;min-height:36px}
+.pages button.on{background:var(--p);color:#fff;border-color:var(--p)}
+.pages button i{font-style:normal;font-size:12px;opacity:.75;margin-left:3px}
+.grid{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}
+.c{aspect-ratio:1;border:1.5px solid var(--line);border-radius:50%;display:grid;place-items:center;font:400 13px "Jua",sans-serif;color:var(--mut);background:var(--card);cursor:pointer;position:relative;padding:0}
+.c.cF{border-color:#b8ccf5}.c.cR{border-color:#a8dcc9}.c.cP{border-color:#f0cfa6}
+.c.dl{box-shadow:0 0 0 2px var(--p) inset}
+.c.m50{background:#fff4e2}.c.m100{background:#ffeceb}
+.c.on{background:var(--stamp);border-color:var(--stamp);color:#fff}
+.c.on::after{content:"✓";position:absolute;font-size:9px;top:2px;right:4px}
+.c.nx{outline:3px dashed var(--gold);outline-offset:1px}
+.leg{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:10px}.leg i{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid;vertical-align:-1px;margin-right:4px}
+.sheet{position:fixed;inset:0;background:rgba(10,20,40,.45);display:flex;align-items:flex-end;justify-content:center;z-index:30}
+.sheet>div{background:var(--card);width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+.sheet h3{font:400 24px/1.2 "Jua",sans-serif;margin:6px 0 4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.row .btn{flex:1;justify-content:center;min-height:50px;font-size:17px}
+.gray{background:#eef0f5;color:var(--ink)}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}
+.days div{background:#f4f6fb;border-radius:12px;padding:8px 2px;font-size:13px}.days b{display:block;font:400 22px "Jua",sans-serif}
+.days .ok15 b{color:var(--r)}.days .lo b{color:var(--stamp)}
+.rw{display:flex;gap:8px;align-items:center;margin:6px 0}.rw label{flex:none;width:62px;font-weight:700;color:var(--stamp)}.rw input{flex:1;font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:10px}
+.rew li{margin:4px 0}.rew .got{color:var(--mut);text-decoration:line-through}
+select{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1d2433;color:#fff;padding:12px 18px;border-radius:14px;z-index:60;font-size:15px;max-width:90vw}
+.party{font:400 30px "Jua";text-align:center;padding:10px 0}
+.tabs2{display:flex;gap:6px;margin:12px 0 0}.tabs2 button{flex:1;border:0;border-radius:12px;padding:10px;font:inherit;font-weight:700;background:rgba(255,255,255,.18);color:#fff;cursor:pointer;min-height:44px}.tabs2 button.on{background:#fff;color:var(--p)}
+@media (max-width:480px){.grid{gap:3px}.c{font-size:11px}.bk .t b{font-size:16px}.btn{padding:0 10px}}
+</style></head><body>
+<header><div class="w"><h1>📚 은호 원서 도장판</h1><div class="who" id="who"></div><div id="ptabs"></div></div></header>
+<main class="w" id="m"></main>
+<div id="gate"></div>
+<script>
+const B=window.B800||[],N=B.length,START=new Date(2027,0,7),PER=2;
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TN={F:'펀리딩',R:'리딩게이트',P:'종이책'};
+function link(i){const b=B[i];if(b[0]==='F')return'https://www.ebse.co.kr/apps/funReading/view.do?course_id=ECLIPFUN000001&clip_id='+b[2];if(b[0]==='R')return'https://www.readinggate.com/ko/8th/library/eb/search?keyword='+encodeURIComponent(b[1]);return''}
+/* 안드로이드에서 리딩게이트 앱이 있으면 앱으로 (책 제목은 복사해서 앱 검색에 붙여넣기) */
+function sub(i){const b=B[i];return b[0]==='F'?'펀리딩 '+b[3]:b[0]==='R'?'리딩게이트 '+b[3]+' · '+b[2]:'종이책 · '+b[3]}
+function today(){const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}
+function dayIdx(d){const t=d||new Date();const a=new Date(t.getFullYear(),t.getMonth(),t.getDate());return Math.round((a-START)/864e5)}
+function todayCnt(){const t=today();return Object.values(D.done||{}).filter(v=>v===t).length}
+function target(){const k=dayIdx();return k<0?0:Math.min(N,(k+1)*PER)}
+function dueOf(n){const d=new Date(START);d.setDate(d.getDate()+Math.floor((n-1)/PER));return(d.getMonth()+1)+'/'+d.getDate()}
+let ME='',ROLE='',KID='',KIDS=[],NAMES={},D={done:{},rewards:{}},page=0,view='kid',FB=null,REF=null,unsub=null,synced=false;
+function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2600)}
+function cnt(){return Object.keys(D.done||{}).length}
+function nextUnread(from){for(let i=from||0;i<N;i++)if(!D.done[i+1])return i;return -1}
+function save(){if(!REF)return;REF.set({done:D.done,rewards:D.rewards||{},at:Date.now(),by:ME}).catch(e=>toast('저장이 안 됐어요 ('+((e&&e.code)||'')+')'))}
+function stamp(n,on){const before=cnt();if(on)D.done[n]=today();else delete D.done[n];save();render();
+ if(on){const c=cnt();if(c%10===0)celebrate('🎉 '+c+'권 돌파!',(D.rewards||{})[c]);else if(c%5===0)toast('⭐ '+c+'권! 대단해!');else{const tc=todayCnt();toast(tc===PER?'오늘 2권 달성! 🎉':'도장 쾅! 오늘 '+tc+'권째')}}}
+function celebrate(h,r){const s=document.createElement('div');s.className='sheet';s.innerHTML='<div><div class="party">'+esc(h)+'</div>'+(r?'<p style="text-align:center;font-size:18px">보상: <b>'+esc(r)+'</b></p>':'')+'<div class="row"><button class="btn st">좋아!</button></div></div>';s.onclick=e=>{if(e.target===s||e.target.tagName==='BUTTON')s.remove()};document.body.appendChild(s)}
+function bookSheet(i){const n=i+1,b=B[i],on=!!D.done[n],l=link(i);const s=document.createElement('div');s.className='sheet';
+ s.innerHTML='<div><span class="tag t'+b[0]+'">'+n+'번 · '+esc(sub(i))+'</span><h3>'+esc(b[1])+'</h3><p class="msg">'+(on?'도장 찍은 날: '+D.done[n]:'소리 내어 끝까지 읽으면 도장')+'</p><div class="row">'+(l?'<a class="btn open" href="'+l+'" target="_blank" rel="noopener">📖 책 열기</a>':'<span class="btn gray" style="justify-content:center">집에 있는 종이책</span>')+(on?'<button class="btn gray" data-u="1">도장 지우기</button>':'<button class="btn st" data-s="1">다 읽었어요 · 도장</button>')+'</div><div class="row"><button class="btn gray" data-x="1">닫기</button></div></div>';
+ s.onclick=e=>{const t=e.target;if(t===s||t.dataset.x)s.remove();else if(t.dataset.s){s.remove();stamp(n,true)}else if(t.dataset.u){if(t.dataset.c){s.remove();stamp(n,false)}else{t.dataset.c=1;t.textContent='한 번 더 누르면 지워져요'}}};document.body.appendChild(s)}
+function head(){const c=cnt(),tc=todayCnt();let m;
+ if(c>=N)m='<strong class="ok">원서 '+N+'권 완주! 🏆</strong>';
+ else if(tc>=PER)m='<strong class="ok">오늘 '+tc+'권 읽었어요! 목표 달성 🎉</strong>';
+ else m='오늘 <strong>'+tc+'권</strong> 읽었어요 · 하루 2권까지 <strong class="late">'+(PER-tc)+'권 남음</strong>';
+ return '<div class="card"><div class="big"><div class="cnt">'+c+'<small> / '+N+'권</small></div><div class="msg" style="flex:1">'+m+'</div></div><div class="bar"><i style="width:'+(c/N*100)+'%"></i></div></div>'}
+function todayList(){let i=nextUnread(0);if(i<0)return'';const rows=[];let j=i;while(j<N&&rows.length<PER){if(!D.done[j+1])rows.push(j);j++}
+ return '<div class="card"><h2>다음에 읽을 책 <span>위에서부터 차례대로</span></h2>'+rows.map(i=>{const l=link(i),b=B[i];return'<div class="bk"><div class="num">'+(i+1)+'</div><div class="t"><span class="tag t'+b[0]+'">'+esc(sub(i))+'</span><b>'+esc(b[1])+'</b></div>'+(l?'<a class="btn open" href="'+l+'" target="_blank" rel="noopener">열기</a>':'')+'<button class="btn st" data-st="'+(i+1)+'">도장</button></div>'}).join('')+'</div>'}
+function grid(){const pages=Math.ceil(N/100),nx=nextUnread(0);let h='<div class="card"><h2>도장판 <span>번호를 누르면 책 정보</span></h2><div class="pages">';
+ for(let p=0;p<pages;p++){let d=0;for(let n=p*100+1;n<=Math.min(N,p*100+100);n++)if(D.done[n])d++;h+='<button class="'+(p===page?'on':'')+'" data-pg="'+p+'">'+(p*100+1)+'~'+Math.min(N,p*100+100)+'<i>'+(d===100?'✓':d)+'</i></button>'}
+ h+='</div><div class="grid">';for(let n=page*100+1;n<=Math.min(N,page*100+100);n++){const b=B[n-1];h+='<button class="c c'+b[0]+(n%PER===0?' dl':'')+(n%100===0?' m100':n%50===0?' m50':'')+(D.done[n]?' on':'')+(nx===n-1?' nx':'')+'" data-bk="'+(n-1)+'" aria-label="'+n+'번 '+esc(b[1])+'">'+n+'</button>'}
+ h+='</div><div class="leg"><span><i style="border-color:#b8ccf5"></i>펀리딩</span><span><i style="border-color:#a8dcc9"></i>리딩게이트</span><span><i style="border-color:#f0cfa6"></i>종이책</span><span><i style="border-color:var(--p)"></i>하루 끝(15권째)</span><span><i style="border-color:var(--stamp);background:var(--stamp)"></i>도장</span></div></div>';return h}
+function rewardsCard(edit){const c=cnt();let h='<div class="card"><h2>🎁 10권마다 보상</h2>';
+ if(edit){for(let n=10;n<=N;n+=10)h+='<div class="rw"><label>'+n+'권</label><input data-rw="'+n+'" value="'+esc((D.rewards||{})[n]||'')+'" placeholder="예: 원하는 책 1권"></div>';h+='<p class="msg">입력하면 바로 저장되고 아이 화면에도 보여요.</p>'}
+ else{const L=[];for(let n=10;n<=N;n+=10)if((D.rewards||{})[n])L.push('<li class="'+(c>=n?'got':'')+'"><b>'+n+'권</b> '+esc(D.rewards[n])+(c>=n?' ✓':'')+'</li>');h+=L.length?'<ul class="rew">'+L.join('')+'</ul>':'<p class="msg">부모님이 아직 보상을 안 정했어요.</p>'}
+ return h+'</div>'}
+function parentCard(){const c=cnt(),t=target(),k=dayIdx();const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const s=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');days.push([d,Object.values(D.done).filter(v=>v===s).length])}
+ const rec=Object.entries(D.done).sort((a,b)=>a[1]<b[1]?1:a[1]>b[1]?-1:b[0]-a[0]).slice(0,10);
+ const sel=KIDS.length>1?'<select id="kidSel">'+KIDS.map(e=>'<option value="'+esc(e)+'"'+(e===KID?' selected':'')+'>'+esc(NAMES[e]||e)+'</option>').join('')+'</select>':'<b>'+esc(NAMES[KID]||KID)+'</b>';
+ return '<div class="card"><h2>부모 관리 <span>'+sel+'</span></h2><p class="msg">읽은 책 <strong>'+c+'권</strong> · 오늘 <strong>'+todayCnt()+'권</strong> 읽음</p><h2 style="margin-top:12px">최근 7일 <span>하루 2권이 목표</span></h2><div class="days">'+days.map(([d,v])=>'<div class="'+(v>=PER?'ok15':v?'lo':'')+'">'+(d.getMonth()+1)+'/'+d.getDate()+'<b>'+v+'</b></div>').join('')+'</div>'+
+ (rec.length?'<h2 style="margin-top:14px">최근 도장 <span>잘못 찍힌 건 도장판에서 지울 수 있어요</span></h2>'+rec.map(([n,d])=>'<div class="bk"><div class="num" style="background:var(--stamp);color:#fff;border-color:var(--stamp)">'+n+'</div><div class="t"><span class="tag t'+B[n-1][0]+'">'+esc(sub(n-1))+'</span><b>'+esc(B[n-1][1])+'</b></div><span class="msg">'+d.slice(5).replace('-','/')+'</span></div>').join(''):'<p class="msg" style="margin-top:12px">아직 도장이 없어요.</p>')+'</div>'}
+function render(){const m=$('#m');if(!KID){return}
+ $('#ptabs').innerHTML=ROLE==='admin'?'<div class="tabs2"><button class="'+(view==='parent'?'on':'')+'" data-v="parent">부모 관리</button><button class="'+(view==='kid'?'on':'')+'" data-v="kid">아이 화면</button></div>':'';
+ m.innerHTML=view==='parent'?head()+parentCard()+rewardsCard(true)+grid():head()+todayList()+grid()+rewardsCard(false)+'<p class="msg" style="text-align:center">소리 내어 끝까지 읽은 책만 도장! 리딩게이트는 「열기」를 누르면 검색 결과에서 그 책이 나와요.</p>'}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-st],[data-bk],[data-pg],[data-v],#out');if(!t)return;
+ if(t.dataset.st)stamp(+t.dataset.st,true);else if(t.dataset.bk)bookSheet(+t.dataset.bk);else if(t.dataset.pg){page=+t.dataset.pg;render()}else if(t.dataset.v){view=t.dataset.v;try{localStorage.setItem('b65-view',view)}catch(er){}render()}else if(t.id==='out'&&FB)FB.AU.signOut(FB.auth)});
+document.addEventListener('change',e=>{if(e.target.id==='kidSel'){KID=e.target.value;try{localStorage.setItem('b65-kid',KID)}catch(er){}listen()}});
+let rwT=null;document.addEventListener('input',e=>{const n=e.target.dataset.rw;if(!n)return;D.rewards=D.rewards||{};const v=e.target.value.trim();if(v)D.rewards[n]=v;else delete D.rewards[n];clearTimeout(rwT);rwT=setTimeout(save,600)});
+function gate(msg,loading){$('#gate').innerHTML=msg===null?'':'<div style="position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:50;padding:20px"><div class="card" style="max-width:420px;width:100%;text-align:center"><h1 style="color:var(--p)">📚 은호 원서 도장판</h1>'+(loading?'<p>로그인 확인 중…</p>':'<p>도장 기록을 저장하려면 구글 계정으로 로그인해요.</p>'+(msg?'<p style="color:var(--stamp)">'+esc(msg)+'</p>':'')+'<button class="btn st" id="gLogin" style="font-size:18px;padding:0 24px;min-height:52px">Google로 로그인</button><p class="msg">카카오톡 안 브라우저에서는 로그인이 안 돼요. Chrome이나 Safari로 열어 주세요.</p>')+'</div></div>';const b=document.getElementById('gLogin');if(b)b.onclick=login}
+async function login(){try{await FB.AU.signInWithPopup(FB.auth,new FB.AU.GoogleAuthProvider())}catch(e){gate(e&&e.code==='auth/popup-blocked'?'로그인 창이 막혔어요. 한 번 더 눌러 주세요.':e&&e.code==='auth/popup-closed-by-user'?'':'로그인이 안 됐어요 ('+((e&&e.code)||'')+')')}}
+function listen(){if(unsub){unsub();unsub=null}synced=false;D={done:{},rewards:{}};const ref=FB.FS.doc(FB.db,'progress','b800_'+KID);REF={set:d=>FB.FS.setDoc(ref,d)};render();
+ unsub=FB.FS.onSnapshot(ref,s=>{if(s.metadata&&s.metadata.fromCache&&!synced)return;synced=true;if(s.metadata&&s.metadata.hasPendingWrites)return;const d=s.exists()?s.data():{};D={done:d.done||{},rewards:d.rewards||{}};if(!page){const nx=nextUnread(0);page=nx>0?Math.floor(nx/100):0}render()},e=>toast(e&&e.code==='permission-denied'?'이 계정은 기록을 볼 권한이 없어요':'기록을 못 불러왔어요'))}
+(async()=>{const cfg=window.firebaseConfig;gate('',true);
+ try{const V='https://www.gstatic.com/firebasejs/10.12.2/';const A=await import(V+'firebase-app.js'),AU=await import(V+'firebase-auth.js'),FS=await import(V+'firebase-firestore.js');
+  const app=A.initializeApp(cfg),auth=AU.getAuth(app),db=FS.getFirestore(app);FB={AU,FS,auth,db};
+  AU.onAuthStateChanged(auth,async u=>{if(unsub){unsub();unsub=null}KID='';REF=null;$('#m').innerHTML='';$('#ptabs').innerHTML='';
+   if(!u){$('#who').innerHTML='';gate('');return}gate('',true);ME=(u.email||'').toLowerCase();
+   try{const ms=await FS.getDocs(FS.collection(db,'members'));NAMES={};KIDS=[];ROLE='';ms.forEach(d=>{const v=d.data()||{};NAMES[d.id]=v.name||d.id;if(v.role==='kid')KIDS.push(d.id);if(d.id===ME)ROLE=v.role||''})}catch(e){gate(ME+' 계정은 가족 목록에 없어요. 우리가족 앱에서 먼저 가족으로 등록해 주세요.');return}
+   if(!ROLE){gate(ME+' 계정은 가족 목록에 없어요. 우리가족 앱에서 먼저 가족으로 등록해 주세요.');return}
+   gate(null);KIDS.sort((a,b)=>(NAMES[a]||a).localeCompare(NAMES[b]||b));
+   if(ROLE==='kid'){KID=ME;view='kid'}else{let s='';try{s=localStorage.getItem('b65-kid')||''}catch(e){}const ji=KIDS.find(e=>/은호/.test(NAMES[e]||''));KID=KIDS.includes(s)?s:(ji||KIDS[0]||ME);try{view=localStorage.getItem('b65-view')||'parent'}catch(e){view='parent'}}
+   $('#who').innerHTML=esc(NAMES[ME]||ME)+(ROLE==='admin'?' (부모)':'')+' <button id="out">로그아웃</button>';listen()})
+ }catch(e){gate('불러오기에 실패했어요. 새로고침해 주세요.')}})();
+</script></body></html>
