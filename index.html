@@ -282,7 +282,7 @@ window.famShop={ledger:async a=>{if(!isAdmin())return'not-admin';await ledAdd((A
   report:async o=>{if(!isAdmin())return'not-admin';const clean=a=>(Array.isArray(a)?a:[]).slice(0,40).map(x=>({n:String(x.n||'').slice(0,40),product:String(x.product||'').slice(0,80),price:+x.price||0,ok:!!x.ok}));
     await save('',D('fam','cart'),{shop:{at:Date.now(),coupang:clean(o&&o.coupang),kurly:clean(o&&o.kurly),total:+(o&&o.total)||0,notes:String((o&&o.notes)||'').slice(0,300)},req:null},true);return'saved'}};
 /* ---------- 새 버전 자동 받기 ---------- */
-const APPV='142';
+const APPV='143';
 window.addEventListener('error',e=>{try{toast('오류: '+String(e.message||e).slice(0,80))}catch(x){}});window.addEventListener('unhandledrejection',e=>{try{const r=e.reason;toast('오류: '+String((r&&(r.code||r.message))||r).slice(0,80))}catch(x){}});
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?ck='+Date.now(),{cache:'no-store'});const t=await r.text(),m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],'1');location.reload()}}catch(e){}}
 setTimeout(checkUpdate,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(()=>{if(!document.hidden)checkUpdate()},10*60000);
@@ -1012,7 +1012,7 @@ async function ledTipAsk(ym){if(!window.AI_URL)return toast('AI 연결 주소가
 ${rows||'(없음)'}
 규칙: 실제 내역에 근거해서(자주 간 곳·횟수·금액을 짚어서), 이번 주부터 바로 해 볼 수 있는 구체적 행동으로. 아끼라는 막연한 말, 훈계, 아이 교육비·병원비를 줄이라는 말은 하지 마. 각 문장은 40자 안팎으로 짧게.
 JSON만 출력: {"good":"잘한 점 한 문장","tips":["실천 팁1","실천 팁2","실천 팁3"]}`;
-    const tk=await F.auth.currentUser.getIdToken();const r=await fetch(window.AI_URL+'/work',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tk},body:JSON.stringify({tier:'quick',prompt})});
+    const tk=await F.auth.currentUser.getIdToken();const r=await fetch(window.AI_URL+'/work',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tk},body:JSON.stringify({prompt})});
     if(!r.ok)throw new Error('AI '+r.status);const t2=((await r.json()).text)||'',v=JSON.parse(t2.slice(t2.indexOf('{'),t2.lastIndexOf('}')+1));
     const tips=(v.tips||[]).map(String).filter(Boolean).slice(0,3);if(!tips.length)throw new Error('empty');
     const doc={good:String(v.good||''),tips,at:Date.now(),n:out(A).length};ST.ledTip[ym]=doc;await save('',D('fam','ledtip_'+ym),doc)}catch(e){toast('절약 팁을 받지 못했어요. 잠시 뒤 다시 눌러 주세요')}finally{ST.tipBusy=0;render(true)}}
