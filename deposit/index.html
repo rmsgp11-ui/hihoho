@@ -51,7 +51,7 @@ button.up{width:100%;border:0}#gate p{margin:10px 0 0}#gate .b{display:flex;alig
 <label class="h">이름<input id="n" placeholder="누구" autocomplete="off"></label>
 <label class="h">금액<input id="a" inputmode="numeric" placeholder="얼마" autocomplete="off"></label>
 </div>
-<div class="vw" id="vw" role="group" aria-label="볼 입금"><button type="button" data-v="sale">매출 전체</button><button type="button" data-v="man">사람</button><button type="button" data-v="card">카드사</button><button type="button" data-v="pay">페이</button><button type="button" data-v="x">매출 아님</button></div>
+<div class="vw" id="vw" role="group" aria-label="볼 입금"><button type="button" data-v="sale">매출 전체</button><button type="button" data-v="man">사람</button><button type="button" data-v="card">카드사</button></div>
 <div class="row"><span></span><button class="b" id="reset" type="button">조건 지우기</button></div>
 </div></div></header>
 <style>
@@ -83,10 +83,10 @@ footer{color:var(--sub);font-size:14px}footer .b{margin-top:8px}#lkm{overflow-wr
 const $=i=>document.getElementById(i),won=n=>n.toLocaleString('ko-KR')+'원',p2=n=>String(n).padStart(2,'0');
 let db={rows:[],owners:[]},tab=0,lim=200,lib,asking=false;
 let F=null,me='',ready=false,off=null;
-// 입금 종류: 매출(카드사·사람·페이), 매출 아님(본인·대여금·세이프박스·이자·환급·쿠팡 취소·1원 인증 등)
+// 입금 종류: 매출(카드사·페이, 사람), 화면에 안 보이는 매출 아님(본인·대여금·세이프박스·이자·환급·쿠팡 취소·1원 인증 등)
 const OFF=/세이프박스|이자|환급|캐시백|출금|보험|손보|화재|주식회사|㈜|쿠팡|배달|세무서|구청|시청|공단|CHAK|^(R|BC|HA)\d/;
-const kind=r=>db.owners.includes(r.n)||/대여금|상환/.test(r.m||'')||r.a<=1||OFF.test(r.n)?'x':/^(KB|NH|하나|신한|우|현|롯데|삼성|국민|비씨|농협)\d{5}|^\d{6,}[A-Z]?$|카드/.test(r.n)?'card':/토스_|엔에이치엔|페이/.test(r.n)?'pay':/\d{3}|은행|\(주\)/.test(r.n)?'x':'man';
-const VIEW={sale:['card','man','pay'],man:['man'],card:['card'],pay:['pay'],x:['x']};let vw='sale';
+const kind=r=>db.owners.includes(r.n)||/대여금|상환/.test(r.m||'')||r.a<=1||OFF.test(r.n)?'x':/^(KB|NH|하나|신한|우|현|롯데|삼성|국민|비씨|농협)\d{5}|^\d{6,}[A-Z]?$|카드/.test(r.n)?'card':/토스_|엔에이치엔|페이/.test(r.n)?'card':/\d{3}|은행|\(주\)/.test(r.n)?'x':'man';
+const VIEW={sale:['card','man'],man:['man'],card:['card']};let vw='sale';
 const person=r=>VIEW[vw].includes(kind(r));
 const load=()=>lib??=(async()=>{for(const f of ['pdf.min.js','pdf.worker.min.js'])await new Promise((ok,no)=>{const s=document.createElement('script');s.src=f;s.onload=ok;s.onerror=()=>no(Error('lib'));document.head.append(s)});return window.pdfjsLib})().catch(e=>{lib=null;throw e});
 const day=d=>{const[y,m,x]=d.split('.').map(Number);return `${m}월 ${x}일 (${'일월화수목금토'[new Date(y,m-1,x).getDay()]})`};
@@ -176,7 +176,7 @@ document.addEventListener('visibilitychange',pull);
 setInterval(pull,120000);
 async function take(files){
   const sms=db.rows.filter(r=>r.s),gone={};
-  let add=0,dup=0,bad=[],miss=0,none=[];const fresh={},own={},id=x=>[x.d,x.t,x.a,x.b].join('|'),have=new Set(db.rows.map(id));
+  let add=0,dup=0,stored=0,bad=[],miss=0,none=[];const fresh={},own={},id=x=>[x.d,x.t,x.a,x.b].join('|'),have=new Set(db.rows.map(id));
   for(const f of files){
     try{
       $('msg').textContent=`${f.name} 읽는 중`;
@@ -184,11 +184,11 @@ async function take(files){
       miss+=r.seen-r.rows.length;
       if(!r.rows.length){none.push(f.name);continue}
       
-      for(const x of r.rows){if(!/입금/.test(x.io)||x.a<=0||db.skip?.[x.n+'|'+x.a])continue;if(have.has(id(x))){dup++;continue}have.add(id(x));const{io,...y}=x;const si=sms.findIndex(z=>same(z,x));if(si>=0){const z=sms.splice(si,1)[0];(gone[z.d.slice(0,7).replace('.','-')]??={})['s_'+z.s]=1}(fresh[x.d.slice(0,7).replace('.','-')]??={})[id(x).replace(/[.:|]/g,'_')]=y;add++}
-      for(const o of r.owners)own[o]=true;
+      for(const o of r.owners)own[o]=true;db.owners=[...new Set([...db.owners,...r.owners])];
+      for(const x of r.rows){if(!/입금/.test(x.io)||x.a<=0||db.skip?.[x.n+'|'+x.a])continue;const c=kind(x)==='x'?0:1;if(have.has(id(x))){dup+=c;continue}have.add(id(x));const{io,...y}=x;const si=sms.findIndex(z=>same(z,x));if(si>=0){const z=sms.splice(si,1)[0];(gone[z.d.slice(0,7).replace('.','-')]??={})['s_'+z.s]=1}(fresh[x.d.slice(0,7).replace('.','-')]??={})[id(x).replace(/[.:|]/g,'_')]=y;add+=c;stored++}
     }catch(e){bad.push(e.message==='lib'?'파일 읽기 도구를 못 불러왔어요. 인터넷 연결을 확인하고 다시 올려주세요.':`${f.name}: 열 수 없는 파일이에요.`)}
   }
-  if(add||Object.keys(own).length){
+  if(stored||Object.keys(own).length){
     $('msg').textContent='저장하는 중';
     try{const{FS}=F;if(Object.keys(own).length)await FS.setDoc(FS.doc(F.db,'deposit','cfg'),{owners:own},{merge:true});
       for(const[m,rows]of Object.entries(fresh))await FS.setDoc(FS.doc(F.db,'deposit',m),{rows},{merge:true});
@@ -196,7 +196,7 @@ async function take(files){
     catch(e){$('msg').textContent='저장이 안 됐어요 ('+(e?.code||'오류')+'). 다시 올려주세요.';return}
   }
   const out=[];
-  if(add||dup)out.push(`입금 ${add}건을 넣었어요.`+(dup?` 이미 있던 ${dup}건은 건너뛰었어요.`:''));
+  if(add||dup||stored)out.push(`입금 ${add}건을 넣었어요.`+(dup?` 이미 있던 ${dup}건은 건너뛰었어요.`:''));
   if(none.length)out.push(`${none.join(', ')}에서 거래내역을 찾지 못했어요. 카카오뱅크 거래내역 PDF나 엑셀인지 확인해주세요.`);
   if(miss)out.push(`읽지 못한 줄이 ${miss}개 있어요. 원본과 확인해주세요.`);
   $('msg').textContent=[...bad,...out].join(' ');
@@ -229,8 +229,8 @@ function draw(){
   $('r').disabled=$('h').value===''||$('m').value==='';
   $('cnt').textContent=`입금 ${rows.length}건`;$('tot').textContent=won(rows.reduce((s,r)=>s+r.a,0));
   $('t0').setAttribute('aria-pressed',tab===0);$('t1').setAttribute('aria-pressed',tab===1);
-  const C=add('card'),M=add('man'),Y=add('pay'),X=add('x');
-  let note=vw==='sale'?`카드사 ${C[1]} · 사람 ${M[1]}`+(Y[0]?` · 페이 ${Y[1]}`:''):vw==='x'?'본인 이체, 대여금, 세이프박스, 이자, 환급, 쿠팡 취소처럼 매출이 아닌 입금이에요.':'',show=rows,near=false;
+  const C=add('card'),M=add('man');
+  let note=vw==='sale'?`카드사 ${C[1]} · 사람 ${M[1]}`:'',show=rows,near=false;
   if(!rows.length){
     const c=base.filter(person);
     if(at!==null&&c.length){near=true;show=[...c].sort((x,y)=>Math.abs(mins(x)-at)-Math.abs(mins(y)-at)).slice(0,3).sort((x,y)=>(y.d+y.t).localeCompare(x.d+x.t));note='그 시간 입금은 없어요. 가장 가까운 입금이에요.'}
