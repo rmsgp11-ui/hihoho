@@ -282,7 +282,7 @@ window.famShop={ledger:async a=>{if(!isAdmin())return'not-admin';await ledAdd((A
   report:async o=>{if(!isAdmin())return'not-admin';const clean=a=>(Array.isArray(a)?a:[]).slice(0,40).map(x=>({n:String(x.n||'').slice(0,40),product:String(x.product||'').slice(0,80),price:+x.price||0,ok:!!x.ok}));
     await save('',D('fam','cart'),{shop:{at:Date.now(),coupang:clean(o&&o.coupang),kurly:clean(o&&o.kurly),total:+(o&&o.total)||0,notes:String((o&&o.notes)||'').slice(0,300)},req:null},true);return'saved'}};
 /* ---------- 새 버전 자동 받기 ---------- */
-const APPV='161';
+const APPV='162';
 window.addEventListener('error',e=>{try{toast('오류: '+String(e.message||e).slice(0,80))}catch(x){}});window.addEventListener('unhandledrejection',e=>{try{const r=e.reason;toast('오류: '+String((r&&(r.code||r.message))||r).slice(0,80))}catch(x){}});
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?ck='+Date.now(),{cache:'no-store'});const t=await r.text(),m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],'1');location.reload()}}catch(e){}}
 setTimeout(checkUpdate,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(()=>{if(!document.hidden)checkUpdate()},10*60000);
@@ -778,13 +778,14 @@ let DP=null;
 function dpSheet(K,id,test){const it=itemsFor(K,today()).find(x=>x.id===id);if(!it)return'';const sb=((doneDoc(K,today()).sub||{})[id])||[],L=(it.pdesc||[]).map((x,k)=>[x,k]).filter(([x,k])=>!sb[k]);DP={K,id,imgs:[],test:!!test,line:L.length>1||(it.pdesc||[]).length>1?(L[0]||[])[1]:null};
   return`<h3>${test?'🧪 [시험] ':''}📸 다 한 거 인증 · ${esc(it.t)}</h3>${test?'<span class="small" style="color:#c00">부모님 시험용이에요. 결과만 보여 주고 포인트·기록은 안 남아요.</span>':''}${(it.pdesc||[]).length>1?`<div class="small"><b>어떤 걸 인증할까? (하나씩 따로 인증해)</b>${L.map(([x,k],n)=>`<label style="display:flex;gap:6px;align-items:center;min-height:36px"><input type="radio" name="dpL" value="${k}" ${n?'':'checked'}>📖 ${esc(x)}</label>`).join('')}${(it.pdesc||[]).map((x,k)=>sb[k]?`<div><s style="opacity:.55">📖 ${esc(x)}</s> ✅</div>`:'').join('')}</div>`:it.pdesc?`<div class="small">📖 ${it.pdesc.map(esc).join('<br>📖 ')}</div>`:''}
   <div style="border:2px solid var(--line);border-radius:12px;padding:8px 10px" class="small"><b>채점까지 다 하고 찍어 줘</b><br>⭕ 맞은 문제 · 🔺 틀렸다가 고친 문제 → 포인트 OK<br>❌ <b>사선(/)만 있고 안 고친 문제가 있으면 포인트가 안 들어가</b><br>클래스5·원서처럼 화면으로 하는 건 끝난 화면(점수·완료)을 찍어 줘.</div>
+  ${(()=>{const rk=(it.pdesc||[]).findIndex(x=>/원서/.test(x));if(rk<0||sb[rk])return'';DP.rk=rk;return`<div style="border:2px solid #3d6ef0;border-radius:12px;padding:8px 10px;display:grid;gap:6px"><b>🎙️ 영어원서는 소리 내어 읽고 녹음으로 인증</b><input id="rcT" placeholder="읽은 책 제목 (예: Biscuit)"><div class="row" style="gap:6px"><button class="btn sm" data-a="recGo" id="rcB">🎙️ 녹음 시작</button><span id="rcS" class="small mute">최대 3분</span></div><button class="btn sm ok" data-a="recSave">녹음 보내고 확인받기</button></div>`})()}
   <label class="btn ghost" style="cursor:pointer">📷 사진 찍기 / 고르기 (여러 장 OK)<input id="dpF" type="file" accept="image/*" multiple style="display:none"></label>
   <div id="dpI" class="row" style="gap:6px;flex-wrap:wrap"></div>
   <div class="row" style="gap:8px"><button class="btn" data-a="dpSave">올리고 확인받기</button><button class="btn ghost" data-a="closeM">닫기</button></div>`}
 document.addEventListener('change',async e=>{if(!e.target||e.target.id!=='dpF'||!DP)return;for(const f of [...(e.target.files||[])].slice(0,4-DP.imgs.length)){try{DP.imgs.push(await wsShrink(f))}catch(er){}}const I=$('#dpI');if(I)I.innerHTML=DP.imgs.map(d=>`<img src="${d}" alt="" style="height:90px;border-radius:8px">`).join('')});
 const dpPrompt=(it,nm,ln)=>`초등학생 ${nm}의 오늘 할 일 「${it.t}」 중 ${ln!=null&&it.pdesc?'「'+it.pdesc[ln]+'」':it.pdesc?'('+it.pdesc.join(', ')+')':''}를 다 했다는 인증 사진이다.
 문제집·학습지 사진이면 채점 표시를 엄격하게 센다: ○(동그라미)=맞음, △(세모)=틀렸다가 고침, 사선(/)이나 X만 있고 △로 고치지 않은 것=안 고침. 채점 표시가 아예 없는 문제는 '채점 안 함'으로 센다.
-태블릿·컴퓨터 화면(클래스5, 원서 읽기 앱 등)이면 학습 완료·점수 화면인지 본다.
+태블릿·컴퓨터 화면이면 학습 완료·점수 화면인지 본다. 클래스5 화면이면 오늘(${today()}) 날짜 과제가 완료 상태(점수·완료·학습 횟수 표시)인지 확인하고, 날짜가 오늘이 아니거나 미완료로 보이면 false.
 done 판정: 문제집이면 안 고친 문제 0개이고 채점 안 한 문제가 없을 때만 true. 화면이면 완료·점수가 보이면 true. 할 일과 상관없는 사진이거나 흐려서 못 보면 false.
 채점 표시 읽는 법: ○는 문제 번호나 답 위에 크게 그린 동그라미, △는 틀렸다가 고친 표시(세모), 사선(/)은 번호나 답을 가로지르는 빗금. 빗금 옆이나 위에 △가 같이 있으면 고친 것(tri)으로, 빗금만 있으면 안 고친 것(unfixed)으로 센다.
 fb: 과목 피드백(부모용)으로 good=잘한 점 1문장, weak=약점이나 틀린 유형 1문장(사진에서 보이는 것만).
@@ -834,6 +835,27 @@ const ROAD={
   ['고등·수능·대입','수능 국어 독서는 초등 비문학 읽기에서 갈려요. 수학은 고1 전 수(상·하) 심화 2회독.','부모 역할: 학년별 목표 점수표, 이 앱 오답 보고서를 학기마다 정리.']]};
 function roadCard(K){const nm=name(K),k=Object.keys(ROAD).find(x=>nm.includes(x));if(!k)return'';
   return`<details class="card"><summary style="cursor:pointer"><b>🎯 대입·수능·중등 내신을 위해 부모님이 할 일 (${esc(nm)})</b></summary>${ROAD[k].map(([h,...L])=>`<div style="margin-top:8px"><b>${esc(h)}</b><ul style="margin:2px 0 0;padding-left:20px">${L.map(x=>`<li class="small">${esc(x)}</li>`).join('')}</ul></div>`).join('')}</details>`}
+
+/* ---------- 영어원서 녹음 인증: 녹음(16kHz WAV) → 서버 /read (Whisper 받아쓰기 + Claude 판정) ---------- */
+let REC=null;
+async function recGo(){const B=$('#rcB'),S=$('#rcS');if(REC&&REC.on){return recStop()}
+  try{const st=await navigator.mediaDevices.getUserMedia({audio:true});const ac=new (window.AudioContext||window.webkitAudioContext)(),src=ac.createMediaStreamSource(st),pr=ac.createScriptProcessor(4096,1,1),buf=[];pr.onaudioprocess=e=>buf.push(new Float32Array(e.inputBuffer.getChannelData(0)));src.connect(pr);pr.connect(ac.destination);
+    REC={on:true,st,ac,pr,src,buf,t0:Date.now(),wav:null};if(B)B.textContent='⏹️ 녹음 멈추기';REC.tm=setInterval(()=>{const s=Math.round((Date.now()-REC.t0)/1000);const S2=$('#rcS');if(S2)S2.textContent=`🔴 녹음 중 ${s}초`;if(s>=180)recStop()},500)}
+  catch(e){toast('마이크를 쓸 수 없어요. 크롬에서 마이크를 허용해 주세요.')}}
+function recStop(){if(!REC||!REC.on)return;REC.on=false;clearInterval(REC.tm);try{REC.pr.disconnect();REC.src.disconnect();REC.st.getTracks().forEach(t=>t.stop())}catch(e){}
+  const sr=REC.ac.sampleRate,n=REC.buf.reduce((a,b)=>a+b.length,0),all=new Float32Array(n);let o=0;REC.buf.forEach(b=>{all.set(b,o);o+=b.length});try{REC.ac.close()}catch(e){}
+  const r=sr/16000,m=Math.floor(n/r),pcm=new Int16Array(m);for(let i=0;i<m;i++){const v=all[Math.floor(i*r)];pcm[i]=Math.max(-1,Math.min(1,v))*32767}
+  const hb=new ArrayBuffer(44),dv=new DataView(hb),w=(o,s)=>[...s].forEach((c,i)=>dv.setUint8(o+i,c.charCodeAt(0)));w(0,'RIFF');dv.setUint32(4,36+m*2,true);w(8,'WAVE');w(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,16000,true);dv.setUint32(28,32000,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);w(36,'data');dv.setUint32(40,m*2,true);
+  const bytes=new Uint8Array(44+m*2);bytes.set(new Uint8Array(hb),0);bytes.set(new Uint8Array(pcm.buffer),44);let bin='';for(let i=0;i<bytes.length;i+=32768)bin+=String.fromCharCode(...bytes.subarray(i,i+32768));
+  REC.wav=btoa(bin);REC.secs=m/16000;const B=$('#rcB'),S=$('#rcS');if(B)B.textContent='🎙️ 다시 녹음';if(S)S.textContent=`✅ ${Math.round(REC.secs)}초 녹음됨`}
+async function recSave(){if(REC&&REC.on)recStop();if(!REC||!REC.wav)return toast('먼저 녹음해 줘');if(REC.secs<15)return toast('15초 넘게 읽어 줘');const {K,id,test,rk}=DP,t=today(),it=itemsFor(K,t).find(x=>x.id===id);if(!it)return;const title=val('rcT');
+  $('#modal').innerHTML='';toast('AI가 녹음을 듣는 중… (30초쯤)');let j=null;try{j=await remindPost('/read',{audio:REC.wav,secs:REC.secs,title,name:name(K)})}catch(e){}
+  if(!j||!j.ok)return toast('녹음 확인이 안 됐어요'+(j&&j.error?' ('+j.error+')':'')+'. 잠시 뒤 다시 해 줘');
+  const A={subj:'english',kind:'read',read:j.read,title,words:j.words,wpm:j.wpm,pauses:j.pauses,good:String(j.good||'').slice(0,200),weak:(j.issues||[]).join(' / ').slice(0,300),hand:[],ok:j.read,at:Date.now(),t:it.t};
+  const box=`<div class="small mute">${esc(title||'')} · ${Math.round(REC.secs)}초 · ${j.words}단어 · 분당 ${j.wpm}단어 · 1.5초 넘게 멈춘 곳 ${j.pauses}번</div>${(j.issues||[]).length?`<div style="border:3px solid #d7261b;background:#fff0ee;color:#a1140b;border-radius:12px;padding:8px 10px"><b>🗣️ 발음·막힘</b><ul style="margin:4px 0 0;padding-left:20px">${j.issues.map(x=>`<li><b>${esc(x)}</b></li>`).join('')}</ul></div>`:''}${j.good?`<div class="small" style="color:#1f6b3a">👍 ${esc(j.good)}</div>`:''}${j.tip?`<div class="small" style="color:#23408a">💡 ${esc(j.tip)}</div>`:''}<details class="small mute"><summary>AI가 알아들은 글</summary>${esc(j.text||'')}</details>`;
+  if(test)return openModal(`<h3>🧪 녹음 시험: ${j.read?'✅ 통과':'✋ 미통과'}</h3>${j.reason?`<p>${esc(j.reason)}</p>`:''}${box}<button class="btn" data-a="closeM">닫기</button>`);
+  let allDone=false;await writeDone(K,t,d=>{d.ai=d.ai||{};d.ai[id+'#'+rk]=A;d.chk=d.chk||{};if(j.read){d.sub=d.sub||{};const sb=d.sub[id]=(d.sub[id]||[]).slice();sb[rk]=true;for(let q=0;q<it.pdesc.length;q++)sb[q]=!!sb[q];allDone=it.pdesc.every((x,q)=>sb[q]);if(allDone&&!d.p[id])d.p[id]={pt:+it.pt||0,at:Date.now(),photo:1};delete d.chk[id]}else d.chk[id]={st:'no',kind:'timer',note:'원서 녹음 다시: '+(j.reason||''),at:Date.now()}});
+  openModal(`<h3>${j.read?(allDone?`🎉 전부 인증! +${+it.pt||0}`:'✅ 원서 읽기 인증!'):'✋ 아직 인증 안 됐어'}</h3>${!j.read&&j.reason?`<p>${esc(j.reason)}</p>`:''}${box}<button class="btn" data-a="closeM">알겠어</button>`)}
 function wsCard(only){if(!isAdmin())return'';const rows=kids().filter(K=>!only||K===only).map(K=>{const L=wsList(K,14);return`<div class="row sp" style="gap:6px"><span><b>${esc(name(K))}</b> 최근 2주 ${L.length}장</span>${L.length?`<button class="btn sm ghost" data-a="wsView" data-k="${esc(K)}">사진 보기</button>`:''}</div>`}).join('');
   return`<section class="card" style="gap:6px"><h3>📸 꼭 해야 할 오답 (아이가 찍음)</h3>${rows}${kids().filter(K=>!only||K===only).map(twinRow).join('')}<span class="small mute">매주 토요일 오후 3시가 지나면 그 주(일~토) 오답을 AI가 자동으로 추려서 보고서를 만들고, 일요일 할 일에 「👯 쌍둥이 문제」를 넣어요. 아이 화면에는 문제만, 정답·해설은 이 보고서에만 보여요.</span></section>`}
 async function wsView(K){const L=wsList(K,14);openModal(`<h3>📸 ${esc(name(K))} 오답 사진 (최근 2주)</h3><div id="wsG" class="small mute">불러오는 중…</div><button class="btn" data-a="closeM">닫기</button>`);
@@ -1359,7 +1381,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   if(a==='copyTopic'){const m=ST.members[ST.me];if(m&&m.nt&&navigator.clipboard)navigator.clipboard.writeText(m.nt).then(()=>toast('복사했어요. ntfy 앱에 붙여 넣어 주세요')).catch(()=>toast('길게 눌러 직접 복사해 주세요'));return}
   if(a==='testPush'){return push(ST.me,'우리가족 알림 테스트','알림이 잘 와요!')}
   if(a==='profSave'){const m=ST.members[ST.me];const n=isAdmin()?$('#pn').value.trim():(m.fixName||m.name);if(!n)return;await save('',D('members',ST.me),{...m,name:n,color:ST.color||m.color});$('#modal').innerHTML='';return}
-  if(a==='closeM'){$('#modal').innerHTML='';return}
+  if(a==='closeM'){if(REC&&REC.on)recStop();$('#modal').innerHTML='';return}
   if(a==='pk')return pinKey(k);if(a==='pkdel'){PIN.buf=PIN.buf.slice(0,-1);return paintPin()}
   if(a==='pkx'){if(PIN.mode==='enter')return;PIN.mode=ST.cfg.pin&&!unlocked?'enter':'';PIN.buf='';return paintPin()}
   if(a==='pinCreate'){PIN.mode='create';PIN.buf='';PIN.msg='';return paintPin()}
@@ -1439,6 +1461,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   if(a==='wsOpen'){openModal(wsSheet(k,id));return}
   if(a==='wsView'){wsView(k);return}
   if(a==='dpOpen'){openModal(dpSheet(ST.me,id));return}
+  if(a==='recGo'){recGo();return}
+  if(a==='recSave'){recSave();return}
   if(a==='dpTest'){openModal(dpSheet(k,id,1));return}
   if(a==='dpSave'){dpSave();return}
   if(a==='twinRep'){twinRepView(k);return}

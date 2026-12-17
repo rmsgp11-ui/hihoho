@@ -213,7 +213,7 @@ export default {
       await env.KV.put("tx:" + id, JSON.stringify({ id, at, amt, merchant, card: String(b.card ?? b.카드 ?? "").slice(0, 30), cat, acct: String(b.acct ?? b.통장 ?? "").slice(0, 20) }), { expirationTtl: 60 * 60 * 24 * 60 });
       return plain({ ok: true, amt, merchant, cat });
     }
-    if (req.method !== "POST") return J({ ok: true, v: "8-webpush", vapid: !!env.VAPID_PRIVATE_JWK });
+    if (req.method !== "POST") return J({ ok: true, v: "9-read", vapid: !!env.VAPID_PRIVATE_JWK });
     if (req.headers.get("origin") !== ORIGIN) return J({ error: "origin" }, 403);
     let em;
     try { em = await verify((req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "")); } catch (e) { return J({ error: "auth" }, 401); }
@@ -262,6 +262,26 @@ export default {
       let b = {}; try { b = await req.json(); } catch (e) {}
       for (const id of (b.ids || []).slice(0, 200)) await env.KV.delete("tx:" + String(id));
       return J({ ok: true });
+    }
+    if (url.pathname === "/read"){
+      // 영어원서 소리 내어 읽기 녹음 → Workers AI Whisper로 받아쓰기 → Claude가 읽었는지·발음·막힘 피드백
+      if (!env.AI) return J({ error: "no_ai_binding" }, 500);
+      let b = {}; try { b = await req.json(); } catch (e) { return J({ error: "body" }, 400); }
+      const au = String(b.audio || ""); if (!au || au.length > 12000000) return J({ error: "audio" }, 400);
+      const title = String(b.title || "").slice(0, 120), nm = String(b.name || "").slice(0, 20), secs = +b.secs || 0;
+      let tr = null, words = [];
+      try { tr = await env.AI.run("@cf/openai/whisper-large-v3-turbo", { audio: au, language: "en" }); words = (tr.segments || []).flatMap(s => s.words || []); }
+      catch (e) { try { const bin = Uint8Array.from(atob(au), c => c.charCodeAt(0)); tr = await env.AI.run("@cf/openai/whisper", { audio: [...bin] }); words = tr.words || []; } catch (e2) { return J({ error: "stt", detail: String(e2 && e2.message || e2).slice(0, 200) }, 502); } }
+      const text = String((tr && tr.text) || "").trim().slice(0, 6000);
+      const pauses = []; for (let i = 1; i < words.length; i++){ const g = (+words[i].start || 0) - (+words[i - 1].end || 0); if (g >= 1.5) pauses.push(`${String(words[i - 1].word).trim()} → ${String(words[i].word).trim()} (${g.toFixed(1)}초)`); }
+      const nW = text ? text.split(/\s+/).filter(Boolean).length : 0, wpm = secs ? Math.round(nW / secs * 60) : 0;
+      if (!env.ANTHROPIC_API_KEY) return J({ error: "no_key" }, 500);
+      const prompt = `초등학생 ${nm}가 영어 원서 「${title || "제목 모름"}」를 소리 내어 읽은 녹음을 음성 인식으로 받아 적은 결과다.\n녹음 ${Math.round(secs)}초, 인식된 단어 ${nW}개, 분당 ${wpm}단어.\n받아쓴 글: """${text}"""\n1.5초 넘게 멈춘 곳: ${pauses.slice(0, 15).join(", ") || "없음"}\n판단:\n- read: 실제로 영어 책을 소리 내어 읽은 것이면 true. 거의 말이 없거나, 한국어 잡담이거나, 영어 문장이 너무 적으면(30단어 미만) false. 제목이 아는 책이면 내용이 그 책과 맞는지도 본다(모르는 책이면 영어 문장 읽기인지만 본다).\n- 받아쓴 글에서 말이 안 되는 단어·이상한 철자는 발음이 뭉개졌을 가능성이 크다. 그 단어를 원래 단어 추정과 함께 지적한다(추정이라고 쓰지 말고 단정하지도 말고 '○○ → ○○로 들림').\n- 짧고 냉정하게. issues 최대 4개, 각 25자 이내. tip 한 문장(반말). good 한 문장.\nJSON으로만: {"read":true,"reason":"","good":"","issues":[""],"tip":""}`;
+      const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" }, body: JSON.stringify({ model: "claude-sonnet-5-5", max_tokens: 800, system: SYSTEM, messages: [{ role: "user", content: prompt }] }) });
+      if (!r.ok) return J({ error: "upstream", status: r.status }, 502);
+      const d = await r.json(), t = (d.content || []).filter(c => c.type === "text").map(c => c.text).join("");
+      let v = {}; try { v = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1)); } catch (e) {}
+      return J({ ok: true, words: nW, wpm, pauses: pauses.length, text: text.slice(0, 1500), read: v.read === true, reason: v.reason || "", good: v.good || "", issues: Array.isArray(v.issues) ? v.issues.slice(0, 4) : [], tip: v.tip || "" });
     }
     const isWork = url.pathname === "/work";
     if (isWork && !ADMIN.includes(await sha(em))) return J({ error: "not_admin" }, 403);
