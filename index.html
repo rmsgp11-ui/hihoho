@@ -227,8 +227,8 @@ const isAdmin=()=>ST.role==='admin';
 const GU='https://rmsgp11-ui.github.io/hihoho/',GROUPS={
  '국어':{'은호':{1:['뿌리깊은 독해','책읽기'],3:['뿌리깊은 독해','책읽기'],5:['뿌리깊은 독해','책읽기'],2:['빠작','책읽기'],4:['빠작','책읽기'],0:['빠작','책읽기']},
         '지호':{1:['고전시가활용정점'],3:['고전시가활용정점'],5:['고전시가활용정점'],2:[['추론비판독해',GU+'reading/','📺 강의 보기']],4:[['추론비판독해',GU+'reading/','📺 강의 보기']],0:[['추론비판독해',GU+'reading/','📺 강의 보기']]}},
- '영어':{'은호':{all:[['클래스5','https://play.class5.co.kr/','🔗 클래스5'],['영어원서읽기',GU+'books65/','🔗 원서 도장판']]},
-        '지호':{all:[['클래스5','https://play.class5.co.kr/','🔗 클래스5'],['영어원서읽기',GU+'books800/','🔗 800권']]}}};
+ '영어':{'은호':{all:[['클래스5','https://play.class5.co.kr/','🔗 클래스5'],['영어원서읽기',GU+'books65/','🔗 영어원서']]},
+        '지호':{all:[['클래스5','https://play.class5.co.kr/','🔗 클래스5'],['영어원서읽기',GU+'books800/','🔗 영어원서']]}}};
 const grpMap=date=>K=>i=>{const G=i&&GROUPS[i.t];if(!G||i.prog)return i;const nm=name(K)||'',kk=Object.keys(G).find(x=>nm.includes(x));if(!kk)return i;const w=wdOf(date),L=G[kk][w]||G[kk].all;if(!L)return i;return{...i,pdesc:L.map(x=>Array.isArray(x)?x[0]:x),plinks:L.filter(Array.isArray).map(x=>({u:x[1],n:x[2]}))}};
 function itemsFor(K,date){const wd=wdOf(date);const t=((ST.tpl[K]&&ST.tpl[K].items)||[]).filter(i=>(i.days||[]).includes(wd));const p=((ST.plan[K]&&ST.plan[K][date]&&ST.plan[K][date].items)||[]);return[...t,...p,...(doneDoc(K,date).moved||[])].flatMap(progMap(K,date)).map(grpMap(date)(K)).map(sunMap(date))}
 const doneDoc=(K,date)=>(ST.done[K]&&ST.done[K][date])||{p:{},own:[]};
@@ -278,7 +278,7 @@ window.famShop={ledger:async a=>{if(!isAdmin())return'not-admin';await ledAdd((A
   report:async o=>{if(!isAdmin())return'not-admin';const clean=a=>(Array.isArray(a)?a:[]).slice(0,40).map(x=>({n:String(x.n||'').slice(0,40),product:String(x.product||'').slice(0,80),price:+x.price||0,ok:!!x.ok}));
     await save('',D('fam','cart'),{shop:{at:Date.now(),coupang:clean(o&&o.coupang),kurly:clean(o&&o.kurly),total:+(o&&o.total)||0,notes:String((o&&o.notes)||'').slice(0,300)},req:null},true);return'saved'}};
 /* ---------- 새 버전 자동 받기 ---------- */
-const APPV='127';
+const APPV='128';
 window.addEventListener('error',e=>{try{toast('오류: '+String(e.message||e).slice(0,80))}catch(x){}});window.addEventListener('unhandledrejection',e=>{try{const r=e.reason;toast('오류: '+String((r&&(r.code||r.message))||r).slice(0,80))}catch(x){}});
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?ck='+Date.now(),{cache:'no-store'});const t=await r.text(),m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],'1');location.reload()}}catch(e){}}
 setTimeout(checkUpdate,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(()=>{if(!document.hidden)checkUpdate()},10*60000);
