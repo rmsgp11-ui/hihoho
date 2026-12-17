@@ -213,7 +213,7 @@ export default {
       await env.KV.put("tx:" + id, JSON.stringify({ id, at, amt, merchant, card: String(b.card ?? b.카드 ?? "").slice(0, 30), cat, acct: String(b.acct ?? b.통장 ?? "").slice(0, 20) }), { expirationTtl: 60 * 60 * 24 * 60 });
       return plain({ ok: true, amt, merchant, cat });
     }
-    if (req.method !== "POST") return J({ ok: true, v: "9-read", vapid: !!env.VAPID_PRIVATE_JWK });
+    if (req.method !== "POST") return J({ ok: true, v: "10-fullread", vapid: !!env.VAPID_PRIVATE_JWK });
     if (req.headers.get("origin") !== ORIGIN) return J({ error: "origin" }, 403);
     let em;
     try { em = await verify((req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "")); } catch (e) { return J({ error: "auth" }, 401); }
@@ -267,8 +267,8 @@ export default {
       // 영어원서 소리 내어 읽기 녹음 → Workers AI Whisper로 받아쓰기 → Claude가 읽었는지·발음·막힘 피드백
       if (!env.AI) return J({ error: "no_ai_binding" }, 500);
       let b = {}; try { b = await req.json(); } catch (e) { return J({ error: "body" }, 400); }
-      const au = String(b.audio || ""); if (!au || au.length > 12000000) return J({ error: "audio" }, 400);
-      const title = String(b.title || "").slice(0, 120), nm = String(b.name || "").slice(0, 20), secs = +b.secs || 0;
+      const au = String(b.audio || ""); if (!au || au.length > 28000000) return J({ error: "audio" }, 400);
+      const title = String(b.title || "").slice(0, 120), nm = String(b.name || "").slice(0, 20), secs = +b.secs || 0, expect = Math.max(0, Math.min(3000, +b.expect || 0)), lab = String(b.lab || "").slice(0, 40);
       let tr = null, words = [];
       try { tr = await env.AI.run("@cf/openai/whisper-large-v3-turbo", { audio: au, language: "en" }); words = (tr.segments || []).flatMap(s => s.words || []); }
       catch (e) { try { const bin = Uint8Array.from(atob(au), c => c.charCodeAt(0)); tr = await env.AI.run("@cf/openai/whisper", { audio: [...bin] }); words = tr.words || []; } catch (e2) { return J({ error: "stt", detail: String(e2 && e2.message || e2).slice(0, 200) }, 502); } }
@@ -276,12 +276,15 @@ export default {
       const pauses = []; for (let i = 1; i < words.length; i++){ const g = (+words[i].start || 0) - (+words[i - 1].end || 0); if (g >= 1.5) pauses.push(`${String(words[i - 1].word).trim()} → ${String(words[i].word).trim()} (${g.toFixed(1)}초)`); }
       const nW = text ? text.split(/\s+/).filter(Boolean).length : 0, wpm = secs ? Math.round(nW / secs * 60) : 0;
       if (!env.ANTHROPIC_API_KEY) return J({ error: "no_key" }, 500);
-      const prompt = `초등학생 ${nm}가 영어 원서 「${title || "제목 모름"}」를 소리 내어 읽은 녹음을 음성 인식으로 받아 적은 결과다.\n녹음 ${Math.round(secs)}초, 인식된 단어 ${nW}개, 분당 ${wpm}단어.\n받아쓴 글: """${text}"""\n1.5초 넘게 멈춘 곳: ${pauses.slice(0, 15).join(", ") || "없음"}\n판단:\n- read: 실제로 영어 책을 소리 내어 읽은 것이면 true. 거의 말이 없거나, 한국어 잡담이거나, 영어 문장이 너무 적으면(30단어 미만) false. 제목이 아는 책이면 내용이 그 책과 맞는지도 본다(모르는 책이면 영어 문장 읽기인지만 본다).\n- 발음 지적은 받아쓴 글에 실제로 있는 이상한 단어·말이 안 되는 철자만 근거로 한다(받아쓴 글에 없는 단어를 지어내지 마라, 받아쓴 글이 깨끗하면 발음 지적은 하지 않는다). 막힘은 멈춘 곳 목록만 근거로 한다. 속도는 분당 단어 수로 판단(초등 저학년 낭독 60~100이 적당, 140 넘으면 너무 빨라 대충 읽기). 그 단어를 원래 단어 추정과 함께 지적한다(추정이라고 쓰지 말고 단정하지도 말고 '○○ → ○○로 들림').\n- 문자열 안에 큰따옴표(\")를 절대 쓰지 마라(작은따옴표만).\n- 짧고 냉정하게. issues 최대 4개, 각 25자 이내. tip 한 문장(반말). good 한 문장.\nJSON으로만: {"read":true,"reason":"","good":"","issues":[""],"tip":""}`;
+      const prompt = `초등학생 ${nm}가 영어 원서 「${title || "제목 모름"}」를 소리 내어 읽은 녹음을 음성 인식으로 받아 적은 결과다.\n녹음 ${Math.round(secs)}초, 인식된 단어 ${nW}개, 분당 ${wpm}단어.${lab ? " 책 단계·시리즈: " + lab + "." : ""}${expect ? " 앱이 정한 이 책 최소 단어 수: " + expect + "개." : ""}\n받아쓴 글: """${text}"""\n1.5초 넘게 멈춘 곳: ${pauses.slice(0, 15).join(", ") || "없음"}\n판단:\n- read: 실제로 영어 책을 소리 내어 읽은 것이면 true. 거의 말이 없거나, 한국어 잡담이거나, 영어 문장이 너무 적으면(30단어 미만) false. 제목이 아는 책이면 내용이 그 책과 맞는지도 본다(모르는 책이면 영어 문장 읽기인지만 본다).\n- full: 책 한 권을 처음부터 끝까지 다 읽었는지(완독). 아는 책이면 그 책 전체 단어 수를 est에 추정하고, 받아쓴 글이 책의 시작과 마지막 부분을 모두 포함하는지 본다(앞부분만 읽고 끊었거나 중간을 크게 건너뛰었으면 false). 모르는 책이면 est는 0, 글이 이야기·설명의 자연스러운 끝까지 갔는지로 판단한다. 같은 문장을 반복해서 단어 수만 늘린 것도 false. 완독이 아니면 reason에 무엇이 빠졌는지 한 문장으로.\n- 발음 지적은 받아쓴 글에 실제로 있는 이상한 단어·말이 안 되는 철자만 근거로 한다(받아쓴 글에 없는 단어를 지어내지 마라, 받아쓴 글이 깨끗하면 발음 지적은 하지 않는다). 막힘은 멈춘 곳 목록만 근거로 한다. 속도는 분당 단어 수로 판단(초등 저학년 낭독 60~100이 적당, 140 넘으면 너무 빨라 대충 읽기). 그 단어를 원래 단어 추정과 함께 지적한다(추정이라고 쓰지 말고 단정하지도 말고 '○○ → ○○로 들림').\n- 문자열 안에 큰따옴표(\")를 절대 쓰지 마라(작은따옴표만).\n- 짧고 냉정하게. issues 최대 4개, 각 25자 이내. tip 한 문장(반말). good 한 문장.\nJSON으로만: {"read":true,"full":true,"est":0,"reason":"","good":"","issues":[""],"tip":""}`;
       const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" }, body: JSON.stringify({ model: "claude-sonnet-5-5", max_tokens: 1500, system: SYSTEM, messages: [{ role: "user", content: prompt }] }) });
       if (!r.ok) return J({ error: "upstream", status: r.status }, 502);
       const d = await r.json(), t = (d.content || []).filter(c => c.type === "text").map(c => c.text).join("");
-      let v = {}, perr = ""; try { v = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1)); } catch (e) { perr = t.slice(0, 300); const g = k => { const m = t.match(new RegExp('"' + k + '"\\s*:\\s*"([^"]*)"')); return m ? m[1] : ""; }; const im = t.match(/"issues"\s*:\s*\[([\s\S]*?)\]/); v = { read: /"read"\s*:\s*true/.test(t), reason: g("reason"), good: g("good"), tip: g("tip"), issues: im ? (im[1].match(/"([^"]*)"/g) || []).map(x => x.slice(1, -1)).filter(Boolean) : [] }; }
-      return J({ ok: true, perr: perr ? perr.slice(-200) : (v.read === undefined ? t.slice(0, 300) : ""), words: nW, wpm, pauses: pauses.length, text: text.slice(0, 1500), read: v.read === true, reason: v.reason || "", good: v.good || "", issues: Array.isArray(v.issues) ? v.issues.slice(0, 4) : [], tip: v.tip || "" });
+      let v = {}, perr = ""; try { v = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1)); } catch (e) { perr = t.slice(0, 300); const g = k => { const m = t.match(new RegExp('"' + k + '"\\s*:\\s*"([^"]*)"')); return m ? m[1] : ""; }; const im = t.match(/"issues"\s*:\s*\[([\s\S]*?)\]/); v = { read: /"read"\s*:\s*true/.test(t), full: !/"full"\s*:\s*false/.test(t), est: +((t.match(/"est"\s*:\s*(\d+)/) || [])[1] || 0), reason: g("reason"), good: g("good"), tip: g("tip"), issues: im ? (im[1].match(/"([^"]*)"/g) || []).map(x => x.slice(1, -1)).filter(Boolean) : [] }; }
+      const est = Math.max(0, Math.min(5000, +v.est || 0)), need = Math.max(expect, est ? Math.round(est * 0.7) : 0, 30);
+      let why = ""; if (v.read === true && nW < need) why = `끝까지 안 읽었어: 이 책은 ${need}단어는 넘어야 하는데 ${nW}단어만 들렸어`; else if (v.read === true && v.full === false) why = v.reason || "책을 끝까지 다 읽지 않았어";
+      const ok = v.read === true && !why;
+      return J({ ok: true, need, est, full: ok, perr: perr ? perr.slice(-200) : (v.read === undefined ? t.slice(0, 300) : ""), words: nW, wpm, pauses: pauses.length, text: text.slice(0, 1500), read: ok, reason: why || v.reason || "", good: v.good || "", issues: Array.isArray(v.issues) ? v.issues.slice(0, 4) : [], tip: v.tip || "" });
     }
     const isWork = url.pathname === "/work";
     if (isWork && !ADMIN.includes(await sha(em))) return J({ error: "not_admin" }, 403);
