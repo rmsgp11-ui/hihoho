@@ -53,7 +53,7 @@ button.up{width:100%;border:0}#gate p{margin:10px 0 0}#gate .b{display:flex;alig
 <label class="h">이름<input id="n" placeholder="누구" autocomplete="off"></label>
 <label class="h">금액<input id="a" inputmode="numeric" placeholder="얼마" autocomplete="off"></label>
 </div>
-<div class="vw" id="vw" role="group" aria-label="볼 입금"><button type="button" data-v="sale">매출 전체</button><button type="button" data-v="man">계좌이체</button><button type="button" data-v="card">카드사</button></div>
+<div class="vw" id="vw" role="group" aria-label="볼 입금"><button type="button" data-v="sale">매출 전체</button><button type="button" data-v="man">계좌이체</button><button type="button" data-v="card">카드사</button><button type="button" data-v="cash">현금</button></div>
 <div class="row"><span></span><button class="b" id="reset" type="button">조건 지우기</button></div>
 </div></div></header>
 <style>
@@ -92,8 +92,10 @@ const idb=async(m,f)=>{try{const t=(await box).transaction('kv',m),r=f(t.objectS
 const keep=()=>idb('readwrite',o=>o.put({me,db},'last')),forget=()=>idb('readwrite',o=>o.delete('last'));try{localStorage.removeItem('deposit-cache')}catch{}
 // 입금 종류: 매출(카드사·페이, 사람), 화면에 안 보이는 매출 아님(본인·대여금·세이프박스·이자·환급·쿠팡 취소·1원 인증 등)
 const OFF=/세이프박스|이자|환급|캐시백|출금|보험|손보|화재|주식회사|㈜|쿠팡|배달|세무서|구청|시청|공단|CHAK|^(R|BC|HA)\d/;
-const kind=r=>db.owners.includes(r.n)||/대여금|상환/.test(r.m||'')||r.a<=1||OFF.test(r.n)?'x':/^(KB|NH|하나|신한|우|현|롯데|삼성|국민|비씨|농협)\d{5}|^\d{6,}[A-Z]?$|카드/.test(r.n)?'card':/토스_|엔에이치엔|페이/.test(r.n)?'card':/\d{3}|은행|\(주\)/.test(r.n)?'x':'man';
-const VIEW={sale:['card','man'],man:['man'],card:['card']};let vw='sale';
+// 현금·CD(ATM) 입금은 누구 이름이든 매출이고 이름은 '현금'으로 보여줌
+const CASH=/(^|[^A-Za-z])(CD|ATM)(?![A-Za-z])|현금(?!영수증)|자동화기기/i;
+const kind=r=>r.c||CASH.test(r.n)?'cash':db.owners.includes(r.n)||/대여금|상환/.test(r.m||'')||r.a<=1||OFF.test(r.n)?'x':/^(KB|NH|하나|신한|우|현|롯데|삼성|국민|비씨|농협)\d{5}|^\d{6,}[A-Z]?$|카드/.test(r.n)?'card':/토스_|엔에이치엔|페이/.test(r.n)?'card':/\d{3}|은행|\(주\)/.test(r.n)?'x':'man';
+const VIEW={sale:['card','man','cash'],man:['man'],card:['card'],cash:['cash']};let vw='sale';
 const person=r=>VIEW[vw].includes(kind(r));
 const load=()=>lib??=(async()=>{for(const f of ['pdf.min.js','pdf.worker.min.js'])await new Promise((ok,no)=>{const s=document.createElement('script');s.src=f;s.onload=ok;s.onerror=()=>no(Error('lib'));document.head.append(s)});return window.pdfjsLib})().catch(e=>{lib=null;throw e});
 const day=d=>{const[y,m,x]=d.split('.').map(Number);return `${m}월 ${x}일 (${'일월화수목금토'[new Date(y,m-1,x).getDay()]})`};
@@ -106,7 +108,7 @@ function parse(lines){
     const m=l.match(/^\s*(\d{4}\.\d\d\.\d\d)\s+(\d\d:\d\d:\d\d)\s+(\S+)\s+([+-]?[\d,]+)\s+(-?[\d,]+)\s*(.*)$/);
     if(!m)continue;
     const c=m[6].split(/\s{2,}/).filter(Boolean),k=c.length>1?c.pop():'';
-    rows.push({d:m[1],t:m[2],io:m[3],a:+m[4].replace(/[,+]/g,''),b:+m[5].replace(/,/g,''),n:c.join(' ')||k||'(이름 없음)'});
+    rows.push({d:m[1],t:m[2],io:m[3],a:+m[4].replace(/[,+]/g,''),b:+m[5].replace(/,/g,''),n:c.join(' ')||k||'(이름 없음)',...(CASH.test(k)?{c:1}:{})});
   }
   return{rows,owners,seen};
 }
@@ -127,7 +129,7 @@ async function readX(file,buf){
       if(v.includes('거래일시')&&v.includes('거래금액')){const at=k=>v.findIndex(x=>x.replace(/\s/g,'')===k);c={t:at('거래일시'),io:at('구분'),a:at('거래금액'),b:at('거래후잔액'),k:at('거래구분'),n:at('내용'),m:at('메모')}}continue}
     const t=v[c.t].match(/^(\d{4}\.\d\d\.\d\d)\s+(\d\d:\d\d:\d\d)$/);if(!v[c.t])continue;seen++;
     const a=+v[c.a].replace(/,/g,''),bal=+v[c.b]?.replace(/,/g,'');if(!t||!v[c.a]||isNaN(a)||isNaN(bal))continue;
-    const o={d:t[1],t:t[2],io:v[c.io],a,b:bal,n:v[c.n]||v[c.k]||'(이름 없음)'};if(v[c.m])o.m=v[c.m];rows.push(o);
+    const o={d:t[1],t:t[2],io:v[c.io],a,b:bal,n:v[c.n]||v[c.k]||'(이름 없음)'};if(v[c.m])o.m=v[c.m];if(CASH.test(v[c.k]||''))o.c=1;rows.push(o);
   }
   return{rows,owners,seen};
 }
@@ -171,7 +173,7 @@ async function pull(force){
 }
 document.addEventListener('visibilitychange',pull);
 // 새 버전이 올라오면 스스로 바뀜 (고칠 때마다 APPV 숫자를 올릴 것)
-const APPV='19';let verAt=0;
+const APPV='20';let verAt=0;
 async function newer(force){if(document.hidden||asking||(force!==true&&Date.now()-verAt<60000))return false;verAt=Date.now();
   try{const t=await(await fetch(location.pathname+'?ck='+Date.now(),{cache:'no-store'})).text(),v=t.match(/const APPV='(\d+)'/)?.[1];
     if(v&&+v>+APPV&&!new URLSearchParams(location.search).has('u'+v)){location.replace(location.pathname+'?u'+v);return true}}catch(e){}return false}
@@ -245,8 +247,8 @@ function draw(){
   $('r').disabled=$('h').value===''||$('m').value==='';
   $('cnt').textContent=`입금 ${rows.length}건`;$('tot').textContent=won(rows.reduce((s,r)=>s+r.a,0));
   $('t0').setAttribute('aria-pressed',tab===0);$('t1').setAttribute('aria-pressed',tab===1);
-  const C=add('card'),M=add('man');
-  let note=vw==='sale'?`카드사 ${C[1]} · 계좌이체 ${M[1]}`:'',show=rows,near=false;
+  const C=add('card'),M=add('man'),H=add('cash');
+  let note=vw==='sale'?`카드사 ${C[1]} · 계좌이체 ${M[1]} · 현금 ${H[1]}`:'',show=rows,near=false;
   if(!rows.length){
     const c=base.filter(person);
     if(at!==null&&c.length){near=true;show=[...c].sort((x,y)=>Math.abs(mins(x)-at)-Math.abs(mins(y)-at)).slice(0,3).sort((x,y)=>(y.d+y.t).localeCompare(x.d+x.t));note='그 시간 입금은 없어요. 가장 가까운 입금이에요.'}
@@ -298,7 +300,7 @@ const early=idb('readonly',o=>o.get('last')).then(c=>{if(first&&c?.me&&c.db?.row
       if(!ready)gate('불러오는 중…',false);
       off=FS.onSnapshot(FS.collection(F.db,'deposit'),q=>{
         const all=[],docs=[];let owners=[],skip={};
-        q.forEach(d=>{const v=d.data();docs.push(d.id);if(d.id==='cfg'){owners=Object.keys(v.owners||{});skip=v.skip||{}}else all.push(...Object.values(v.rows||{}))});const rows=all.filter(r=>!skip[r.n+'|'+r.a]);
+        q.forEach(d=>{const v=d.data();docs.push(d.id);if(d.id==='cfg'){owners=Object.keys(v.owners||{});skip=v.skip||{}}else all.push(...Object.values(v.rows||{}))});const rows=all.filter(r=>!skip[r.n+'|'+r.a]).map(r=>r.c||CASH.test(r.n)?{...r,n:'현금',c:1}:r);
         rows.sort((x,y)=>(y.d+y.t).localeCompare(x.d+x.t));db={rows,owners,docs,skip};ready=live=true;keep();fill();draw();pull()
       },e=>{const no=e?.code==='permission-denied';if(no){forget();db={rows:[],owners:[],docs:[]}}
         gate(no?me+' 계정은 볼 수 없어요. 가족앱 보호자 계정으로 로그인해 주세요.':'불러오지 못했어요 ('+(e?.code||'오류')+')',false,true)});
