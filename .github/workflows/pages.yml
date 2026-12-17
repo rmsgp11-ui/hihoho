@@ -24,6 +24,8 @@ jobs:
         with:
           path: .
           name: pages-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: 업로드한 파일이 GitHub에 반영될 때까지 잠깐 기다림
+        run: sleep 20
       - id: deployment
         uses: actions/deploy-pages@v5
         with:
