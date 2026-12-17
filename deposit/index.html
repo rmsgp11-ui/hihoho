@@ -22,7 +22,7 @@ h1{font-size:34px;line-height:1.1;font-weight:800;margin:0}
 :root[data-theme=dark] .up{color:#00573a}
 .up:focus-within{outline:3px solid var(--on);outline-offset:3px}
 .up input{position:absolute;opacity:0;width:1px;height:1px}
-button.up{width:100%;border:0}#gate p{margin:10px 0 0}#gate .b{margin-top:10px}
+button.up{width:100%;border:0}#gate p{margin:10px 0 0}#gate .b{display:flex;align-items:center;justify-content:center;margin-top:10px;color:inherit;text-decoration:none}
 #msg{margin:10px 0 0;font-weight:500}#msg:empty{display:none}
 #pw{display:flex;gap:8px;margin-top:10px}#pw input{flex:1}
 .f{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-top:18px}
@@ -34,7 +34,7 @@ button.up{width:100%;border:0}#gate p{margin:10px 0 0}#gate .b{margin-top:10px}
 </style>
 <header><div class="in">
 <h1>입금 찾기</h1>
-<div id="gate"><p id="gmsg" role="status">로그인 확인 중…</p><button class="up" id="login" type="button" hidden>Google로 로그인</button><button class="b" id="other" type="button" hidden>다른 계정으로</button><p id="ghint" hidden>카카오톡 안에서 열면 로그인이 안 돼요. Chrome이나 Safari로 열어 주세요.</p></div>
+<div id="gate"><p id="gmsg" role="status">로그인 확인 중…</p><button class="up" id="login" type="button" hidden>Google로 로그인</button><a class="b" id="other" href="../" hidden>가족앱에서 로그인하기</a><p id="ghint" hidden>로그인이 안 되면 가족앱에서 먼저 로그인한 뒤 이 화면을 다시 열어 주세요. 카카오톡 안에서는 로그인이 안 돼요.</p></div>
 <label class="up" id="upl" hidden><span id="upt">거래내역 PDF 올리기</span><input id="file" type="file" accept="application/pdf,.pdf" multiple></label>
 <p id="msg" role="status"></p>
 <form id="pw" hidden><input id="pdfpassword" type="password" placeholder="PDF 비밀번호" aria-label="PDF 비밀번호" autocomplete="off"><button class="b">열기</button></form>
@@ -72,7 +72,7 @@ footer{color:var(--sub);font-size:14px}footer .b{margin-top:8px}
 </div>
 <div class="in" id="empty" hidden><h2>이렇게 써요</h2><p>카카오뱅크에서 받은 거래내역서 PDF를 올리면 입금만 골라 보여줘요. 날짜와 시, 분을 고르면 그 시간에 누가 보냈는지 나와요. 한 명이 올리면 보호자 두 사람 모두에게 보여요.</p></div>
 </main>
-<footer><div class="in"><span id="who"></span> <button class="b" id="logout" type="button" hidden>로그아웃</button> <button class="b" id="wipe" type="button" hidden>내역 모두 지우기</button></div></footer>
+<footer><div class="in"><span id="who"></span> <button class="b" id="wipe" type="button" hidden>내역 모두 지우기</button></div></footer>
 <script>
 {
 const $=i=>document.getElementById(i),won=n=>n.toLocaleString('ko-KR')+'원',p2=n=>String(n).padStart(2,'0');
@@ -154,7 +154,7 @@ function item(r){
   li.append(t,nameBtn(r.n),el('strong',won(r.a)));return li;
 }
 function draw(){
-  const has=ready&&db.rows.length>0;$('upl').hidden=!ready;$('gate').hidden=ready;$('logout').hidden=!me;$('who').textContent=me;
+  const has=ready&&db.rows.length>0;$('upl').hidden=!ready;$('gate').hidden=ready;$('who').textContent=me;
   for(const i of['search','res','wipe'])$(i).hidden=!has;
   $('empty').hidden=has||!ready;$('upt').textContent=has?'PDF 더 올리기':'거래내역 PDF 올리기';
   if(!has)return;
@@ -186,17 +186,16 @@ $('t0').onclick=()=>{tab=0;draw()};$('t1').onclick=()=>{tab=1;draw()};
 $('more').onclick=()=>{lim+=200;draw()};
 let arm=0;$('wipe').onclick=async()=>{if(!arm){$('wipe').textContent='모두에게서 지워져요. 한 번 더 누르기';arm=setTimeout(()=>{arm=0;$('wipe').textContent='내역 모두 지우기'},4000);return}
   clearTimeout(arm);arm=0;$('wipe').textContent='내역 모두 지우기';try{const{FS}=F;for(const m of db.docs)await FS.deleteDoc(FS.doc(F.db,'deposit',m));$('reset').click();$('msg').textContent='모두 지웠어요.'}catch(e){$('msg').textContent='지우지 못했어요 ('+(e?.code||'오류')+').'}};
-function gate(t,btn=true,denied=false){ready=false;$('gmsg').textContent=t;$('login').hidden=!btn;$('ghint').hidden=!btn;$('other').hidden=!denied;draw()}
-const signin=async()=>{try{const p=new F.AU.GoogleAuthProvider();p.setCustomParameters?.({prompt:'select_account'});await F.AU.signInWithPopup(F.auth,p)}
+function gate(t,btn=true,denied=false){ready=false;$('gmsg').textContent=t;$('login').hidden=!btn;$('ghint').hidden=!btn;$('other').hidden=!btn&&!denied;draw()}
+const signin=async()=>{try{await F.AU.signInWithPopup(F.auth,new F.AU.GoogleAuthProvider())}
   catch(e){if(/popup-closed|cancelled/.test(e?.code))return;gate(e?.code==='auth/popup-blocked'?'로그인 창이 막혔어요. 한 번 더 눌러 주세요.':'로그인이 안 됐어요 ('+(e?.code||'오류')+')')}};
 $('login').onclick=signin;
-$('other').onclick=$('logout').onclick=()=>F.AU.signOut(F.auth);
 (async()=>{
   try{
     let A,AU,FS;if(window.__MOCK_FB)({A,AU,FS}=window.__MOCK_FB);
     else{const V='https://www.gstatic.com/firebasejs/10.12.2/';[A,AU,FS]=await Promise.all(['app','auth','firestore'].map(x=>import(V+'firebase-'+x+'.js')))}
-    // 이름을 따로 줘서 가족앱 로그인과 서로 영향을 주지 않게 함
-    const app=A.initializeApp(window.firebaseConfig||{},'deposit');F={AU,FS,auth:AU.getAuth(app),db:FS.getFirestore(app)};
+    // 가족앱과 같은 로그인을 씀: 가족앱에 로그인돼 있으면 바로 들어감
+    const app=A.initializeApp(window.firebaseConfig||{});F={AU,FS,auth:AU.getAuth(app),db:FS.getFirestore(app)};
     AU.onAuthStateChanged(F.auth,async u=>{
       off?.();off=null;db={rows:[],owners:[],docs:[]};me=(u?.email||'').toLowerCase();$('msg').textContent='';
       if(!u)return gate('가족앱 보호자 구글 계정으로 로그인해 주세요.');
