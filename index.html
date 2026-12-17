@@ -219,7 +219,7 @@ function toast(m){$('#toastbox').innerHTML=`<div class="toast">${esc(m)}</div>`;
 /* ---------- 상태 ---------- */
 const ST={me:'',role:'',ready:false,members:{},cfg:{rewards:[],ownPt:2,ownMax:3,pin:''},tpl:{},plan:{},done:{},sched:{},lettersTo:[],lettersFrom:[],lettersAll:[],food:[],redeem:[],bonus:[],wish:[],justWish:false,
   selKid:'',selDate:'',selMember:'',selDay:wdOf(today()),letterTo:'',justSent:null,openLetter:'',showAll:false,newDays:[1,2,3,4,5],schedDays:null,color:''};
-const name=e=>(ST.members[e]&&ST.members[e].name)||e.split('@')[0];
+const name=e=>(ST.members[e]&&(ST.members[e].fixName||ST.members[e].name))||e.split('@')[0];
 const nk=K=>{const n=name(K);return['지호','은호'].find(x=>n.includes(x))||n};
 const color=e=>(ST.members[e]&&ST.members[e].color)||'#999';
 const av=(e,sz)=>`<span class="av" style="background:${color(e)};${sz?`width:${sz}px;height:${sz}px;font-size:${sz/2}px`:''}">${esc(name(e).slice(0,1))}</span>`;
@@ -282,7 +282,7 @@ window.famShop={ledger:async a=>{if(!isAdmin())return'not-admin';await ledAdd((A
   report:async o=>{if(!isAdmin())return'not-admin';const clean=a=>(Array.isArray(a)?a:[]).slice(0,40).map(x=>({n:String(x.n||'').slice(0,40),product:String(x.product||'').slice(0,80),price:+x.price||0,ok:!!x.ok}));
     await save('',D('fam','cart'),{shop:{at:Date.now(),coupang:clean(o&&o.coupang),kurly:clean(o&&o.kurly),total:+(o&&o.total)||0,notes:String((o&&o.notes)||'').slice(0,300)},req:null},true);return'saved'}};
 /* ---------- 새 버전 자동 받기 ---------- */
-const APPV='144';
+const APPV='145';
 window.addEventListener('error',e=>{try{toast('오류: '+String(e.message||e).slice(0,80))}catch(x){}});window.addEventListener('unhandledrejection',e=>{try{const r=e.reason;toast('오류: '+String((r&&(r.code||r.message))||r).slice(0,80))}catch(x){}});
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?ck='+Date.now(),{cache:'no-store'});const t=await r.text(),m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],'1');location.reload()}}catch(e){}}
 setTimeout(checkUpdate,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(()=>{if(!document.hidden)checkUpdate()},10*60000);
@@ -1060,7 +1060,7 @@ function vSettings(){const R=ST.cfg.remind||{},on=R.on!==false,ld=R.lead??5;retu
    <div class="row"><button class="btn sm ghost" data-a="pinCreate">${ST.cfg.pin?'관리자 비밀번호 바꾸기':'관리자 비밀번호 만들기'}</button>${ST.cfg.pin?'<button class="btn sm ghost" data-a="lockNow">이 기기 잠그기</button><button class="btn sm ghost" data-a="pinOff">비밀번호 끄기</button>':''}</div><p class="small mute" style="margin:0">비밀번호는 기기마다 처음 한 번만 물어요. 아이도 쓰는 태블릿이라면 「이 기기 잠그기」를 누르면 다음부터 다시 물어요. 아이 계정은 비밀번호와 상관없이 관리 화면에 들어올 수 없어요.</p></section>
   <section class="card"><h3>알림 관리</h3><p class="small mute" style="margin:0">가족마다 휴대폰 알림을 켜고 끌 수 있어요. 아이 휴대폰에 ntfy 앱을 깔고 그 아이의 주제 이름으로 구독해 주면 알림이 가요.</p>
    <div class="list">${fam().map(e=>{const m=ST.members[e]||{};return`<div class="env" style="cursor:default"><div class="row sp" style="flex-wrap:nowrap"><span class="hd">${av(e,30)}${esc(name(e))}</span><button class="chip ${m.mute?'':'on'}" data-a="muteT" data-k="${esc(e)}">${m.mute?'알림 꺼짐':'알림 켜짐'}</button></div>
-     ${m.nt?`<div class="addrow"><input readonly value="${esc(m.nt)}" aria-label="${esc(name(e))} 주제 이름" onclick="this.select()"><button class="btn sm ghost" data-a="copyT" data-k="${esc(e)}">복사</button></div><button class="btn sm ghost" data-a="testT" data-k="${esc(e)}" ${m.mute?'disabled':''}>${esc(name(e))}에게 테스트 알림</button>`:'<span class="small mute">아직 앱에 로그인하지 않아서 주제 이름이 없어요</span>'}</div>`}).join('')}</div></section>
+     ${m.nt?`<div class="addrow"><input readonly value="${esc(m.nt)}" aria-label="${esc(name(e))} 주제 이름" onclick="this.select()"><button class="btn sm ghost" data-a="copyT" data-k="${esc(e)}">복사</button></div><button class="btn sm ghost" data-a="testT" data-k="${esc(e)}" ${m.mute?'disabled':''}>${esc(name(e))}에게 테스트 알림</button>${m.role==='kid'?`<div class="addrow"><input id="fn_${esc(e.replace(/[^a-z0-9]/gi,''))}" maxlength="10" value="${esc(name(e))}" aria-label="아이 이름"><button class="btn sm" data-a="fixName" data-k="${esc(e)}">이름 고정</button></div>`:''}`:'<span class="small mute">아직 앱에 로그인하지 않아서 주제 이름이 없어요</span>'}</div>`}).join('')}</div></section>
   <section class="card"><h3>내 정보</h3><button class="btn sm ghost" data-a="profile">이름·색·내 알림 설정</button></section>`}
 function vReward(){const rw=(ST.cfg.rewards||[]).slice().sort((a,b)=>a.cost-b.cost),req=ST.redeem.slice().sort((a,b)=>(a.status==='wait'?0:1)-(b.status==='wait'?0:1)||b.at-a.at).slice(0,20),ks=kids();
   return`<section class="card"><h3>보상 목록</h3><p class="small mute" style="margin:0">아이가 포인트로 바꿀 수 있는 것들이에요. 신청이 오면 "주기"를 눌러요.</p><div class="list">${rw.map(r=>`<div class="rw"><span class="nm">${esc(r.name)}</span><span class="pill">${COIN}${r.cost}</span><button class="x" data-a="rwDel" data-id="${esc(r.id)}" aria-label="지우기">×</button></div>`).join('')||'<div class="empty">예: 게임 30분 (50P), 주말 영화 고르기 (80P), 갖고 싶은 책 (200P)</div>'}</div>
@@ -1211,18 +1211,19 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
     b.disabled=true;b.textContent='등록 중…';let last='';
     for(const role of['kid','admin']){try{await F.FS.setDoc(D('members',ST.me),{name:n,color:c,role,at:Date.now()});return}catch(er){last=(er&&er.code)||'';if(last!=='permission-denied'){b.disabled=false;b.textContent='시작하기';return toast('인터넷 연결을 확인하고 다시 눌러 주세요 ('+last+')')}}}
     gate('<b>'+esc(ST.me)+'</b> 계정은 가족 목록에 없어요. 다른 구글 계정으로 로그인해 주세요.<br><span class="small mute">(확인 코드 B: 등록 거부)</span>',true);return}
-  if(a==='profile'){const m=ST.members[ST.me]||{};ST.color=m.color;return openModal(`<h3>내 정보</h3><span class="small mute">${esc(ST.me)} · ${isAdmin()?'보호자':'아이'}</span><label for="pn">이름</label><input id="pn" maxlength="10" value="${esc(m.name||'')}"><div class="colors">${COLORS.map(x=>`<button style="background:${x}" class="${x===m.color?'on':''}" data-a="pickColor" data-c="${x}" aria-label="색 고르기"></button>`).join('')}</div><div class="row"><button class="btn sm" data-a="profSave">저장</button><button class="btn sm ghost" data-a="logout">로그아웃</button><button class="btn sm ghost" data-a="closeM">닫기</button></div>
+  if(a==='profile'){const m=ST.members[ST.me]||{};ST.color=m.color;return openModal(`<h3>내 정보</h3><span class="small mute">${esc(ST.me)} · ${isAdmin()?'보호자':'아이'}</span><label for="pn">이름</label><input id="pn" maxlength="10" value="${esc(name(ST.me))}" ${isAdmin()?'':'readonly title="이름은 부모님만 바꿀 수 있어요"'}>${isAdmin()?'':'<span class="small mute">이름은 부모님만 바꿀 수 있어요.</span>'}<div class="colors">${COLORS.map(x=>`<button style="background:${x}" class="${x===m.color?'on':''}" data-a="pickColor" data-c="${x}" aria-label="색 고르기"></button>`).join('')}</div><div class="row"><button class="btn sm" data-a="profSave">저장</button><button class="btn sm ghost" data-a="logout">로그아웃</button><button class="btn sm ghost" data-a="closeM">닫기</button></div>
    <div class="env" style="cursor:default"><span class="jua" style="font-size:18px">내 휴대폰으로 알림 받기</span>
    <span class="small">① 휴대폰에 <b>ntfy</b> 앱을 설치해요 (앱스토어·플레이스토어에서 "ntfy" 검색, 무료).<br>② 앱에서 <b>＋</b>를 누르고 아래 <b>주제 이름</b>을 그대로 넣고 구독해요.<br>③ 아래 「테스트 알림」을 눌러 알림이 오는지 확인해요.</span>
    ${m.mute?'<span class="small" style="color:var(--p)">지금은 부모님이 알림을 꺼 두었어요.</span>':''}
    ${m.nt?`<div class="addrow"><input readonly value="${esc(m.nt)}" aria-label="주제 이름" onclick="this.select()"><button class="btn sm ghost" data-a="copyTopic">복사</button></div><button class="btn sm" data-a="testPush">테스트 알림 보내기</button>`:'<span class="small mute">주제 이름을 만드는 중이에요. 잠시 뒤 다시 열어 주세요.</span>'}
    <span class="small mute">주제 이름은 비밀번호처럼 가족 밖에 알려 주지 마세요. 알림에는 "편지가 왔어요"만 가고, 편지 내용은 가지 않아요.</span></div>`)}
+  if(a==='fixName'){const m=ST.members[k];const n=val('fn_'+k.replace(/[^a-z0-9]/gi,''));if(!m||!n)return;await F.FS.setDoc(D('members',k),{...m,name:n,fixName:n});toast(n+'(으)로 이름을 고정했어요');return render(true)}
   if(a==='muteT'){const m=ST.members[k];if(!m)return;return F.FS.setDoc(D('members',k),{...m,mute:!m.mute}).then(()=>toast(`${name(k)} 알림을 ${m.mute?'켰어요':'껐어요'}`)).catch(()=>toast('저장이 안 됐어요'))}
   if(a==='copyT'){const m=ST.members[k];if(m&&m.nt&&navigator.clipboard)navigator.clipboard.writeText(m.nt).then(()=>toast('복사했어요')).catch(()=>toast('길게 눌러 직접 복사해 주세요'));return}
   if(a==='testT'){return push(k,'우리가족 알림 테스트',`${name(k)}에게 보내는 테스트 알림이에요`)}
   if(a==='copyTopic'){const m=ST.members[ST.me];if(m&&m.nt&&navigator.clipboard)navigator.clipboard.writeText(m.nt).then(()=>toast('복사했어요. ntfy 앱에 붙여 넣어 주세요')).catch(()=>toast('길게 눌러 직접 복사해 주세요'));return}
   if(a==='testPush'){return push(ST.me,'우리가족 알림 테스트','알림이 잘 와요!')}
-  if(a==='profSave'){const n=$('#pn').value.trim();if(!n)return;const m=ST.members[ST.me];await save('',D('members',ST.me),{...m,name:n,color:ST.color||m.color});$('#modal').innerHTML='';return}
+  if(a==='profSave'){const m=ST.members[ST.me];const n=isAdmin()?$('#pn').value.trim():(m.fixName||m.name);if(!n)return;await save('',D('members',ST.me),{...m,name:n,color:ST.color||m.color});$('#modal').innerHTML='';return}
   if(a==='closeM'){$('#modal').innerHTML='';return}
   if(a==='pk')return pinKey(k);if(a==='pkdel'){PIN.buf=PIN.buf.slice(0,-1);return paintPin()}
   if(a==='pkx'){if(PIN.mode==='enter')return;PIN.mode=ST.cfg.pin&&!unlocked?'enter':'';PIN.buf='';return paintPin()}
