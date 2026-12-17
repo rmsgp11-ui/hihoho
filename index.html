@@ -272,7 +272,7 @@ window.famShop={ledger:async a=>{if(!isAdmin())return'not-admin';await ledAdd((A
   report:async o=>{if(!isAdmin())return'not-admin';const clean=a=>(Array.isArray(a)?a:[]).slice(0,40).map(x=>({n:String(x.n||'').slice(0,40),product:String(x.product||'').slice(0,80),price:+x.price||0,ok:!!x.ok}));
     await save('',D('fam','cart'),{shop:{at:Date.now(),coupang:clean(o&&o.coupang),kurly:clean(o&&o.kurly),total:+(o&&o.total)||0,notes:String((o&&o.notes)||'').slice(0,300)},req:null},true);return'saved'}};
 /* ---------- 새 버전 자동 받기 ---------- */
-const APPV='123';
+const APPV='124';
 window.addEventListener('error',e=>{try{toast('오류: '+String(e.message||e).slice(0,80))}catch(x){}});window.addEventListener('unhandledrejection',e=>{try{const r=e.reason;toast('오류: '+String((r&&(r.code||r.message))||r).slice(0,80))}catch(x){}});
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?ck='+Date.now(),{cache:'no-store'});const t=await r.text(),m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],'1');location.reload()}}catch(e){}}
 setTimeout(checkUpdate,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(()=>{if(!document.hidden)checkUpdate()},10*60000);
@@ -646,7 +646,7 @@ PROG.e21={"u":["2-1 · 2. 여러 가지 도형","2-1 · 3. 덧셈과 뺄셈","2-
 const progPtr=(K,p)=>+(((ST.prog||{})[K]||{})[p]||0);
 const PEXTRA={0:['연산왕 2장'],2:['연산왕 2장'],4:['연산왕 2장']};
 const progPer=(P,w)=>{const r=PROG[P]&&PROG[P].per;return r?(+r[w]||0):1};
-function progIdx(K,i,date){const rec=(doneDoc(K,date).pg||{})[i.id];if(rec!=null)return rec;const t=today();if(date<t)return null;const td=(doneDoc(K,t).pg||{})[i.id];if(date===t)return progPtr(K,i.prog);let n=0,x=t,g=0;n+=progPer(i.prog,wdOf(t));while(g<400){x=addDays(x,1);g++;if(x>=date)break;n+=progPer(i.prog,wdOf(x))}return td!=null?td+n:progPtr(K,i.prog)+n}
+function progIdx(K,i,date){const rec=(doneDoc(K,date).pg||{})[i.id];if(rec!=null)return rec;const t=today();if(date<t)return null;const td=(doneDoc(K,t).pg||{})[i.id];if(date===t)return progPtr(K,i.prog);const pt=progPtr(K,i.prog),b0=td!=null?Math.max(td+progPer(i.prog,wdOf(t)),pt):pt+progPer(i.prog,wdOf(t));let n=0,x=t,g=0;while(g<400){x=addDays(x,1);g++;if(x>=date)break;n+=progPer(i.prog,wdOf(x))}return b0+n}
 const sunMap=date=>i=>i&&wdOf(date)===0&&['korean','english','dohyung','gugudan'].includes(i.auto)&&!/약점/.test(i.t)?{...i,t:i.t+' · 🔁 약점 다시 짚기'}:i;
 const jangOf=x=>+((String(x).match(/\(([\d.]+)장\)/)||[])[1]||1);
 const progMap=(K,date)=>i=>{if(!i||!i.prog||!PROG[i.prog])return i;const pn=progPer(i.prog,wdOf(date));if(!pn)return[];const P=PROG[i.prog],x=progIdx(K,i,date);if(x==null)return i;const Dy=P.d[x],Ds=P.d.slice(x,x+pn);if(!Dy)return{...i,t:'수학 진도표 끝! 🎉',pdesc:['진도표를 다 끝냈어요. 엄마가 다음 진도표를 넣어 줄 거예요']};
