@@ -169,7 +169,7 @@ async function take(files){
       miss+=r.seen-r.rows.length;
       if(!r.rows.length){none.push(f.name);continue}
       
-      for(const x of r.rows){if(!/입금/.test(x.io)||x.a<=0)continue;if(have.has(id(x))){dup++;continue}have.add(id(x));const{io,...y}=x;const si=sms.findIndex(z=>same(z,x));if(si>=0){const z=sms.splice(si,1)[0];(gone[z.d.slice(0,7).replace('.','-')]??={})['s_'+z.s]=1}(fresh[x.d.slice(0,7).replace('.','-')]??={})[id(x).replace(/[.:|]/g,'_')]=y;add++}
+      for(const x of r.rows){if(!/입금/.test(x.io)||x.a<=0||db.skip?.[x.n+'|'+x.a])continue;if(have.has(id(x))){dup++;continue}have.add(id(x));const{io,...y}=x;const si=sms.findIndex(z=>same(z,x));if(si>=0){const z=sms.splice(si,1)[0];(gone[z.d.slice(0,7).replace('.','-')]??={})['s_'+z.s]=1}(fresh[x.d.slice(0,7).replace('.','-')]??={})[id(x).replace(/[.:|]/g,'_')]=y;add++}
       for(const o of r.owners)own[o]=true;
     }catch(e){bad.push(e.message==='lib'?'파일 읽기 도구를 못 불러왔어요. 인터넷 연결을 확인하고 다시 올려주세요.':`${f.name}: 열 수 없는 파일이에요.`)}
   }
@@ -266,9 +266,9 @@ $('login').onclick=signin;
       if(me!==mine)return;
       if(role!=='admin')return gate(mine+' 계정은 볼 수 없어요. 가족앱 보호자 계정으로 로그인해 주세요.',false,true);
       off=FS.onSnapshot(FS.collection(F.db,'deposit'),q=>{
-        const rows=[],docs=[];let owners=[];
-        q.forEach(d=>{const v=d.data();docs.push(d.id);if(d.id==='cfg')owners=Object.keys(v.owners||{});else rows.push(...Object.values(v.rows||{}))});
-        rows.sort((x,y)=>(y.d+y.t).localeCompare(x.d+x.t));db={rows,owners,docs};ready=true;fill();draw();load().catch(()=>{});pull()
+        const all=[],docs=[];let owners=[],skip={};
+        q.forEach(d=>{const v=d.data();docs.push(d.id);if(d.id==='cfg'){owners=Object.keys(v.owners||{});skip=v.skip||{}}else all.push(...Object.values(v.rows||{}))});const rows=all.filter(r=>!skip[r.n+'|'+r.a]);
+        rows.sort((x,y)=>(y.d+y.t).localeCompare(x.d+x.t));db={rows,owners,docs,skip};ready=true;fill();draw();load().catch(()=>{});pull()
       },e=>gate(e?.code==='permission-denied'?'로그인은 됐는데 저장소 허락 설정이 아직 안 됐어요.':'불러오지 못했어요 ('+(e?.code||'오류')+')',false,true));
     });
   }catch(e){gate('연결이 안 됐어요. 인터넷을 확인하고 새로고침해 주세요.',false)}
