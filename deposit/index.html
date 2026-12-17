@@ -30,6 +30,7 @@ button.up{width:100%;border:0}#gate p{margin:10px 0 0}#gate .b{display:flex;alig
 .f input,.f select,#pw input{display:block;width:100%;height:48px;margin-top:4px;padding:0 10px;border:0;border-radius:8px;background:var(--field);color:var(--ink);font-size:16px;font-weight:500}
 .row{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-top:12px}
 .row label{display:flex;gap:8px;align-items:center;min-height:44px;font-weight:500}.row input{width:22px;height:22px;accent-color:#03130c}
+.vw{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}.vw button{flex:1 0 auto;min-height:44px;padding:0 10px;border:2px solid var(--on);border-radius:8px;background:none;color:var(--on);font-weight:700}.vw [aria-pressed=true]{background:var(--on);color:var(--panel)}
 .b{min-height:44px;padding:0 14px;border:2px solid currentColor;border-radius:8px;background:none;font-weight:700}
 </style>
 <header><div class="in">
@@ -47,7 +48,8 @@ button.up{width:100%;border:0}#gate p{margin:10px 0 0}#gate .b{display:flex;alig
 <label class="h">이름<input id="n" placeholder="누구" autocomplete="off"></label>
 <label class="h">금액<input id="a" inputmode="numeric" placeholder="얼마" autocomplete="off"></label>
 </div>
-<div class="row"><label><input id="p" type="checkbox" checked>사람 이름만 보기</label><button class="b" id="reset" type="button">조건 지우기</button></div>
+<div class="vw" id="vw" role="group" aria-label="볼 입금"><button type="button" data-v="sale">카드+사람</button><button type="button" data-v="man">사람</button><button type="button" data-v="card">카드사</button><button type="button" data-v="pay">페이</button><button type="button" data-v="x">매출 아님</button></div>
+<div class="row"><span></span><button class="b" id="reset" type="button">조건 지우기</button></div>
 </div></div></header>
 <style>
 .sum{background:var(--pink)}.sum .in{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;justify-content:space-between;padding-block:14px}
@@ -78,8 +80,11 @@ footer{color:var(--sub);font-size:14px}footer .b{margin-top:8px}
 const $=i=>document.getElementById(i),won=n=>n.toLocaleString('ko-KR')+'원',p2=n=>String(n).padStart(2,'0');
 let db={rows:[],owners:[]},tab=0,lim=200,lib,asking=false;
 let F=null,me='',ready=false,off=null;
-const NOT=/\d|카드|페이|은행|보험|세이프박스|이자|출금|캐시백|주식회사|\(주\)|㈜|토스|쿠팡|CHAK|화재|손보|배달|네이버|카카오|환급|세무서|구청|시청|공단/;
-const person=r=>!NOT.test(r.n)&&!db.owners.includes(r.n)&&!/대여금|상환/.test(r.m||'');
+// 입금 종류: 매출(카드사·사람), 페이, 매출 아님(본인·대여금·세이프박스·이자·환급·쿠팡 취소·1원 인증 등)
+const OFF=/세이프박스|이자|환급|캐시백|출금|보험|손보|화재|주식회사|㈜|쿠팡|배달|세무서|구청|시청|공단|CHAK|^(R|BC|HA)\d/;
+const kind=r=>db.owners.includes(r.n)||/대여금|상환/.test(r.m||'')||r.a<=1||OFF.test(r.n)?'x':/^(KB|NH|하나|신한|우|현|롯데|삼성|국민|비씨|농협)\d{5}|^\d{6,}[A-Z]?$|카드/.test(r.n)?'card':/토스_|엔에이치엔|페이/.test(r.n)?'pay':/\d{3}|은행|\(주\)/.test(r.n)?'x':'man';
+const VIEW={sale:['card','man'],man:['man'],card:['card'],pay:['pay'],x:['x']};let vw='sale';
+const person=r=>VIEW[vw].includes(kind(r));
 const load=()=>lib??=(async()=>{for(const f of ['pdf.min.js','pdf.worker.min.js'])await new Promise((ok,no)=>{const s=document.createElement('script');s.src=f;s.onload=ok;s.onerror=()=>no(Error('lib'));document.head.append(s)});return window.pdfjsLib})().catch(e=>{lib=null;throw e});
 const day=d=>{const[y,m,x]=d.split('.').map(Number);return `${m}월 ${x}일 (${'일월화수목금토'[new Date(y,m-1,x).getDay()]})`};
 
@@ -132,7 +137,30 @@ async function read(file,onp){
   }
   task.destroy();return parse(lines);
 }
+// 문자로 온 입금(x.s)과 거래내역 파일의 같은 입금 짝짓기: 금액이 같고 10분 안, 잔액을 둘 다 알면 잔액도 같아야 함
+const sec=r=>{const[y,m,d]=r.d.split('.'),[h,i,c]=r.t.split(':');return Date.UTC(y,m-1,d,h,i,c)/1000};
+const same=(x,y)=>x.a===y.a&&Math.abs(sec(x)-sec(y))<=600&&(x.b==null||y.b==null||x.b===y.b);
+let pulling=false,pulled=0,srv=0;
+async function pull(){
+  if(!ready||pulling||asking||!window.AI_URL||document.hidden||Date.now()-pulled<60000)return;pulling=true;pulled=Date.now();
+  try{
+    const base=window.AI_URL.replace(/\/$/,''),tk=await F.auth.currentUser.getIdToken(),go=(u,b)=>fetch(base+u,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tk},body:JSON.stringify(b)});
+    if(!srv)srv=(await(await fetch(base+'/deposit/')).json()).deposit;if(!srv)return;
+    const r=await go('/deposit/pull',{});if(!r.ok)return;
+    const L=(await r.json()).items||[],fresh={},used=new Set();let n=0;
+    for(const x of L){
+      const hit=db.rows.find(y=>!y.s&&!used.has(y)&&same(x,y));if(hit){used.add(hit);continue}
+      if(db.rows.some(y=>y.s===x.id))continue;
+      (fresh[x.d.slice(0,7).replace('.','-')]??={})['s_'+x.id]={d:x.d,t:x.t,a:x.a,b:x.b??null,n:x.n||'(이름 확인 필요)',s:x.id};n++
+    }
+    const{FS}=F;for(const[m,rows]of Object.entries(fresh))await FS.setDoc(FS.doc(F.db,'deposit',m),{rows},{merge:true});
+    if(L.length)await go('/deposit/ack',{ids:L.map(x=>x.id)});
+    if(n)$('msg').textContent=`문자로 온 입금 ${n}건을 넣었어요.`;
+  }catch(e){}finally{pulling=false}
+}
+document.addEventListener('visibilitychange',pull);setInterval(pull,120000);
 async function take(files){
+  const sms=db.rows.filter(r=>r.s),gone={};
   let add=0,dup=0,bad=[],miss=0,none=[];const fresh={},own={},id=x=>[x.d,x.t,x.a,x.b].join('|'),have=new Set(db.rows.map(id));
   for(const f of files){
     try{
@@ -141,14 +169,15 @@ async function take(files){
       miss+=r.seen-r.rows.length;
       if(!r.rows.length){none.push(f.name);continue}
       
-      for(const x of r.rows){if(!/입금/.test(x.io)||x.a<=0)continue;if(have.has(id(x))){dup++;continue}have.add(id(x));const{io,...y}=x;(fresh[x.d.slice(0,7).replace('.','-')]??={})[id(x).replace(/[.:|]/g,'_')]=y;add++}
+      for(const x of r.rows){if(!/입금/.test(x.io)||x.a<=0)continue;if(have.has(id(x))){dup++;continue}have.add(id(x));const{io,...y}=x;const si=sms.findIndex(z=>same(z,x));if(si>=0){const z=sms.splice(si,1)[0];(gone[z.d.slice(0,7).replace('.','-')]??={})['s_'+z.s]=1}(fresh[x.d.slice(0,7).replace('.','-')]??={})[id(x).replace(/[.:|]/g,'_')]=y;add++}
       for(const o of r.owners)own[o]=true;
     }catch(e){bad.push(e.message==='lib'?'파일 읽기 도구를 못 불러왔어요. 인터넷 연결을 확인하고 다시 올려주세요.':`${f.name}: 열 수 없는 파일이에요.`)}
   }
   if(add||Object.keys(own).length){
     $('msg').textContent='저장하는 중';
     try{const{FS}=F;if(Object.keys(own).length)await FS.setDoc(FS.doc(F.db,'deposit','cfg'),{owners:own},{merge:true});
-      for(const[m,rows]of Object.entries(fresh))await FS.setDoc(FS.doc(F.db,'deposit',m),{rows},{merge:true})}
+      for(const[m,rows]of Object.entries(fresh))await FS.setDoc(FS.doc(F.db,'deposit',m),{rows},{merge:true});
+      for(const[m,k]of Object.entries(gone))await FS.setDoc(FS.doc(F.db,'deposit',m),{rows:Object.fromEntries(Object.keys(k).map(i=>[i,FS.deleteField()]))},{merge:true})}
     catch(e){$('msg').textContent='저장이 안 됐어요 ('+(e?.code||'오류')+'). 다시 올려주세요.';return}
   }
   const out=[];
@@ -174,22 +203,23 @@ const el=(t,txt,p={})=>Object.assign(document.createElement(t),{textContent:txt}
 const nameBtn=n=>el('button',n,{type:'button',title:'이 이름만 보기',onclick(){$('n').value=n;tab=0;lim=200;draw();scrollTo(0,0)}});
 function item(r){
   const li=el('li',''),t=el('time',r.t.slice(0,5));t.append(el('small',r.t.slice(5)));
-  const b=nameBtn(r.n);if(r.m)b.append(el('small',' '+r.m));li.append(t,b,el('strong',won(r.a)));return li;
+  const b=nameBtn(r.n);if(r.m)b.append(el('small',' '+r.m));if(r.s)b.append(el('small',' 문자'));li.append(t,b,el('strong',won(r.a)));return li;
 }
 function draw(){
   const has=ready&&db.rows.length>0;$('upl').hidden=!ready;$('gate').hidden=ready;$('who').textContent=me;
   for(const i of['search','res','wipe'])$(i).hidden=!has;
   $('empty').hidden=has||!ready;$('upt').textContent=has?'거래내역 더 올리기':'거래내역 올리기 (PDF·엑셀)';
   if(!has)return;
-  const po=$('p').checked,{base,hit,at}=find(),rows=po?hit.filter(person):hit,hid=hit.length-rows.length;
+  const{base,hit,at}=find(),rows=hit.filter(person),add=k=>{const l=hit.filter(r=>kind(r)===k);return[l.length,won(l.reduce((s,r)=>s+r.a,0))]};for(const b of $('vw').children)b.setAttribute('aria-pressed',b.dataset.v===vw);
   $('r').disabled=$('h').value===''||$('m').value==='';
   $('cnt').textContent=`입금 ${rows.length}건`;$('tot').textContent=won(rows.reduce((s,r)=>s+r.a,0));
   $('t0').setAttribute('aria-pressed',tab===0);$('t1').setAttribute('aria-pressed',tab===1);
-  let note=hid?`카드·페이·본인·대여금 ${hid}건은 숨겼어요.`:'',show=rows,near=false;
+  const C=add('card'),M=add('man'),Y=add('pay'),X=add('x');
+  let note=vw==='sale'?`카드사 ${C[1]} · 사람 ${M[1]}`+(Y[0]?`. 페이 ${Y[1]}은 합계에서 뺐어요.`:''):vw==='x'?'본인 이체, 대여금, 세이프박스, 이자, 환급, 쿠팡 취소처럼 매출이 아닌 입금이에요.':'',show=rows,near=false;
   if(!rows.length){
-    const c=po?base.filter(person):base;
-    if(at!==null&&c.length){near=true;show=[...c].sort((x,y)=>Math.abs(mins(x)-at)-Math.abs(mins(y)-at)).slice(0,3).sort((x,y)=>(y.d+y.t).localeCompare(x.d+x.t));note='그 시간 입금은 없어요. 가장 가까운 입금이에요. '+note}
-    else note='조건에 맞는 입금이 없어요. '+note;
+    const c=base.filter(person);
+    if(at!==null&&c.length){near=true;show=[...c].sort((x,y)=>Math.abs(mins(x)-at)-Math.abs(mins(y)-at)).slice(0,3).sort((x,y)=>(y.d+y.t).localeCompare(x.d+x.t));note='그 시간 입금은 없어요. 가장 가까운 입금이에요.'}
+    else note='조건에 맞는 입금이 없어요.';
   }
   $('note').textContent=note;$('note').hidden=!note;
   const box=$('list');box.replaceChildren();$('more').hidden=true;
@@ -202,7 +232,8 @@ function draw(){
   $('more').hidden=show.length<=lim;
 }
 $('h').append(new Option('전체',''),...Array.from({length:24},(_,i)=>new Option(p2(i)+'시',i)));
-for(const i of['d','h','m','r','n','a','p'])$(i).addEventListener('input',()=>{lim=200;draw()});
+for(const i of['d','h','m','r','n','a'])$(i).addEventListener('input',()=>{lim=200;draw()});
+$('vw').onclick=e=>{const v=e.target.dataset.v;if(v){vw=v;lim=200;draw()}};
 $('file').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)take(f)};
 $('reset').onclick=()=>{for(const i of['d','h','m','n','a'])$(i).value='';$('r').value='10';lim=200;draw()};
 $('t0').onclick=()=>{tab=0;draw()};$('t1').onclick=()=>{tab=1;draw()};
@@ -230,7 +261,7 @@ $('login').onclick=signin;
       off=FS.onSnapshot(FS.collection(F.db,'deposit'),q=>{
         const rows=[],docs=[];let owners=[];
         q.forEach(d=>{const v=d.data();docs.push(d.id);if(d.id==='cfg')owners=Object.keys(v.owners||{});else rows.push(...Object.values(v.rows||{}))});
-        rows.sort((x,y)=>(y.d+y.t).localeCompare(x.d+x.t));db={rows,owners,docs};ready=true;fill();draw();load().catch(()=>{})
+        rows.sort((x,y)=>(y.d+y.t).localeCompare(x.d+x.t));db={rows,owners,docs};ready=true;fill();draw();load().catch(()=>{});pull()
       },e=>gate(e?.code==='permission-denied'?'로그인은 됐는데 저장소 허락 설정이 아직 안 됐어요.':'불러오지 못했어요 ('+(e?.code||'오류')+')',false,true));
     });
   }catch(e){gate('연결이 안 됐어요. 인터넷을 확인하고 새로고침해 주세요.',false)}
