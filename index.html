@@ -272,7 +272,7 @@ window.famShop={ledger:async a=>{if(!isAdmin())return'not-admin';await ledAdd((A
   report:async o=>{if(!isAdmin())return'not-admin';const clean=a=>(Array.isArray(a)?a:[]).slice(0,40).map(x=>({n:String(x.n||'').slice(0,40),product:String(x.product||'').slice(0,80),price:+x.price||0,ok:!!x.ok}));
     await save('',D('fam','cart'),{shop:{at:Date.now(),coupang:clean(o&&o.coupang),kurly:clean(o&&o.kurly),total:+(o&&o.total)||0,notes:String((o&&o.notes)||'').slice(0,300)},req:null},true);return'saved'}};
 /* ---------- 새 버전 자동 받기 ---------- */
-const APPV='115';
+const APPV='116';
 window.addEventListener('error',e=>{try{toast('오류: '+String(e.message||e).slice(0,80))}catch(x){}});window.addEventListener('unhandledrejection',e=>{try{const r=e.reason;toast('오류: '+String((r&&(r.code||r.message))||r).slice(0,80))}catch(x){}});
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?ck='+Date.now(),{cache:'no-store'});const t=await r.text(),m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],'1');location.reload()}}catch(e){}}
 setTimeout(checkUpdate,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(()=>{if(!document.hidden)checkUpdate()},10*60000);
@@ -651,7 +651,8 @@ const progMap=(K,date)=>i=>{if(!i||!i.prog||!PROG[i.prog])return i;const P=PROG[
   const head=`수학 Day ${Dy[1]} · ${P.u[Dy[0]].replace(/^\d-\d · \d+\. /,'')}`;let m=toMin(i.at||'15:00');const wd=wdOf(date),t0=today(),busy=[];
   ((ST.tpl[K]&&ST.tpl[K].items)||[]).filter(o=>o.at&&!o.prog&&(o.days||[]).includes(wd)).forEach(o=>busy.push([toMin(o.at),toMin(o.at)+(+o.dur||30)]));
   ((ST.sched[K]&&ST.sched[K].items)||[]).filter(o=>o.s&&(o.date?o.date===date:(o.days||[]).includes(wd)&&(!o.to||o.to>=t0))).forEach(o=>busy.push([toMin(o.s)-10,toMin(o.e||addMin(o.s,60))+10]));
-  return Dy[2].map((b,k)=>{const j=jangOf(b),du=Math.max(15,Math.round(j*15/5)*5);for(let g=0;g<20;g++){const h=busy.find(x=>m<x[1]&&m+du>x[0]);if(!h)break;m=Math.ceil(h[1]/5)*5}const at=pad(Math.floor(m/60))+':'+pad(m%60);m+=du;const pg=(b.match(/p\.[\d-]+/)||[''])[0];return{...i,id:i.id+'~'+k,pbase:i.id,t:`${b.split(' ')[0]} ${pg}`,at,dur:du,pt:Math.max(5,Math.round(j*5)),pdesc:[head,b],pidx:x}})};
+  const J=Dy[2].reduce((a,b)=>a+jangOf(b),0),du=Math.max(20,Math.round(J*15/5)*5);for(let g=0;g<20;g++){const h=busy.find(x=>m<x[1]&&m+du>x[0]);if(!h)break;m=Math.ceil(h[1]/5)*5}const at=pad(Math.floor(m/60))+':'+pad(m%60);
+  return[{...i,id:i.id+'~0',pbase:i.id,t:'수학',at,dur:du,pt:Math.max(5,Math.round(J*5)),pdesc:Dy[2].map(b=>b.replace(/\s*\([\d.]+장\)\s*$/,'')),phead:head,pidx:x}]};
 function progSheet(K,P){const Pr=PROG[P];if(!Pr)return'';const ptr=progPtr(K,P),mk=(((ST.prog||{})[K]||{})['mk_'+P])||{};
   const its=((ST.tpl[K]&&ST.tpl[K].items)||[]).filter(i=>i.prog===P),on=w=>its.some(i=>(i.days||[]).includes(w));
   let dt=today(),dates={};for(let x=ptr,g=0;x<Pr.d.length&&g<800;g++){if(on(wdOf(dt))){dates[x]=dt;x++}dt=addDays(dt,1)}
