@@ -4,12 +4,12 @@
 <title>입금 찾기</title>
 <meta name="robots" content="noindex"><meta name="apple-mobile-web-app-title" content="입금 찾기"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#00a86b">
 <script src="../config.js"></script>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js"><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js"><link rel="preconnect" href="https://firestore.googleapis.com"><link rel="preconnect" href="https://securetoken.googleapis.com">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0c120f,#eef7f2);--sub:light-dark(#55605a,#a3b5ab);--line:light-dark(#dfe5e1,#1d3328);--panel:light-dark(#00a86b,#00794d);--on:light-dark(#03130c,#fff);--pink:light-dark(#ffd6e0,#4a2430);--field:light-dark(#fff,#04140d)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR","Apple SD Gothic Neo",sans-serif;font-variant-numeric:tabular-nums;word-break:keep-all}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums;word-break:keep-all}
 .in{max-width:760px;margin:auto;padding:20px 16px}
 button,input,select{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
@@ -83,8 +83,10 @@ footer{color:var(--sub);font-size:14px}footer .b{margin-top:8px}#lkm{overflow-wr
 <script>
 {
 const $=i=>document.getElementById(i),won=n=>n.toLocaleString('ko-KR')+'원',p2=n=>String(n).padStart(2,'0');
-let db={rows:[],owners:[]},tab=0,lim=200,lib,asking=false;
-let F=null,me='',ready=false,off=null;
+let db={rows:[],owners:[]},tab=0,lim=60,lib,asking=false;
+let F=null,me='',ready=false,off=null,live=false;
+// 지난번에 본 내역을 이 기기에 두고, 열자마자 먼저 보여줌(보호자로 로그인된 기기만, 로그아웃·거부되면 지움)
+const CK='deposit-cache',keep=()=>{try{localStorage.setItem(CK,JSON.stringify({me,db}))}catch{}},forget=()=>{try{localStorage.removeItem(CK)}catch{}};
 // 입금 종류: 매출(카드사·페이, 사람), 화면에 안 보이는 매출 아님(본인·대여금·세이프박스·이자·환급·쿠팡 취소·1원 인증 등)
 const OFF=/세이프박스|이자|환급|캐시백|출금|보험|손보|화재|주식회사|㈜|쿠팡|배달|세무서|구청|시청|공단|CHAK|^(R|BC|HA)\d/;
 const kind=r=>db.owners.includes(r.n)||/대여금|상환/.test(r.m||'')||r.a<=1||OFF.test(r.n)?'x':/^(KB|NH|하나|신한|우|현|롯데|삼성|국민|비씨|농협)\d{5}|^\d{6,}[A-Z]?$|카드/.test(r.n)?'card':/토스_|엔에이치엔|페이/.test(r.n)?'card':/\d{3}|은행|\(주\)/.test(r.n)?'x':'man';
@@ -145,13 +147,12 @@ async function read(file,onp){
 // 문자로 온 입금(x.s)과 거래내역 파일의 같은 입금 짝짓기: 금액이 같고 10분 안, 잔액을 둘 다 알면 잔액도 같아야 함
 const sec=r=>{const[y,m,d]=r.d.split('.'),[h,i,c]=r.t.split(':');return Date.UTC(y,m-1,d,h,i,c)/1000};
 const same=(x,y)=>x.a===y.a&&Math.abs(sec(x)-sec(y))<=600&&(x.b==null||y.b==null||x.b===y.b);
-let pulling=false,pulled=0,srv=0;
+let pulling=false,pulled=0;
 // 돌려주는 값: 새로 넣은 건수, 못 읽었으면 -1
 async function pull(force){
-  if(!ready||pulling||asking||!window.AI_URL||document.hidden||(force!==true&&Date.now()-pulled<20000))return -1;pulling=true;pulled=Date.now();
+  if(!live||pulling||asking||!window.AI_URL||document.hidden||(force!==true&&Date.now()-pulled<5000))return -1;pulling=true;pulled=Date.now();
   try{
     const base=window.AI_URL.replace(/\/$/,''),tk=await F.auth.currentUser.getIdToken(),go=(u,b)=>fetch(base+u,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tk},body:JSON.stringify(b)});
-    if(!srv)srv=(await(await fetch(base+'/deposit/')).json()).deposit;if(!srv)return -1;
     const r=await go('/deposit/pull',{});if(!r.ok)return -1;
     const L=(await r.json()).items||[],fresh={},used=new Set();let n=0;
     for(const x of L){
@@ -167,11 +168,11 @@ async function pull(force){
 }
 document.addEventListener('visibilitychange',pull);
 // 새 버전이 올라오면 스스로 바뀜 (고칠 때마다 APPV 숫자를 올릴 것)
-const APPV='17';let verAt=0;
+const APPV='18';let verAt=0;
 async function newer(force){if(document.hidden||asking||(force!==true&&Date.now()-verAt<60000))return false;verAt=Date.now();
   try{const t=await(await fetch(location.pathname+'?ck='+Date.now(),{cache:'no-store'})).text(),v=t.match(/const APPV='(\d+)'/)?.[1];
     if(v&&+v>+APPV&&!new URLSearchParams(location.search).has('u'+v)){location.replace(location.pathname+'?u'+v);return true}}catch(e){}return false}
-document.addEventListener('visibilitychange',newer);setTimeout(newer,3000);setInterval(newer,300000);
+document.addEventListener('visibilitychange',newer);setTimeout(newer,800);setInterval(newer,300000);
 // 맨 위에서 아래로 당기면 새로고침
 {let y0=null,far=0,busy=false;const b=$('ptr'),root=document.documentElement,HOLD=64,GO=64;
   const move=(px,soft)=>{document.body.classList.toggle('back',!!soft);root.style.setProperty('--pull',px+'px');b.style.opacity=Math.min(1,px/50)};
@@ -180,12 +181,13 @@ document.addEventListener('visibilitychange',newer);setTimeout(newer,3000);setIn
     if(e.cancelable)e.preventDefault();far=160*(1-Math.exp(-d/200));b.textContent=far>=GO?'놓으면 새로고침':'아래로 당겨서 새로고침';move(far)},{passive:false});
   addEventListener('touchend',async()=>{if(y0===null)return;y0=null;if(far<GO){if(far)move(0,true);return}
     busy=true;b.textContent='새 입금 확인하는 중…';move(HOLD,true);const t=Date.now();
-    if(await newer(true))return;while(pulling)await new Promise(r=>setTimeout(r,150));const n=await pull(true);
-    await new Promise(r=>setTimeout(r,Math.max(0,500-(Date.now()-t))));
+    const up=newer(true);while(pulling)await new Promise(r=>setTimeout(r,100));const n=await pull(true);if(await up)return;
+    await new Promise(r=>setTimeout(r,Math.max(0,300-(Date.now()-t))));
     b.textContent=n>0?`새 입금 ${n}건`:n===0?'새 입금이 없어요':'확인하지 못했어요';setTimeout(()=>{move(0,true);busy=false},900)});
   addEventListener('touchcancel',()=>{if(y0!==null){y0=null;move(0,true)}})}
-setInterval(pull,120000);
+setInterval(pull,60000);
 async function take(files){
+  if(!live){$('msg').textContent='아직 연결하는 중이에요. 잠시 뒤 다시 올려주세요.';return}
   const sms=db.rows.filter(r=>r.s),gone={};
   let add=0,dup=0,stored=0,bad=[],miss=0,none=[];const fresh={},own={},id=x=>[x.d,x.t,x.a,x.b].join('|'),have=new Set(db.rows.map(id));
   for(const f of files){
@@ -226,7 +228,7 @@ function find(){
   return{base,hit,at};
 }
 const el=(t,txt,p={})=>Object.assign(document.createElement(t),{textContent:txt},p);
-const nameBtn=n=>el('button',n,{type:'button',title:'이 이름만 보기',onclick(){$('n').value=n;tab=0;lim=200;draw();scrollTo(0,0)}});
+const nameBtn=n=>el('button',n,{type:'button',title:'이 이름만 보기',onclick(){$('n').value=n;tab=0;lim=60;draw();scrollTo(0,0)}});
 function item(r){
   const li=el('li',''),t=el('time',r.t.slice(0,5));t.append(el('small',r.t.slice(5)));
   const b=nameBtn(r.n);if(r.m)b.append(el('small',' '+r.m));li.append(t,b,el('strong',won(r.a)));return li;
@@ -258,25 +260,26 @@ function draw(){
   $('more').hidden=show.length<=lim;
 }
 $('h').append(new Option('전체',''),...Array.from({length:24},(_,i)=>new Option(p2(i)+'시',i)));
-for(const i of['d','h','m','r','n','a'])$(i).addEventListener('input',()=>{lim=200;draw()});
-$('vw').onclick=e=>{const v=e.target.dataset.v;if(v){vw=v;lim=200;draw()}};
+for(const i of['d','h','m','r','n','a'])$(i).addEventListener('input',()=>{lim=60;draw()});
+$('vw').onclick=e=>{const v=e.target.dataset.v;if(v){vw=v;lim=60;draw()}};
 let link='';
-$('link').onclick=async()=>{$('lk').hidden=false;if(link)return;$('lkm').textContent='주소 준비하는 중…';
+$('link').onclick=async()=>{if(!live)return;$('lk').hidden=false;if(link)return;$('lkm').textContent='주소 준비하는 중…';
   try{const base=window.AI_URL.replace(/\/$/,''),r=await fetch(base+'/deposit/key',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+await F.auth.currentUser.getIdToken()},body:'{}'}),k=(await r.json()).key;if(!r.ok||!k)throw 0;
     link=base+'/deposit/in?t='+k;$('lkm').textContent='아래 버튼을 누르면 주소가 복사돼요. 비밀번호가 들어 있으니 다른 사람에게 보내지 마세요.';$('cp').hidden=false}
   catch(e){$('lkm').textContent='주소를 못 가져왔어요. 잠시 뒤 다시 눌러주세요.'}};
 $('cp').onclick=async()=>{try{await navigator.clipboard.writeText(link);$('lkm').textContent='복사했어요. 단축어의 주소 칸에 붙여넣으세요.'}
   catch(e){$('lkm').textContent='복사가 안 돼서 주소를 보여드려요. 길게 눌러 복사하세요: '+link}};
 $('file').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)take(f)};
-$('reset').onclick=()=>{for(const i of['d','h','m','n','a'])$(i).value='';$('r').value='10';lim=200;draw()};
+$('reset').onclick=()=>{for(const i of['d','h','m','n','a'])$(i).value='';$('r').value='10';lim=60;draw()};
 $('t0').onclick=()=>{tab=0;draw()};$('t1').onclick=()=>{tab=1;draw()};
 $('more').onclick=()=>{lim+=200;draw()};
-let arm=0;$('wipe').onclick=async()=>{if(!arm){$('wipe').textContent='모두에게서 지워져요. 한 번 더 누르기';arm=setTimeout(()=>{arm=0;$('wipe').textContent='내역 모두 지우기'},4000);return}
+let arm=0;$('wipe').onclick=async()=>{if(!live)return;if(!arm){$('wipe').textContent='모두에게서 지워져요. 한 번 더 누르기';arm=setTimeout(()=>{arm=0;$('wipe').textContent='내역 모두 지우기'},4000);return}
   clearTimeout(arm);arm=0;$('wipe').textContent='내역 모두 지우기';try{const{FS}=F;for(const m of db.docs)await FS.deleteDoc(FS.doc(F.db,'deposit',m));$('reset').click();$('msg').textContent='모두 지웠어요.'}catch(e){$('msg').textContent='지우지 못했어요 ('+(e?.code||'오류')+').'}};
 function gate(t,btn=true,denied=false){ready=false;$('gmsg').textContent=t;$('login').hidden=!btn;$('ghint').hidden=!btn;$('other').hidden=!btn&&!denied;draw()}
 const signin=async()=>{try{await F.AU.signInWithPopup(F.auth,new F.AU.GoogleAuthProvider())}
   catch(e){if(/popup-closed|cancelled/.test(e?.code))return;gate(e?.code==='auth/popup-blocked'?'로그인 창이 막혔어요. 한 번 더 눌러 주세요.':'로그인이 안 됐어요 ('+(e?.code||'오류')+')')}};
 $('login').onclick=signin;
+try{const c=JSON.parse(localStorage.getItem(CK));if(c?.me&&Array.isArray(c.db?.rows)&&c.db.rows.length){me=c.me;db=c.db;ready=true;fill();draw()}}catch{}
 (async()=>{
   try{
     let A,AU,FS;if(window.__MOCK_FB)({A,AU,FS}=window.__MOCK_FB);
@@ -284,20 +287,18 @@ $('login').onclick=signin;
     // 가족앱과 같은 로그인을 씀: 가족앱에 로그인돼 있으면 바로 들어감
     const app=A.initializeApp(window.firebaseConfig||{});F={AU,FS,auth:AU.getAuth(app),db:FS.getFirestore(app)};
     AU.onAuthStateChanged(F.auth,async u=>{
-      off?.();off=null;db={rows:[],owners:[],docs:[]};me=(u?.email||'').toLowerCase();$('msg').textContent='';
+      const was=me;off?.();off=null;live=false;me=(u?.email||'').toLowerCase();
+      if(!u||me!==was){forget();db={rows:[],owners:[],docs:[]};$('msg').textContent='';ready=false}
       if(!u)return gate('가족앱 보호자 구글 계정으로 로그인해 주세요.');
-      gate('불러오는 중…',false);
-      const mine=me;let role='';
-      try{const m=await FS.getDoc(FS.doc(F.db,'members',mine));role=m.exists()?m.data().role:''}catch(e){if(e?.code!=='permission-denied'){if(me===mine)gate('불러오지 못했어요 ('+(e?.code||'오류')+')',false,true);return}}
-      if(me!==mine)return;
-      if(role!=='admin')return gate(mine+' 계정은 볼 수 없어요. 가족앱 보호자 계정으로 로그인해 주세요.',false,true);
+      if(!ready)gate('불러오는 중…',false);
       off=FS.onSnapshot(FS.collection(F.db,'deposit'),q=>{
         const all=[],docs=[];let owners=[],skip={};
         q.forEach(d=>{const v=d.data();docs.push(d.id);if(d.id==='cfg'){owners=Object.keys(v.owners||{});skip=v.skip||{}}else all.push(...Object.values(v.rows||{}))});const rows=all.filter(r=>!skip[r.n+'|'+r.a]);
-        rows.sort((x,y)=>(y.d+y.t).localeCompare(x.d+x.t));db={rows,owners,docs,skip};ready=true;fill();draw();load().catch(()=>{});pull()
-      },e=>gate(e?.code==='permission-denied'?'로그인은 됐는데 저장소 허락 설정이 아직 안 됐어요.':'불러오지 못했어요 ('+(e?.code||'오류')+')',false,true));
+        rows.sort((x,y)=>(y.d+y.t).localeCompare(x.d+x.t));db={rows,owners,docs,skip};ready=live=true;keep();fill();draw();pull()
+      },e=>{const no=e?.code==='permission-denied';if(no){forget();db={rows:[],owners:[],docs:[]}}
+        gate(no?me+' 계정은 볼 수 없어요. 가족앱 보호자 계정으로 로그인해 주세요.':'불러오지 못했어요 ('+(e?.code||'오류')+')',false,true)});
     });
-  }catch(e){gate('연결이 안 됐어요. 인터넷을 확인하고 새로고침해 주세요.',false)}
+  }catch(e){if(ready)$('msg').textContent='인터넷 연결이 안 돼서 지난번에 본 내역이에요.';else gate('연결이 안 됐어요. 인터넷을 확인하고 새로고침해 주세요.',false)}
 })();
 }
 </script></body></html>
