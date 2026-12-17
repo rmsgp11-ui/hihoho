@@ -272,7 +272,7 @@ window.famShop={ledger:async a=>{if(!isAdmin())return'not-admin';await ledAdd((A
   report:async o=>{if(!isAdmin())return'not-admin';const clean=a=>(Array.isArray(a)?a:[]).slice(0,40).map(x=>({n:String(x.n||'').slice(0,40),product:String(x.product||'').slice(0,80),price:+x.price||0,ok:!!x.ok}));
     await save('',D('fam','cart'),{shop:{at:Date.now(),coupang:clean(o&&o.coupang),kurly:clean(o&&o.kurly),total:+(o&&o.total)||0,notes:String((o&&o.notes)||'').slice(0,300)},req:null},true);return'saved'}};
 /* ---------- 새 버전 자동 받기 ---------- */
-const APPV='120';
+const APPV='121';
 window.addEventListener('error',e=>{try{toast('오류: '+String(e.message||e).slice(0,80))}catch(x){}});window.addEventListener('unhandledrejection',e=>{try{const r=e.reason;toast('오류: '+String((r&&(r.code||r.message))||r).slice(0,80))}catch(x){}});
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?ck='+Date.now(),{cache:'no-store'});const t=await r.text(),m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],'1');location.reload()}}catch(e){}}
 setTimeout(checkUpdate,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(()=>{if(!document.hidden)checkUpdate()},10*60000);
@@ -395,9 +395,9 @@ function linkFor(K,i){if(i.lu)return i.lu;if(/추론\s*비판\s*독해/.test(i.t
 const C5WEB='https://play.class5.co.kr/',C5PKG='classcard.net.movie';
 const APPS=[{re:/class5\.co\.kr/i,pkg:C5PKG,web:()=>C5WEB},{re:/readinggate\.com/i,pkg:'com.a1edu.readinggate',web:u=>u}];
 function appLink(u){u=String(u||'');const A=APPS.find(a=>a.re.test(u));if(!A)return u;const w=A.web(u);if(/Android/i.test(navigator.userAgent))return`intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=${A.pkg};S.browser_fallback_url=${encodeURIComponent(w)};end`;return w}
-document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href*="class5.co.kr"],a[href*="readinggate.com"]');if(!a)return;e.preventDefault();const u=appLink(a.href);if(u.startsWith('intent:'))location.href=u;else window.open(u,'_blank','noopener')},true);
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href*="class5.co.kr"],a[href*="readinggate.com"]');if(!a)return;e.preventDefault();const u=appLink(a.href);if(u.startsWith('intent:')){try{toast('플레이스토어가 뜨면 「열기」를 한 번 더 눌러요')}catch(_){}setTimeout(()=>{location.href=u},700)}else window.open(u,'_blank','noopener')},true);
 function startItem(K,id,noPic){const t=today(),it=itemsFor(K,t).find(x=>x.id===id);if(!it)return;if(it.proof&&!noPic)return startProofModal(id);const url=it.proof?'':linkFor(K,it);
-  if(url){try{if(appLink(url)!==url)location.href=appLink(url);else window.open(url,'_blank','noopener')}catch(e){}try{localStorage.setItem('fam-pending',JSON.stringify({K,id,d:t,at:Date.now()}))}catch(e){}}
+  if(url){try{if(appLink(url)!==url){if(appLink(url).startsWith('intent:'))toast('플레이스토어가 뜨면 「열기」를 한 번 더 눌러요');const u2=appLink(url);setTimeout(()=>{location.href=u2},700)}else window.open(url,'_blank','noopener')}catch(e){}try{localStorage.setItem('fam-pending',JSON.stringify({K,id,d:t,at:Date.now()}))}catch(e){}}
   return writeDone(K,t,d=>{d.run=d.run||{};const r=d.run[id]=d.run[id]||{segs:[]};r.segs=r.segs||[];if(!r.cur)r.cur=Date.now();if(it.prog&&it.pidx!=null){const pb=it.pbase||id;d.pg=d.pg||{};if(d.pg[pb]==null)d.pg[pb]=it.pidx}}).then(()=>toast(url?`시작! 「${it.t}」 끝나고 돌아오면 자동으로 멈춰요`:'시작! 끝나면 ■ 끝을 눌러 줘'))}
 const needReview=it=>!!it.timer&&!it.proof&&!it.sum&&!it.auto&&ST.cfg.reviewOff!==true;
 async function endRun(K,id,quiet){const t=today(),it=itemsFor(K,t).find(x=>x.id===id);if(!it){await writeDone(K,t,d=>{const r=(d.run||{})[id];if(r&&r.cur){r.segs=(r.segs||[]).map(sg);r.segs.push({s:r.cur,e:Date.now()});r.cur=null}});return toast('멈췄어요')}let mins=0,ok=false,pgDone=false,pgAt=null;const was=(doneDoc(K,t).run||{})[id];if(!was||!was.cur){if(it.proof&&quiet!==2)return proofModal(id,0);return toast('이미 멈춰 있어요 (E2)')}
