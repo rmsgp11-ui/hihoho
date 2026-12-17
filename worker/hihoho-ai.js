@@ -280,8 +280,8 @@ export default {
       const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" }, body: JSON.stringify({ model: "claude-sonnet-5-5", max_tokens: 800, system: SYSTEM, messages: [{ role: "user", content: prompt }] }) });
       if (!r.ok) return J({ error: "upstream", status: r.status }, 502);
       const d = await r.json(), t = (d.content || []).filter(c => c.type === "text").map(c => c.text).join("");
-      let v = {}; try { v = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1)); } catch (e) {}
-      return J({ ok: true, words: nW, wpm, pauses: pauses.length, text: text.slice(0, 1500), read: v.read === true, reason: v.reason || "", good: v.good || "", issues: Array.isArray(v.issues) ? v.issues.slice(0, 4) : [], tip: v.tip || "" });
+      let v = {}, perr = ""; try { v = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1)); } catch (e) { perr = t.slice(0, 300); }
+      return J({ ok: true, perr, words: nW, wpm, pauses: pauses.length, text: text.slice(0, 1500), read: v.read === true, reason: v.reason || "", good: v.good || "", issues: Array.isArray(v.issues) ? v.issues.slice(0, 4) : [], tip: v.tip || "" });
     }
     const isWork = url.pathname === "/work";
     if (isWork && !ADMIN.includes(await sha(em))) return J({ error: "not_admin" }, 403);
