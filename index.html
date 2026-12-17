@@ -282,7 +282,7 @@ window.famShop={ledger:async a=>{if(!isAdmin())return'not-admin';await ledAdd((A
   report:async o=>{if(!isAdmin())return'not-admin';const clean=a=>(Array.isArray(a)?a:[]).slice(0,40).map(x=>({n:String(x.n||'').slice(0,40),product:String(x.product||'').slice(0,80),price:+x.price||0,ok:!!x.ok}));
     await save('',D('fam','cart'),{shop:{at:Date.now(),coupang:clean(o&&o.coupang),kurly:clean(o&&o.kurly),total:+(o&&o.total)||0,notes:String((o&&o.notes)||'').slice(0,300)},req:null},true);return'saved'}};
 /* ---------- 새 버전 자동 받기 ---------- */
-const APPV='148';
+const APPV='149';
 window.addEventListener('error',e=>{try{toast('오류: '+String(e.message||e).slice(0,80))}catch(x){}});window.addEventListener('unhandledrejection',e=>{try{const r=e.reason;toast('오류: '+String((r&&(r.code||r.message))||r).slice(0,80))}catch(x){}});
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?ck='+Date.now(),{cache:'no-store'});const t=await r.text(),m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],'1');location.reload()}}catch(e){}}
 setTimeout(checkUpdate,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(()=>{if(!document.hidden)checkUpdate()},10*60000);
@@ -352,11 +352,21 @@ const TABS={kid:[['today','오늘'],['sched','달력'],['grow','나의 성장'],
 function view(){const tabs=TABS[ST.role]||[];const h=location.hash.slice(1);return tabs.some(t=>t[0]===h)?h:(tabs[0]||[''])[0]}
 let pending=false;
 /* ---------- 약속 알림: 서버(Worker)에 시간표를 맡겨 두면 5분마다 확인해서 아이 폰에 알림 ---------- */
+const VAPID_PUBLIC='BKqadjg3Qisso4izd2k8L9PBQAjlOspUbWlr8lhennC3KU92udQrNOw4k1S3-XIRvOkY_AIgtWCoLoGA__DEUZg';
+function wpGet(){try{return JSON.parse(localStorage.getItem('fam-wp')||'null')}catch(e){return null}}
+const wpOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(r=>{if(wpGet()&&Notification.permission==='granted')r.pushManager.getSubscription().then(sb=>{if(sb){const j=sb.toJSON();if(JSON.stringify(j)!==JSON.stringify(wpGet())){localStorage.setItem('fam-wp',JSON.stringify(j));remindSync.last='';remindSync()}}}).catch(()=>{})}).catch(()=>{});
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.t==='alarm'&&ST.me&&kids().includes(ST.me)){const L=kidLeft(ST.me);if(L.length)showAlarm(L)}});
+async function wpOn(){if(!wpOK())return toast('이 기기 브라우저는 꺼진 앱 알림을 못 받아요. 크롬으로 열어 주세요.');
+  const p=await Notification.requestPermission();if(p!=='granted')return toast('알림이 막혀 있어요. 크롬 설정 › 사이트 설정 › 알림에서 허용해 주세요.');
+  const r=await navigator.serviceWorker.ready;const k=Uint8Array.from(atob(VAPID_PUBLIC.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0));
+  let sb=await r.pushManager.getSubscription();if(!sb)sb=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:k});
+  localStorage.setItem('fam-wp',JSON.stringify(sb.toJSON()));remindSync.last='';remindSync();toast('알림 켜짐! 앱이 꺼져 있어도 7시에 알려 줄게요 🔔');render(true)}
 async function remindPost(path,body){if(!window.AI_URL||!F.auth.currentUser)return null;const tk=await F.auth.currentUser.getIdToken();const r=await fetch(window.AI_URL.replace(/\/$/,'')+path,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tk},body:JSON.stringify(body)});return r.ok?r.json():null}
 function remindSync(){clearTimeout(remindSync.tm);remindSync.tm=setTimeout(async()=>{try{if(!ST.ready)return;const t=today(),t2=addDays(t,1),R=ST.cfg.remind||{};
   if(isAdmin()){const kidsP=kids().filter(K=>ST.members[K]&&ST.members[K].nt).map(K=>({topic:ST.members[K].nt,name:name(K),items:((ST.tpl[K]&&ST.tpl[K].items)||[]).filter(i=>i.at&&(i.days||[]).length).map(i=>({t:i.t,at:i.at,days:i.days})),dated:[...[t,t2].flatMap(d=>(doneDoc(K,d).own||[]).filter(o=>o.at&&!o.done).map(o=>({t:o.t,at:o.at,d})))]}));
     const body={on:R.on!==false,lead:R.lead??5,url:APPURL(),kids:kidsP},sig=JSON.stringify(body);if(sig===remindSync.last)return;const j=await remindPost('/remind/sync',body);if(j&&j.ok)remindSync.last=sig}
-  else if(ST.members[ST.me]&&ST.members[ST.me].nt){const lf=kidLeft(ST.me).length,ld=((ST.cfg.remind||{}).lead??5),body={topic:ST.members[ST.me].nt,dated:[...[t,t2].flatMap(d=>(doneDoc(ST.me,d).own||[]).filter(o=>o.at&&!o.done).map(o=>({t:o.t,at:o.at,d}))),...(lf?[{t:`🚨 공부 마감 시간이 한 시간 남았어! ${lf}개 남음`,at:addMin('19:00',ld),d:t}]:[])]},sig=JSON.stringify(body);if(sig===remindSync.last)return;const j=await remindPost('/remind/own',body);if(j&&j.ok)remindSync.last=sig}}catch(e){}},4000)}
+  else if(ST.members[ST.me]&&(ST.members[ST.me].nt||wpGet())){const lf=kidLeft(ST.me).length,lf2=itemsFor(ST.me,t2).length,ld=((ST.cfg.remind||{}).lead??5),body={topic:ST.members[ST.me].nt||'',wp:wpGet(),dated:[...[t,t2].flatMap(d=>(doneDoc(ST.me,d).own||[]).filter(o=>o.at&&!o.done).map(o=>({t:o.t,at:o.at,d}))),...(lf?[{t:`🚨 공부 마감 시간이 한 시간 남았어! ${lf}개 남음`,at:addMin('19:00',ld),d:t}]:[]),...(lf2?[{t:'🚨 공부 마감 시간이 한 시간 남았어!',at:addMin('19:00',ld),d:t2}]:[])]},sig=JSON.stringify(body);if(sig===remindSync.last)return;const j=await remindPost('/remind/own',body);if(j&&j.ok)remindSync.last=sig}}catch(e){}},4000)}
 function render(force){const a=document.activeElement;if(!force&&a&&a.closest&&a.closest('#app')&&a.matches('input,textarea,select')&&a.value){pending=true;return}pending=false;
   if(!ST.me){$('#tabs').innerHTML='';$('#mebox').innerHTML='';return}
   if(!ST.ready){$('#app').innerHTML='<div class="card"><p>가족 정보를 불러오는 중…</p></div>';return}
@@ -476,6 +486,7 @@ function checklist(K,t,sch,ro){const mine=K===ST.me,me=mine&&!ro,d=doneDoc(K,t),
   const nm=nowMin(),rem=DAY_END-nm,dl=isT&&tot&&left?dlCard(left):'';
   return`<section class="card" style="gap:10px"><div class="row" style="gap:6px;flex-wrap:nowrap;justify-content:space-between"><button class="btn sm ghost" data-a="ttDay" data-v="-1" aria-label="하루 전" ${off<=-7?'disabled style="visibility:hidden"':''}>‹</button><h3 style="margin:0;text-align:center;flex:1">${mine?esc(name(K))+'의 ':''}${lb} 할 일 <span class="small mute" style="font-family:inherit">${fmtD(t)}</span>${off?` <button class="chip" data-a="ttDay" data-v="0" style="min-height:28px;font-size:12px">오늘로</button>`:''}</h3><button class="btn sm ghost" data-a="ttDay" data-v="1" aria-label="하루 뒤" ${off>=7?'disabled style="visibility:hidden"':''}>›</button></div>
    ${dl}
+   ${mine&&isT&&!isAdmin()&&wpOK()&&!(wpGet()&&Notification.permission==='granted')?'<button class="btn sm" data-a="wpOn" style="background:#e0313b">🔔 앱 꺼져 있어도 7시 알림 받기</button>':''}
    ${tot?`<div class="row sp" style="gap:8px"><span class="small"><b class="jua" style="font-size:20px;color:var(--ok)">${nd}</b> / ${tot} 칠했어요${left?` · <b style="color:var(--p)">${left}개</b> 남았어요`:''}</span>${mine?`<span class="pill">${COIN}${points(K).bal}</span>`:''}</div>${rainbow([...items.map(i=>isDone(d,i)),...own.map(o=>!!o.done)])}`:''}
    ${isT&&tot&&!left?'<div class="done-msg"><span class="jua" style="font-size:22px">무지개 완성! 🌈</span> 스스로 해냈어. 정말 멋져!</div>':''}
    ${rows.length?`<div class="list ckl">${rows.join('')}</div>`:'<div class="empty">이날은 할 일이 없어요</div>'}
@@ -1071,7 +1082,7 @@ function vSettings(){const R=ST.cfg.remind||{},on=R.on!==false,ld=R.lead??5;retu
   <section class="card"><h3>타이머 약속 포인트</h3><div class="chips"><button class="chip ${ST.cfg.reviewOff?'':'on'}" data-a="reviewSet" data-v="0">부모님 확인 후 지급</button><button class="chip ${ST.cfg.reviewOff?'on':''}" data-a="reviewSet" data-v="1">끝내면 바로 지급</button></div><span class="small mute">확인 후 지급이면, 아이가 끝내기를 누른 뒤 가족 탭의 「확인할 것」에서 「오답까지 완료」를 눌러야 포인트가 들어가요.</span></section>
   <section class="card"><h3>포인트 규칙 · 관리자 비밀번호</h3><div class="g2"><label>내가 정한 도전 1개당<input id="cOwn" type="number" min="0" value="${ST.cfg.ownPt??2}"></label><label>하루 최대 개수<input id="cMax" type="number" min="0" value="${ST.cfg.ownMax??3}"></label></div><button class="btn sm ghost" data-a="cfgSave">규칙 저장</button>
    <div class="row"><button class="btn sm ghost" data-a="pinCreate">${ST.cfg.pin?'관리자 비밀번호 바꾸기':'관리자 비밀번호 만들기'}</button>${ST.cfg.pin?'<button class="btn sm ghost" data-a="lockNow">이 기기 잠그기</button><button class="btn sm ghost" data-a="pinOff">비밀번호 끄기</button>':''}</div><p class="small mute" style="margin:0">비밀번호는 기기마다 처음 한 번만 물어요. 아이도 쓰는 태블릿이라면 「이 기기 잠그기」를 누르면 다음부터 다시 물어요. 아이 계정은 비밀번호와 상관없이 관리 화면에 들어올 수 없어요.</p></section>
-  <section class="card"><h3>알림 관리</h3><p class="small mute" style="margin:0">가족마다 휴대폰 알림을 켜고 끌 수 있어요. 아이 휴대폰에 ntfy 앱을 깔고 그 아이의 주제 이름으로 구독해 주면 알림이 가요.</p>
+  <section class="card"><h3>알림 관리</h3><p class="small mute" style="margin:0">가족마다 휴대폰 알림을 켜고 끌 수 있어요. 아이 휴대폰에 ntfy 앱을 깔고 그 아이의 주제 이름으로 구독해 주면 알림이 가요.</p><div class="row" style="gap:8px"><button class="btn sm" data-a="wpTest">🔔 꺼진 앱 알림 시험 보내기</button><span class="small mute">아이 태블릿에서 「🔔 앱 꺼져 있어도 7시 알림 받기」를 먼저 눌러 둬야 해요.</span></div>
    <div class="list">${fam().map(e=>{const m=ST.members[e]||{};return`<div class="env" style="cursor:default"><div class="row sp" style="flex-wrap:nowrap"><span class="hd">${av(e,30)}${esc(name(e))}</span><button class="chip ${m.mute?'':'on'}" data-a="muteT" data-k="${esc(e)}">${m.mute?'알림 꺼짐':'알림 켜짐'}</button></div>
      ${m.nt?`<div class="addrow"><input readonly value="${esc(m.nt)}" aria-label="${esc(name(e))} 주제 이름" onclick="this.select()"><button class="btn sm ghost" data-a="copyT" data-k="${esc(e)}">복사</button></div><button class="btn sm ghost" data-a="testT" data-k="${esc(e)}" ${m.mute?'disabled':''}>${esc(name(e))}에게 테스트 알림</button>${m.role==='kid'?`<div class="addrow"><input id="fn_${esc(e.replace(/[^a-z0-9]/gi,''))}" maxlength="10" value="${esc(name(e))}" aria-label="아이 이름"><button class="btn sm" data-a="fixName" data-k="${esc(e)}">이름 고정</button></div>`:''}`:'<span class="small mute">아직 앱에 로그인하지 않아서 주제 이름이 없어요</span>'}</div>`}).join('')}</div></section>
   <section class="card"><h3>내 정보</h3><button class="btn sm ghost" data-a="profile">이름·색·내 알림 설정</button></section>`}
@@ -1217,6 +1228,8 @@ function share(text){const url=location.href.split('#')[0];if(navigator.share){n
 function openModal(h){$('#modal').innerHTML=`<div class="modal" data-a="closeM"><div class="card" data-stop="1">${h}</div></div>`}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;if(b.classList.contains('modal')&&e.target.closest('[data-stop]'))return;const a=b.dataset.a,k=b.dataset.k,id=b.dataset.id;
   if(a==='login'){try{await F.AU.signInWithPopup(F.auth,new F.AU.GoogleAuthProvider())}catch(er){if(er&&er.code==='auth/popup-blocked')return gate('로그인 창이 막혔어요. 버튼을 한 번 더 눌러 주세요.');gate(er&&er.code==='auth/unauthorized-domain'?'이 주소가 Firebase 승인된 도메인에 없어요.':er&&er.code==='auth/popup-closed-by-user'?'':'로그인이 안 됐어요 ('+(er&&er.code)+')')}return}
+  if(a==='wpOn'){try{await wpOn()}catch(er){toast('알림 켜기 실패: '+(er&&er.message||er))}return}
+  if(a==='wpTest'){const j=await remindPost('/push/test',{}).catch(()=>null);toast(j?(j.vapid?`보냄: ${(j.sent||[]).join(', ')||'알림 켠 기기 없음'}`:'Cloudflare에 VAPID_PRIVATE_JWK 비밀값이 아직 없어요'):'서버 연결 실패 (Worker 새 코드 배포 필요)');return}
   if(a==='logout'){$('#modal').innerHTML='';unlocked=false;PIN.mode='';return F.AU.signOut(F.auth)}
   if(a==='go'){if(location.hash==='#'+b.dataset.v)render(true);else location.hash=b.dataset.v;return}
   if(a==='pickColor'){ST.color=b.dataset.c;document.querySelectorAll('.colors button').forEach(x=>x.classList.toggle('on',x===b));return}

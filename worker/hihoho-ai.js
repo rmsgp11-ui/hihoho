@@ -9,6 +9,7 @@
 // - /pull   : 보호자 앱이 보관된 결제를 가져가 가계부에 적음 (KV 바인딩 이름: KV) 하고 JSON으로만 답함, 한 사람당 하루 횟수 제한
 
 const ORIGIN = "https://rmsgp11-ui.github.io";
+const C_URL = "https://rmsgp11-ui.github.io/hihoho/";
 const PROJECT = "study-ho";
 const MODEL = "claude-haiku-5-5";
 const DAILY_LIMIT = 150;
@@ -33,6 +34,36 @@ const WORK_SYSTEM = `너는 한 사람의 업무 할 일 목록을 관리하는 
 const enc = new TextEncoder();
 const b64u = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), c => c.charCodeAt(0));
 const sha = async s => [...new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(s)))].map(b => b.toString(16).padStart(2, "0")).join("");
+
+
+// ---------- 크롬 웹 푸시 (앱이 꺼져 있어도 아이 태블릿에 알림) ----------
+// 비밀 변수 VAPID_PRIVATE_JWK (부모가 Cloudflare에 넣음), 공개키는 아래 VAPID_PUBLIC
+const VAPID_PUBLIC = "BKqadjg3Qisso4izd2k8L9PBQAjlOspUbWlr8lhennC3KU92udQrNOw4k1S3-XIRvOkY_AIgtWCoLoGA__DEUZg";
+const b64uE = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const cat = (...a) => { const n = a.reduce((x, y) => x + y.length, 0), o = new Uint8Array(n); let i = 0; for (const y of a){ o.set(y, i); i += y.length; } return o; };
+async function hkdf(salt, ikm, info, len){ const k = await crypto.subtle.importKey("raw", ikm, "HKDF", false, ["deriveBits"]); return new Uint8Array(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt, info }, k, len * 8)); }
+async function vapidAuth(endpoint, env){
+  const jwk = JSON.parse(env.VAPID_PRIVATE_JWK), key = await crypto.subtle.importKey("jwk", jwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const u = new URL(endpoint), h = b64uE(enc.encode(JSON.stringify({ typ: "JWT", alg: "ES256" }))), c = b64uE(enc.encode(JSON.stringify({ aud: u.origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: ORIGIN })));
+  const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, enc.encode(h + "." + c));
+  return `vapid t=${h}.${c}.${b64uE(sig)}, k=${VAPID_PUBLIC}`;
+}
+async function webPush(sub, msg, env){
+  if (!env.VAPID_PRIVATE_JWK || !sub || !sub.endpoint || !sub.keys) return 0;
+  const ua = b64u(sub.keys.p256dh), auth = b64u(sub.keys.auth);
+  const eph = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+  const asPub = new Uint8Array(await crypto.subtle.exportKey("raw", eph.publicKey));
+  const uaKey = await crypto.subtle.importKey("raw", ua, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: uaKey }, eph.privateKey, 256));
+  const ikm = await hkdf(auth, shared, cat(enc.encode("WebPush: info\0"), ua, asPub), 32);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await hkdf(salt, ikm, enc.encode("Content-Encoding: aes128gcm\0"), 16), nonce = await hkdf(salt, ikm, enc.encode("Content-Encoding: nonce\0"), 12);
+  const k = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, k, cat(enc.encode(JSON.stringify(msg)), new Uint8Array([2]))));
+  const head = new Uint8Array(21); head.set(salt, 0); new DataView(head.buffer).setUint32(16, 4096); head[20] = 65;
+  const r = await fetch(sub.endpoint, { method: "POST", headers: { "content-encoding": "aes128gcm", "content-type": "application/octet-stream", ttl: "3600", urgency: "high", authorization: await vapidAuth(sub.endpoint, env) }, body: cat(head, asPub, ct) });
+  return r.status;
+}
 
 let KEYS = null, KEYS_AT = 0;
 async function jwks(){
@@ -117,7 +148,7 @@ export default {
       await env.KV.put("tx:" + id, JSON.stringify({ id, at, amt, merchant, card: String(b.card ?? b.카드 ?? "").slice(0, 30), cat, acct: String(b.acct ?? b.통장 ?? "").slice(0, 20) }), { expirationTtl: 60 * 60 * 24 * 60 });
       return plain({ ok: true, amt, merchant, cat });
     }
-    if (req.method !== "POST") return J({ ok: true, v: "7-acct-remind" });
+    if (req.method !== "POST") return J({ ok: true, v: "8-webpush", vapid: !!env.VAPID_PRIVATE_JWK });
     if (req.headers.get("origin") !== ORIGIN) return J({ error: "origin" }, 403);
     let em;
     try { em = await verify((req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "")); } catch (e) { return J({ error: "auth" }, 401); }
@@ -148,9 +179,17 @@ export default {
       // 아이가 직접 넣은 「내 계획」(오늘·내일)도 알림 받게 맡겨 둠
       if (!env.KV) return J({ error: "no_kv" }, 500);
       let b = {}; try { b = await req.json(); } catch (e) {}
-      const v = { topic: String(b.topic || "").slice(0, 80), dated: (Array.isArray(b.dated) ? b.dated : []).slice(0, 40).map(i => ({ t: String(i.t || "").slice(0, 40), at: String(i.at || "").slice(0, 5), d: String(i.d || "").slice(0, 10) })).filter(i => /^\d\d:\d\d$/.test(i.at)) };
+      const wp = b.wp && typeof b.wp.endpoint === "string" && /^https:\/\//.test(b.wp.endpoint) && b.wp.keys ? { endpoint: b.wp.endpoint.slice(0, 600), keys: { p256dh: String(b.wp.keys.p256dh || "").slice(0, 200), auth: String(b.wp.keys.auth || "").slice(0, 60) } } : null;
+      const v = { wp, topic: String(b.topic || "").slice(0, 80), dated: (Array.isArray(b.dated) ? b.dated : []).slice(0, 40).map(i => ({ t: String(i.t || "").slice(0, 40), at: String(i.at || "").slice(0, 5), d: String(i.d || "").slice(0, 10) })).filter(i => /^\d\d:\d\d$/.test(i.at)) };
       await env.KV.put("ro:" + (await sha(em)).slice(0, 16), JSON.stringify(v), { expirationTtl: 60 * 60 * 24 * 3 });
       return J({ ok: true, n: v.dated.length });
+    }
+    if (url.pathname === "/push/test"){
+      if (!env.KV) return J({ error: "no_kv" }, 500);
+      if (!ADMIN.includes(await sha(em))) return J({ error: "not_admin" }, 403);
+      const out = []; const L = await env.KV.list({ prefix: "ro:" });
+      for (const k2 of L.keys){ const v = JSON.parse(await env.KV.get(k2.name) || "null"); if (v && v.wp) { try { out.push(await webPush(v.wp, { title: "🚨 [테스트] 공부 마감 시간이 한 시간 남았어!", body: "우리가족 알림 테스트예요", url: C_URL }, env)); } catch (e) { out.push("err " + e.message); } } }
+      return J({ ok: true, vapid: !!env.VAPID_PRIVATE_JWK, sent: out });
     }
     if (url.pathname === "/ack"){
       if (!env.KV) return J({ error: "no_kv" }, 500);
@@ -184,6 +223,21 @@ export default {
   async scheduled(ev, env){
     if (!env.KV) return;
     let C = null; try { C = JSON.parse(await env.KV.get("remind") || "null"); } catch (e) {}
+    // 웹 푸시: 아이 태블릿이 맡겨 둔 「마감 1시간 전」·내 계획 알림 (앱이 꺼져 있어도 울림, 다 하면 앱이 항목을 지워서 안 울림)
+    if (env.VAPID_PRIVATE_JWK) try {
+      const kk = new Date(Date.now() + 9 * 3600e3), dt = kk.toISOString().slice(0, 10), nw = kk.getUTCHours() * 60 + kk.getUTCMinutes(), ld = C && C.lead != null ? +C.lead : 5;
+      const L = await env.KV.list({ prefix: "ro:" });
+      for (const k2 of L.keys){
+        const v = JSON.parse(await env.KV.get(k2.name) || "null"); if (!v || !v.wp) continue;
+        for (const i of (v.dated || []).filter(i => i.d === dt)){
+          const m = +i.at.slice(0, 2) * 60 + +i.at.slice(3, 5) - ld; if (!(m >= nw - 2 && m < nw + 3)) continue;
+          const key = "wps:" + k2.name + ":" + dt + ":" + i.at + ":" + i.t; if (await env.KV.get(key)) continue;
+          await env.KV.put(key, "1", { expirationTtl: 60 * 60 * 26 });
+          const dl = /마감/.test(i.t);
+          await webPush(v.wp, { title: dl ? i.t : `⏰ 「${i.t}」 할 시간이야`, body: dl ? "지금 바로 남은 공부를 끝내자! 앱을 눌러 확인해." : `${i.at}에 시작해요`, url: (C && C.url) || C_URL, tag: dl ? "deadline" : "plan" }, env);
+        }
+      }
+    } catch (e) {}
     if (!C || !C.on || !Array.isArray(C.kids)) return;
     const k = new Date(Date.now() + 9 * 3600e3), wd = k.getUTCDay(), date = k.toISOString().slice(0, 10), now = k.getUTCHours() * 60 + k.getUTCMinutes();
     const lead = +C.lead || 5, toMin = s => +s.slice(0, 2) * 60 + +s.slice(3, 5);
