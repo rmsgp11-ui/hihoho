@@ -282,7 +282,7 @@ window.famShop={ledger:async a=>{if(!isAdmin())return'not-admin';await ledAdd((A
   report:async o=>{if(!isAdmin())return'not-admin';const clean=a=>(Array.isArray(a)?a:[]).slice(0,40).map(x=>({n:String(x.n||'').slice(0,40),product:String(x.product||'').slice(0,80),price:+x.price||0,ok:!!x.ok}));
     await save('',D('fam','cart'),{shop:{at:Date.now(),coupang:clean(o&&o.coupang),kurly:clean(o&&o.kurly),total:+(o&&o.total)||0,notes:String((o&&o.notes)||'').slice(0,300)},req:null},true);return'saved'}};
 /* ---------- 새 버전 자동 받기 ---------- */
-const APPV='157';
+const APPV='158';
 window.addEventListener('error',e=>{try{toast('오류: '+String(e.message||e).slice(0,80))}catch(x){}});window.addEventListener('unhandledrejection',e=>{try{const r=e.reason;toast('오류: '+String((r&&(r.code||r.message))||r).slice(0,80))}catch(x){}});
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?ck='+Date.now(),{cache:'no-store'});const t=await r.text(),m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],'1');location.reload()}}catch(e){}}
 setTimeout(checkUpdate,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(()=>{if(!document.hidden)checkUpdate()},10*60000);
@@ -838,7 +838,7 @@ async function wsView(K){const L=wsList(K,14);openModal(`<h3>📸 ${esc(name(K))
   const G=$('#wsG');if(G)G.innerHTML=H.join('')||'사진이 없어요';G&&G.insertAdjacentHTML('beforeend','<p class="small mute">사진을 누르면 저장돼요.</p>')}
 function progSheet(K,P){const Pr=PROG[P];if(!Pr)return'';const ptr=progPtr(K,P),mk=(((ST.prog||{})[K]||{})['mk_'+P])||{};
   const its=((ST.tpl[K]&&ST.tpl[K].items)||[]).filter(i=>i.prog===P),on=w=>its.some(i=>(i.days||[]).includes(w));
-  let dt=today(),dates={};for(let x=ptr,g=0;x<Pr.d.length&&g<800;g++){const w=wdOf(dt);if(on(w))for(let q=progPer(P,w);q>0;q--){dates[x]=dt;x++}dt=addDays(dt,1)}
+  const pgT=Object.values(doneDoc(K,today()).pg||{}).filter(v=>v!=null),dnT=pgT.length&&pgT.every(v=>v<ptr);let dt=dnT?addDays(today(),1):today(),dates={};for(let x=ptr,g=0;x<Pr.d.length&&g<800;g++){const w=wdOf(dt);if(on(w))for(let q=progPer(P,w);q>0;q--){dates[x]=dt;x++}dt=addDays(dt,1)}
   const fd=s=>{const d=new Date(s+'T00:00:00');return`${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]})`};let last=-1,h='';
   Pr.d.forEach((Dy,x)=>{if(Dy[0]!==last){last=Dy[0];h+=`<div class="pv-u">${esc(Pr.u[Dy[0]])}</div>`}const done=x<ptr||mk[x];
    h+=`<button class="pv-row${done?' done':''}${x===ptr?' now':''}" data-a="progMark" data-k="${esc(K)}" data-p="${P}" data-v="${x}"><span class="pv-d">Day ${Dy[1]}<small>${done?(x<ptr?'끝 ✓':'✓'):dates[x]?fd(dates[x]):''}</small></span><span class="pv-t">${Dy[2].map(esc).join('<br>')}</span></button>`});
