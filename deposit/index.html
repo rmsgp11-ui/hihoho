@@ -203,7 +203,7 @@ const el=(t,txt,p={})=>Object.assign(document.createElement(t),{textContent:txt}
 const nameBtn=n=>el('button',n,{type:'button',title:'이 이름만 보기',onclick(){$('n').value=n;tab=0;lim=200;draw();scrollTo(0,0)}});
 function item(r){
   const li=el('li',''),t=el('time',r.t.slice(0,5));t.append(el('small',r.t.slice(5)));
-  const b=nameBtn(r.n);if(r.m)b.append(el('small',' '+r.m));if(r.s)b.append(el('small',' 문자'));li.append(t,b,el('strong',won(r.a)));return li;
+  const b=nameBtn(r.n);if(r.m)b.append(el('small',' '+r.m));li.append(t,b,el('strong',won(r.a)));return li;
 }
 function draw(){
   const has=ready&&db.rows.length>0;$('upl').hidden=!ready;$('gate').hidden=ready;$('who').textContent=me;$('link').hidden=!ready;if(!ready){$('lk').hidden=true;$('cp').hidden=true;link=''}
