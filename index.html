@@ -290,7 +290,7 @@ window.famShop={ledger:async a=>{if(!isAdmin())return'not-admin';await ledAdd((A
   report:async o=>{if(!isAdmin())return'not-admin';const clean=a=>(Array.isArray(a)?a:[]).slice(0,40).map(x=>({n:String(x.n||'').slice(0,40),product:String(x.product||'').slice(0,80),price:+x.price||0,ok:!!x.ok}));
     await save('',D('fam','cart'),{shop:{at:Date.now(),coupang:clean(o&&o.coupang),kurly:clean(o&&o.kurly),total:+(o&&o.total)||0,notes:String((o&&o.notes)||'').slice(0,300)},req:null},true);return'saved'}};
 /* ---------- 새 버전 자동 받기 ---------- */
-const APPV='193';
+const APPV='194';
 window.addEventListener('error',e=>{try{toast('오류: '+String(e.message||e).slice(0,80))}catch(x){}});window.addEventListener('unhandledrejection',e=>{try{const r=e.reason;toast('오류: '+String((r&&(r.code||r.message))||r).slice(0,80))}catch(x){}});
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?ck='+Date.now(),{cache:'no-store'});const t=await r.text(),m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&!window.__rec&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],'1');location.reload()}}catch(e){}}
 setTimeout(checkUpdate,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(()=>{if(!document.hidden)checkUpdate()},10*60000);
@@ -823,7 +823,7 @@ function dpSheet(K,id,test,one){const it=itemsFor(K,today()).find(x=>x.id===id);
 document.addEventListener('change',async e=>{if(!e.target||e.target.id!=='dpF'||!DP)return;for(const f of [...(e.target.files||[])].slice(0,4-DP.imgs.length)){try{DP.imgs.push(await wsShrink(f))}catch(er){}}const I=$('#dpI');if(I)I.innerHTML=DP.imgs.map(d=>`<img src="${d}" alt="" style="height:90px;border-radius:8px">`).join('')});
 const dpPrompt=(it,nm,ln)=>`초등학생 ${nm}의 오늘 할 일 「${it.t}」 중 ${ln!=null&&it.pdesc?'「'+it.pdesc[ln]+'」':it.pdesc?'('+it.pdesc.join(', ')+')':''}를 다 했다는 인증 사진이다.
 문제집·학습지 사진이면 채점 표시를 엄격하게 센다: ○(동그라미)=맞음, △(세모)=틀렸다가 고침, 사선(/)이나 X만 있고 △로 고치지 않은 것=안 고침. 채점 표시가 아예 없는 문제는 '채점 안 함'으로 센다.
-태블릿·컴퓨터 화면이면 학습 완료·점수 화면인지 본다. 클래스5 화면이면 과제가 완료 상태(점수·완료·100%·학습 횟수 표시)인지만 본다. 클래스5 과제 목록의 날짜는 과제 기간·마감일(예 3월까지 반복 과제)이라 오늘 날짜와 달라도 그것만으로 false 하지 마라. 아직 '과제'·'시작' 버튼만 있고 점수가 없는 과제가 보이면 미완료.
+태블릿·컴퓨터 화면이면 학습 완료·점수 화면인지 본다. 클래스5 화면이면 과제가 완료 상태(점수·완료·100%·학습 횟수 표시)인지만 본다. 클래스5 과제 목록의 날짜는 과제 기간·마감일(예 3월까지 반복 과제)이라 오늘 날짜와 달라도 그것만으로 false 하지 마라. 아직 '과제'·'시작' 버튼만 있고 점수가 없는 과제가 보이면 미완료. 단 AutoVoca(오토보카)는 해도 완료로 안 바뀌니 완전히 무시한다(노란 '과제' 버튼이어도 상관없음). 오토보카를 뺀 나머지 오늘 과제가 완료면 true.
 쪽수: 할 일에 적힌 쪽(p.)은 문제집 PDF 기준이라 책에 인쇄된 쪽 번호와 다를 수 있다. 쪽 번호가 안 맞는다는 이유만으로 false 하지 말고, 같은 문제집의 풀이 쪽이면 채점 표시로만 판정한다.
 done 판정: 문제집이면 안 고친 문제 0개이고 채점 안 한 문제가 없을 때만 true. 화면이면 완료·점수가 보이면 true. 할 일과 상관없는 사진이거나 흐려서 못 보면 false.
 채점 표시 읽는 법: ○는 문제 번호나 답 위에 크게 그린 동그라미, △는 틀렸다가 고친 표시(세모), 사선(/)은 번호나 답을 가로지르는 빗금. 빗금 옆이나 위에 △가 같이 있으면 고친 것(tri)으로, 빗금만 있으면 안 고친 것(unfixed)으로 센다.
