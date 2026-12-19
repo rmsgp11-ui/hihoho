@@ -243,7 +243,10 @@ const KKUG=[{wd:0,from:'2026-11-29',to:'2027-01-24',t:'꾸그 사고력 수학 �
 const kkugMap=date=>K=>i=>{if(!i||i.t!=='수학'||!/~0$/.test(i.id||'')||!(name(K)||'').includes('지호'))return i;const w=wdOf(date),L=KKUG.filter(c=>c.wd===w&&date>=c.from&&(!c.to||date<=c.to));if(!L.length)return i;return{...i,plinks:[...(i.plinks||[]),...L.map(c=>({u:KKUG_U,n:'🎥 '+c.t.replace(/ 수업 \((\d\d:\d\d), 줌\)/,' $1')}))]}};// 부모 12/18: 인증 없이 참석 링크만 (할 일 줄·점수에 안 들어감)
 const grpMap=date=>K=>i=>{const G=i&&GROUPS[i.t];if(!G||i.prog)return i;const nm=name(K)||'',kk=Object.keys(G).find(x=>nm.includes(x));if(!kk)return i;const w=wdOf(date),L=[...(G[kk][w]||G[kk].all||[]),...grpExtra(i.t,kk,date)];if(!L.length)return i;const pt=i.t==='영어'&&kk==='지호'?(date>='2027-01-04'?30:(+i.pt||0)):i.pt;// 부모 12/18: 영문법 용어(10점)를 영어 묶음에 합침 → 1/3까지 +10, 1/4부터 30점// 부모 12/18: 어원 강의 시작일부터 지호 영어 30점, 은호는 그대로
  return{...i,pt,pdesc:L.map(x=>Array.isArray(x)?x[0]:x),plinks:L.filter(Array.isArray).map(x=>({u:x[1],n:x[2]}))}};
-function itemsFor(K,date){const wd=wdOf(date);const t=((ST.tpl[K]&&ST.tpl[K].items)||[]).filter(i=>(i.days||[]).includes(wd));const p=((ST.plan[K]&&ST.plan[K][date]&&ST.plan[K][date].items)||[]);const tw=wd===0&&((ST.twin||{})[K]||{})[wkMon(date)]?[{id:'twin-'+wkMon(date),t:'👯 쌍둥이 문제',pt:20,dur:30,days:[0],lu:GU+'wrong/',pdesc:[`이번 주 오답으로 만든 ${ST.twin[K][wkMon(date)]}문제 · 오답 복습 앱에서 풀기`],plinks:[{u:GU+'wrong/',n:'👯 풀러 가기'}]}]:[];return[...t,...p,...tw,...(doneDoc(K,date).moved||[])].filter(i=>!(i&&/영문법/.test(i.t||'')&&(name(K)||'').includes('지호'))).flatMap(progMap(K,date)).map(grpMap(date)(K)).map(kkugMap(date)(K)).map(sunMap(date))}
+function itemsFor(K,date){const wd=wdOf(date);const t=((ST.tpl[K]&&ST.tpl[K].items)||[]).filter(i=>(i.days||[]).includes(wd));const p=((ST.plan[K]&&ST.plan[K][date]&&ST.plan[K][date].items)||[]);const tw=wd===0&&((ST.twin||{})[K]||{})[wkMon(date)]?[{id:'twin-'+wkMon(date),t:'👯 쌍둥이 문제',pt:20,dur:30,days:[0],lu:GU+'wrong/',pdesc:[`이번 주 오답으로 만든 ${ST.twin[K][wkMon(date)]}문제 · 오답 복습 앱에서 풀기`],plinks:[{u:GU+'wrong/',n:'👯 풀러 가기'}]}]:[];return ptNorm([...t,...p,...tw,...(doneDoc(K,date).moved||[])].filter(i=>!(i&&/영문법/.test(i.t||'')&&(name(K)||'').includes('지호'))).flatMap(progMap(K,date)).map(grpMap(date)(K)).map(kkugMap(date)(K)).map(sunMap(date)))}
+// 부모 12/20: 지호·은호 모두 하루 할 일 다 하면 100P로 맞춤 → 한 달 반(약 39일) 제대로 하면 3,500P = 4만원 기프트카드
+function rw40k(){try{if(!isAdmin()||!ST.cfgOk||ST.cfg.rw40k)return;const rw=ST.cfg.rewards||[];const add=rw.some(r=>/4만/.test(r.name||''))?[]:[{id:'r'+uid(),name:'🎁 4만원 기프트카드 (한 달 반 꾸준히)',cost:3500}];save('',D('fam','cfg'),{rewards:[...rw,...add],rw40k:1},true)}catch(e){}}
+const DAY_PT=100;function ptNorm(L){if(!L.length)return L;const S=L.reduce((a,i)=>a+(+i.pt||0),0);if(!S)return L;let R=L.map(i=>({...i,pt0:+i.pt||0,pt:Math.round((+i.pt||0)*DAY_PT/S)}));const diff=DAY_PT-R.reduce((a,i)=>a+i.pt,0);if(diff){let m=0;R.forEach((x,k)=>{if(x.pt>R[m].pt)m=k});R[m]={...R[m],pt:R[m].pt+diff}}return R}
 const doneDoc=(K,date)=>(ST.done[K]&&ST.done[K][date])||{p:{},own:[]};
 const isOut=(d,i)=>!!(d.out&&d.out[i.id]);
 const tmOf=(d,i)=>(d.re&&d.re[i.id])||i.at||'';
@@ -291,7 +294,7 @@ window.famShop={ledger:async a=>{if(!isAdmin())return'not-admin';await ledAdd((A
   report:async o=>{if(!isAdmin())return'not-admin';const clean=a=>(Array.isArray(a)?a:[]).slice(0,40).map(x=>({n:String(x.n||'').slice(0,40),product:String(x.product||'').slice(0,80),price:+x.price||0,ok:!!x.ok}));
     await save('',D('fam','cart'),{shop:{at:Date.now(),coupang:clean(o&&o.coupang),kurly:clean(o&&o.kurly),total:+(o&&o.total)||0,notes:String((o&&o.notes)||'').slice(0,300)},req:null},true);return'saved'}};
 /* ---------- 새 버전 자동 받기 ---------- */
-const APPV='208';
+const APPV='209';
 window.addEventListener('error',e=>{try{toast('오류: '+String(e.message||e).slice(0,80))}catch(x){}});window.addEventListener('unhandledrejection',e=>{try{const r=e.reason;toast('오류: '+String((r&&(r.code||r.message))||r).slice(0,80))}catch(x){}});
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?ck='+Date.now(),{cache:'no-store'});const t=await r.text(),m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&!window.__rec&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],'1');location.reload()}}catch(e){}}
 setTimeout(checkUpdate,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(()=>{if(!document.hidden)checkUpdate()},10*60000);
@@ -312,7 +315,7 @@ async function boot(){
       if(!u){gate('');return}
       ST.me=(u.email||'').toLowerCase();$('#full').innerHTML='';
       sub('members',C('members'),s=>{ST.members={};s.forEach(d=>ST.members[d.id]=d.data());ST.ready=true;const m=ST.members[ST.me];if(m&&!m.nt)ensureTopic();if(m){if(ST.role&&ST.role!==m.role){for(const k in SUBS)if(k!=='members'&&k!=='cfg'){SUBS[k]();delete SUBS[k]}}ST.role=m.role;startRole()}else{ST.role='';checkLock()}});
-      sub('cfg',D('fam','cfg'),s=>{ST.cfg=Object.assign({rewards:[],ownPt:2,ownMax:3,pin:''},s.exists()?s.data():{});ST.cfgOk=1;checkLock();setTimeout(autoSeed,800)});
+      sub('cfg',D('fam','cfg'),s=>{ST.cfg=Object.assign({rewards:[],ownPt:2,ownMax:3,pin:''},s.exists()?s.data():{});ST.cfgOk=1;checkLock();setTimeout(autoSeed,800);setTimeout(rw40k,1500)});
       render();});
   }catch(e){$('#app').innerHTML='<div class="card"><p>연결이 안 됐어요. 인터넷을 확인하고 새로고침해 주세요.</p></div>'}
 }
