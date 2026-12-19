@@ -75,7 +75,7 @@ select{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--l
 <main class="w" id="m"></main>
 <div id="gate"></div>
 <script>
-const B=window.B800||[],N=B.length,START=new Date(2027,0,7),PER=15;
+const B=window.B800||[],N=B.length,START=new Date(2027,0,7),PER=5;// 부모 12/19: 하루 15권 → 5권(정독)
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const TN={F:'펀리딩',R:'리딩게이트',P:'종이책'};
 function link(i){const b=B[i];if(b[0]==='F')return'https://www.ebse.co.kr/apps/funReading/view.do?course_id=ECLIPFUN000001&clip_id='+b[2];if(b[0]==='R')return'https://www.readinggate.com/ko/8th/library/eb/search?keyword='+encodeURIComponent(b[1]);return''}
@@ -91,7 +91,7 @@ function cnt(){return Object.keys(D.done||{}).length}
 function nextUnread(from){for(let i=from||0;i<N;i++)if(!D.done[i+1])return i;return -1}
 function save(){if(!REF)return;REF.set({done:D.done,rewards:D.rewards||{},at:Date.now(),by:ME}).catch(e=>toast('저장이 안 됐어요 ('+((e&&e.code)||'')+')'))}
 function stamp(n,on){const before=cnt();if(on)D.done[n]=today();else delete D.done[n];save();render();
- if(on){const c=cnt();if(c%100===0)celebrate('🎉 '+c+'권 돌파!',(D.rewards||{})[c]);else if(c%50===0)toast('⭐ '+c+'권! 대단해!');else{const tc=todayCnt();toast(tc===PER?'오늘 15권 달성! 🎉':'도장 쾅! 오늘 '+tc+'권째')}}}
+ if(on){const c=cnt();if(c%100===0)celebrate('🎉 '+c+'권 돌파!',(D.rewards||{})[c]);else if(c%50===0)toast('⭐ '+c+'권! 대단해!');else{const tc=todayCnt();toast(tc===PER?'오늘 5권 달성! 🎉':'도장 쾅! 오늘 '+tc+'권째')}}}
 function celebrate(h,r){const s=document.createElement('div');s.className='sheet';s.innerHTML='<div><div class="party">'+esc(h)+'</div>'+(r?'<p style="text-align:center;font-size:18px">보상: <b>'+esc(r)+'</b></p>':'')+'<div class="row"><button class="btn st">좋아!</button></div></div>';s.onclick=e=>{if(e.target===s||e.target.tagName==='BUTTON')s.remove()};document.body.appendChild(s)}
 function bookSheet(i){const n=i+1,b=B[i],on=!!D.done[n],l=link(i);const s=document.createElement('div');s.className='sheet';
  s.innerHTML='<div><span class="tag t'+b[0]+'">'+n+'번 · '+esc(sub(i))+'</span><h3>'+esc(b[1])+'</h3><p class="msg">'+(on?'도장 찍은 날: '+D.done[n]:'소리 내어 끝까지 읽으면 도장')+'</p><div class="row">'+(l?'<a class="btn open" href="'+l+'" target="_blank" rel="noopener">📖 책 열기</a>':'<span class="btn gray" style="justify-content:center">집에 있는 종이책</span>')+(on?'<button class="btn gray" data-u="1">도장 지우기</button>':'<button class="btn st" data-s="1">다 읽었어요 · 도장</button>')+'</div><div class="row"><button class="btn gray" data-x="1">닫기</button></div></div>';
@@ -99,14 +99,14 @@ function bookSheet(i){const n=i+1,b=B[i],on=!!D.done[n],l=link(i);const s=docume
 function head(){const c=cnt(),tc=todayCnt();let m;
  if(c>=N)m='<strong class="ok">800권 완주! 🏆</strong>';
  else if(tc>=PER)m='<strong class="ok">오늘 '+tc+'권 읽었어요! 목표 달성 🎉</strong>';
- else m='오늘 <strong>'+tc+'권</strong> 읽었어요 · 하루 15권까지 <strong class="late">'+(PER-tc)+'권 남음</strong>';
+ else m='오늘 <strong>'+tc+'권</strong> 읽었어요 · 하루 5권까지 <strong class="late">'+(PER-tc)+'권 남음</strong>';
  return '<div class="card"><div class="big"><div class="cnt">'+c+'<small> / '+N+'권</small></div><div class="msg" style="flex:1">'+m+'</div></div><div class="bar"><i style="width:'+(c/N*100)+'%"></i></div></div>'}
 function todayList(){let i=nextUnread(0);if(i<0)return'';const rows=[];let j=i;while(j<N&&rows.length<PER){if(!D.done[j+1])rows.push(j);j++}
  return '<div class="card"><h2>다음에 읽을 책 <span>위에서부터 차례대로</span></h2>'+rows.map(i=>{const l=link(i),b=B[i];return'<div class="bk"><div class="num">'+(i+1)+'</div><div class="t"><span class="tag t'+b[0]+'">'+esc(sub(i))+'</span><b>'+esc(b[1])+'</b></div>'+(l?'<a class="btn open" href="'+l+'" target="_blank" rel="noopener">열기</a>':'')+'<button class="btn st" data-st="'+(i+1)+'">도장</button></div>'}).join('')+'</div>'}
 function grid(){const pages=Math.ceil(N/100),nx=nextUnread(0);let h='<div class="card"><h2>도장판 <span>번호를 누르면 책 정보</span></h2><div class="pages">';
  for(let p=0;p<pages;p++){let d=0;for(let n=p*100+1;n<=Math.min(N,p*100+100);n++)if(D.done[n])d++;h+='<button class="'+(p===page?'on':'')+'" data-pg="'+p+'">'+(p*100+1)+'~'+Math.min(N,p*100+100)+'<i>'+(d===100?'✓':d)+'</i></button>'}
  h+='</div><div class="grid">';for(let n=page*100+1;n<=Math.min(N,page*100+100);n++){const b=B[n-1];h+='<button class="c c'+b[0]+(n%PER===0?' dl':'')+(n%100===0?' m100':n%50===0?' m50':'')+(D.done[n]?' on':'')+(nx===n-1?' nx':'')+'" data-bk="'+(n-1)+'" aria-label="'+n+'번 '+esc(b[1])+'">'+n+'</button>'}
- h+='</div><div class="leg"><span><i style="border-color:#b8ccf5"></i>펀리딩</span><span><i style="border-color:#a8dcc9"></i>리딩게이트</span><span><i style="border-color:#f0cfa6"></i>종이책</span><span><i style="border-color:var(--p)"></i>하루 끝(15권째)</span><span><i style="border-color:var(--stamp);background:var(--stamp)"></i>도장</span></div></div>';return h}
+ h+='</div><div class="leg"><span><i style="border-color:#b8ccf5"></i>펀리딩</span><span><i style="border-color:#a8dcc9"></i>리딩게이트</span><span><i style="border-color:#f0cfa6"></i>종이책</span><span><i style="border-color:var(--p)"></i>하루 끝(5권째)</span><span><i style="border-color:var(--stamp);background:var(--stamp)"></i>도장</span></div></div>';return h}
 function rewardsCard(edit){const c=cnt();let h='<div class="card"><h2>🎁 100권마다 보상</h2>';
  if(edit){for(let n=100;n<=N;n+=100)h+='<div class="rw"><label>'+n+'권</label><input data-rw="'+n+'" value="'+esc((D.rewards||{})[n]||'')+'" placeholder="예: 원하는 책 1권"></div>';h+='<p class="msg">입력하면 바로 저장되고 아이 화면에도 보여요.</p>'}
  else{const L=[];for(let n=100;n<=N;n+=100)if((D.rewards||{})[n])L.push('<li class="'+(c>=n?'got':'')+'"><b>'+n+'권</b> '+esc(D.rewards[n])+(c>=n?' ✓':'')+'</li>');h+=L.length?'<ul class="rew">'+L.join('')+'</ul>':'<p class="msg">부모님이 아직 보상을 안 정했어요.</p>'}
@@ -114,7 +114,7 @@ function rewardsCard(edit){const c=cnt();let h='<div class="card"><h2>🎁 100�
 function parentCard(){const c=cnt(),t=target(),k=dayIdx();const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const s=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');days.push([d,Object.values(D.done).filter(v=>v===s).length])}
  const rec=Object.entries(D.done).sort((a,b)=>a[1]<b[1]?1:a[1]>b[1]?-1:b[0]-a[0]).slice(0,10);
  const sel=KIDS.length>1?'<select id="kidSel">'+KIDS.map(e=>'<option value="'+esc(e)+'"'+(e===KID?' selected':'')+'>'+esc(NAMES[e]||e)+'</option>').join('')+'</select>':'<b>'+esc(NAMES[KID]||KID)+'</b>';
- return '<div class="card"><h2>부모 관리 <span>'+sel+'</span></h2><p class="msg">읽은 책 <strong>'+c+'권</strong> · 오늘 <strong>'+todayCnt()+'권</strong> 읽음</p><h2 style="margin-top:12px">최근 7일 <span>하루 15권이 목표</span></h2><div class="days">'+days.map(([d,v])=>'<div class="'+(v>=PER?'ok15':v?'lo':'')+'">'+(d.getMonth()+1)+'/'+d.getDate()+'<b>'+v+'</b></div>').join('')+'</div>'+
+ return '<div class="card"><h2>부모 관리 <span>'+sel+'</span></h2><p class="msg">읽은 책 <strong>'+c+'권</strong> · 오늘 <strong>'+todayCnt()+'권</strong> 읽음</p><h2 style="margin-top:12px">최근 7일 <span>하루 5권이 목표</span></h2><div class="days">'+days.map(([d,v])=>'<div class="'+(v>=PER?'ok15':v?'lo':'')+'">'+(d.getMonth()+1)+'/'+d.getDate()+'<b>'+v+'</b></div>').join('')+'</div>'+
  (rec.length?'<h2 style="margin-top:14px">최근 도장 <span>잘못 찍힌 건 도장판에서 지울 수 있어요</span></h2>'+rec.map(([n,d])=>'<div class="bk"><div class="num" style="background:var(--stamp);color:#fff;border-color:var(--stamp)">'+n+'</div><div class="t"><span class="tag t'+B[n-1][0]+'">'+esc(sub(n-1))+'</span><b>'+esc(B[n-1][1])+'</b></div><span class="msg">'+d.slice(5).replace('-','/')+'</span></div>').join(''):'<p class="msg" style="margin-top:12px">아직 도장이 없어요.</p>')+'</div>'}
 function render(){const m=$('#m');if(!KID){return}
  $('#ptabs').innerHTML=ROLE==='admin'?'<div class="tabs2"><button class="'+(view==='parent'?'on':'')+'" data-v="parent">부모 관리</button><button class="'+(view==='kid'?'on':'')+'" data-v="kid">아이 화면</button></div>':'';
