@@ -244,9 +244,9 @@ const kkugMap=date=>K=>i=>{if(!i||i.t!=='수학'||!/~0$/.test(i.id||'')||!(name(
 const grpMap=date=>K=>i=>{const G=i&&GROUPS[i.t];if(!G||i.prog)return i;const nm=name(K)||'',kk=Object.keys(G).find(x=>nm.includes(x));if(!kk)return i;const w=wdOf(date),L=[...(G[kk][w]||G[kk].all||[]),...grpExtra(i.t,kk,date)];if(!L.length)return i;const pt=i.t==='영어'&&kk==='지호'?(date>='2027-01-04'?30:(+i.pt||0)):i.pt;// 부모 12/18: 영문법 용어(10점)를 영어 묶음에 합침 → 1/3까지 +10, 1/4부터 30점// 부모 12/18: 어원 강의 시작일부터 지호 영어 30점, 은호는 그대로
  return{...i,pt,pdesc:L.map(x=>Array.isArray(x)?x[0]:x),plinks:L.filter(Array.isArray).map(x=>({u:x[1],n:x[2]}))}};
 function itemsFor(K,date){const wd=wdOf(date);const t=((ST.tpl[K]&&ST.tpl[K].items)||[]).filter(i=>(i.days||[]).includes(wd));const p=((ST.plan[K]&&ST.plan[K][date]&&ST.plan[K][date].items)||[]);const tw=wd===0&&((ST.twin||{})[K]||{})[wkMon(date)]?[{id:'twin-'+wkMon(date),t:'👯 쌍둥이 문제',pt:20,dur:30,days:[0],lu:GU+'wrong/',pdesc:[`이번 주 오답으로 만든 ${ST.twin[K][wkMon(date)]}문제 · 오답 복습 앱에서 풀기`],plinks:[{u:GU+'wrong/',n:'👯 풀러 가기'}]}]:[];return ptNorm([...t,...p,...tw,...(doneDoc(K,date).moved||[])].filter(i=>!(i&&/영문법/.test(i.t||'')&&(name(K)||'').includes('지호'))).flatMap(progMap(K,date)).map(grpMap(date)(K)).map(kkugMap(date)(K)).map(sunMap(date)))}
-// 부모 12/20: 지호·은호 모두 하루 할 일 다 하면 100P로 맞춤 → 한 달 반(약 39일) 제대로 하면 3,500P = 4만원 기프트카드
-function rw40k(){try{if(!isAdmin()||!ST.cfgOk||ST.cfg.rw40k)return;const rw=ST.cfg.rewards||[];const add=rw.some(r=>/4만/.test(r.name||''))?[]:[{id:'r'+uid(),name:'🎁 4만원 기프트카드 (한 달 반 꾸준히)',cost:3500}];save('',D('fam','cfg'),{rewards:[...rw,...add],rw40k:1},true)}catch(e){}}
-const DAY_PT=100;function ptNorm(L){if(!L.length)return L;const S=L.reduce((a,i)=>a+(+i.pt||0),0);if(!S)return L;let R=L.map(i=>({...i,pt0:+i.pt||0,pt:Math.round((+i.pt||0)*DAY_PT/S)}));const diff=DAY_PT-R.reduce((a,i)=>a+i.pt,0);if(diff){let m=0;R.forEach((x,k)=>{if(x.pt>R[m].pt)m=k});R[m]={...R[m],pt:R[m].pt+diff}}return R}
+// 부모 12/20: 한 달 반(약 39일) 제대로 하면 기존 보상 4만원어치를 살 수 있게 하루 점수 합계를 DAY_PT로 맞춤
+function rw40k(){try{if(!isAdmin()||!ST.cfgOk||ST.cfg.rw40kDel)return;const rw=ST.cfg.rewards||[];save('',D('fam','cfg'),{rewards:rw.filter(r=>r.name!=='🎁 4만원 기프트카드 (한 달 반 꾸준히)'),rw40kDel:1},true)}catch(e){}}// 부모 12/20: 새 보상 만들지 말 것 → 잘못 넣은 기프트카드 보상 지우기
+const DAY_PT=0;// 기존 보상 가격에서 역산해 정할 값 (0이면 원래 점수 그대로)function ptNorm(L){if(!L.length||!DAY_PT)return L;const S=L.reduce((a,i)=>a+(+i.pt||0),0);if(!S)return L;let R=L.map(i=>({...i,pt0:+i.pt||0,pt:Math.round((+i.pt||0)*DAY_PT/S)}));const diff=DAY_PT-R.reduce((a,i)=>a+i.pt,0);if(diff){let m=0;R.forEach((x,k)=>{if(x.pt>R[m].pt)m=k});R[m]={...R[m],pt:R[m].pt+diff}}return R}
 const doneDoc=(K,date)=>(ST.done[K]&&ST.done[K][date])||{p:{},own:[]};
 const isOut=(d,i)=>!!(d.out&&d.out[i.id]);
 const tmOf=(d,i)=>(d.re&&d.re[i.id])||i.at||'';
@@ -294,7 +294,7 @@ window.famShop={ledger:async a=>{if(!isAdmin())return'not-admin';await ledAdd((A
   report:async o=>{if(!isAdmin())return'not-admin';const clean=a=>(Array.isArray(a)?a:[]).slice(0,40).map(x=>({n:String(x.n||'').slice(0,40),product:String(x.product||'').slice(0,80),price:+x.price||0,ok:!!x.ok}));
     await save('',D('fam','cart'),{shop:{at:Date.now(),coupang:clean(o&&o.coupang),kurly:clean(o&&o.kurly),total:+(o&&o.total)||0,notes:String((o&&o.notes)||'').slice(0,300)},req:null},true);return'saved'}};
 /* ---------- 새 버전 자동 받기 ---------- */
-const APPV='209';
+const APPV='210';
 window.addEventListener('error',e=>{try{toast('오류: '+String(e.message||e).slice(0,80))}catch(x){}});window.addEventListener('unhandledrejection',e=>{try{const r=e.reason;toast('오류: '+String((r&&(r.code||r.message))||r).slice(0,80))}catch(x){}});
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?ck='+Date.now(),{cache:'no-store'});const t=await r.text(),m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&!window.__rec&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],'1');location.reload()}}catch(e){}}
 setTimeout(checkUpdate,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(()=>{if(!document.hidden)checkUpdate()},10*60000);
