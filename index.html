@@ -246,7 +246,7 @@ const grpMap=date=>K=>i=>{const G=i&&GROUPS[i.t];if(!G||i.prog)return i;const nm
 function itemsFor(K,date){const wd=wdOf(date);const t=((ST.tpl[K]&&ST.tpl[K].items)||[]).filter(i=>(i.days||[]).includes(wd));const p=((ST.plan[K]&&ST.plan[K][date]&&ST.plan[K][date].items)||[]);const tw=wd===0&&((ST.twin||{})[K]||{})[wkMon(date)]?[{id:'twin-'+wkMon(date),t:'👯 쌍둥이 문제',pt:20,dur:30,days:[0],lu:GU+'wrong/',pdesc:[`이번 주 오답으로 만든 ${ST.twin[K][wkMon(date)]}문제 · 오답 복습 앱에서 풀기`],plinks:[{u:GU+'wrong/',n:'👯 풀러 가기'}]}]:[];return ptNorm([...t,...p,...tw,...(doneDoc(K,date).moved||[])].filter(i=>!(i&&/영문법/.test(i.t||'')&&(name(K)||'').includes('지호'))).flatMap(progMap(K,date)).map(grpMap(date)(K)).map(kkugMap(date)(K)).map(sunMap(date)))}
 // 부모 12/20: 한 달 반(약 39일) 제대로 하면 기존 보상 4만원어치를 살 수 있게 하루 점수 합계를 DAY_PT로 맞춤
 function rw40k(){try{if(!isAdmin()||!ST.cfgOk||ST.cfg.rw40kDel)return;const rw=ST.cfg.rewards||[];save('',D('fam','cfg'),{rewards:rw.filter(r=>r.name!=='🎁 4만원 기프트카드 (한 달 반 꾸준히)'),rw40kDel:1},true)}catch(e){}}// 부모 12/20: 새 보상 만들지 말 것 → 잘못 넣은 기프트카드 보상 지우기
-const DAY_PT=0;// 기존 보상 가격에서 역산해 정할 값 (0이면 원래 점수 그대로)function ptNorm(L){if(!L.length||!DAY_PT)return L;const S=L.reduce((a,i)=>a+(+i.pt||0),0);if(!S)return L;let R=L.map(i=>({...i,pt0:+i.pt||0,pt:Math.round((+i.pt||0)*DAY_PT/S)}));const diff=DAY_PT-R.reduce((a,i)=>a+i.pt,0);if(diff){let m=0;R.forEach((x,k)=>{if(x.pt>R[m].pt)m=k});R[m]={...R[m],pt:R[m].pt+diff}}return R}
+const DAY_PT=22;// 부모 12/20: 보상 '포켓몬카드 4만원 = 850P' 역산 → 850P ÷ 39일(한 달 반, 토 쉼) ≈ 22P/일 (39×22=858)function ptNorm(L){if(!L.length||!DAY_PT)return L;const S=L.reduce((a,i)=>a+(+i.pt||0),0);if(!S)return L;let R=L.map(i=>({...i,pt0:+i.pt||0,pt:Math.round((+i.pt||0)*DAY_PT/S)}));const diff=DAY_PT-R.reduce((a,i)=>a+i.pt,0);if(diff){let m=0;R.forEach((x,k)=>{if(x.pt>R[m].pt)m=k});R[m]={...R[m],pt:R[m].pt+diff}}return R}
 const doneDoc=(K,date)=>(ST.done[K]&&ST.done[K][date])||{p:{},own:[]};
 const isOut=(d,i)=>!!(d.out&&d.out[i.id]);
 const tmOf=(d,i)=>(d.re&&d.re[i.id])||i.at||'';
@@ -294,7 +294,7 @@ window.famShop={ledger:async a=>{if(!isAdmin())return'not-admin';await ledAdd((A
   report:async o=>{if(!isAdmin())return'not-admin';const clean=a=>(Array.isArray(a)?a:[]).slice(0,40).map(x=>({n:String(x.n||'').slice(0,40),product:String(x.product||'').slice(0,80),price:+x.price||0,ok:!!x.ok}));
     await save('',D('fam','cart'),{shop:{at:Date.now(),coupang:clean(o&&o.coupang),kurly:clean(o&&o.kurly),total:+(o&&o.total)||0,notes:String((o&&o.notes)||'').slice(0,300)},req:null},true);return'saved'}};
 /* ---------- 새 버전 자동 받기 ---------- */
-const APPV='211';
+const APPV='212';
 window.addEventListener('error',e=>{try{toast('오류: '+String(e.message||e).slice(0,80))}catch(x){}});window.addEventListener('unhandledrejection',e=>{try{const r=e.reason;toast('오류: '+String((r&&(r.code||r.message))||r).slice(0,80))}catch(x){}});
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?ck='+Date.now(),{cache:'no-store'});const t=await r.text(),m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&!window.__rec&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],'1');location.reload()}}catch(e){}}
 setTimeout(checkUpdate,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(()=>{if(!document.hidden)checkUpdate()},10*60000);
