@@ -213,7 +213,7 @@ export default {
       await env.KV.put("tx:" + id, JSON.stringify({ id, at, amt, merchant, card: String(b.card ?? b.카드 ?? "").slice(0, 30), cat, acct: String(b.acct ?? b.통장 ?? "").slice(0, 20) }), { expirationTtl: 60 * 60 * 24 * 60 });
       return plain({ ok: true, amt, merchant, cat });
     }
-    if (req.method !== "POST") return J({ ok: true, v: "11-easy", vapid: !!env.VAPID_PRIVATE_JWK });
+    if (req.method !== "POST") return J({ ok: true, v: "12-gpt", vapid: !!env.VAPID_PRIVATE_JWK, gpt: !!env.OPENAI_API_KEY });
     if (req.headers.get("origin") !== ORIGIN) return J({ error: "origin" }, 403);
     let em;
     try { em = await verify((req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "")); } catch (e) { return J({ error: "auth" }, 401); }
@@ -269,8 +269,17 @@ export default {
       let b = {}; try { b = await req.json(); } catch (e) { return J({ error: "body" }, 400); }
       const au = String(b.audio || ""); if (!au || au.length > 28000000) return J({ error: "audio" }, 400);
       const title = String(b.title || "").slice(0, 120), nm = String(b.name || "").slice(0, 20), secs = +b.secs || 0, expect = Math.max(0, Math.min(3000, +b.expect || 0)), lab = String(b.lab || "").slice(0, 40), easy = !!b.easy;
-      let tr = null, words = [];
-      try { tr = await env.AI.run("@cf/openai/whisper-large-v3-turbo", { audio: au, language: "en" }); words = (tr.segments || []).flatMap(s => s.words || []); }
+      let tr = null, words = [], sttBy = "cf";
+      // 부모 12/20: 음성 인식은 OpenAI(GPT) 우선. 비밀값 OPENAI_API_KEY가 있으면 gpt-4o-mini-transcribe, 실패하면 아래 Cloudflare Whisper로.
+      if (env.OPENAI_API_KEY){
+        try {
+          const bin = Uint8Array.from(atob(au), c => c.charCodeAt(0));
+          const fd = new FormData(); fd.append("file", new Blob([bin], { type: "audio/wav" }), "read.wav"); fd.append("model", "gpt-4o-mini-transcribe"); fd.append("language", "en"); fd.append("response_format", "json");
+          const orr = await fetch("https://api.openai.com/v1/audio/transcriptions", { method: "POST", headers: { Authorization: "Bearer " + env.OPENAI_API_KEY }, body: fd });
+          if (orr.ok){ const oj = await orr.json(); if (oj && typeof oj.text === "string"){ tr = { text: oj.text }; sttBy = "openai"; } }
+        } catch (e) {}
+      }
+      if (!tr) try { tr = await env.AI.run("@cf/openai/whisper-large-v3-turbo", { audio: au, language: "en" }); words = (tr.segments || []).flatMap(s => s.words || []); }
       catch (e) { try { const bin = Uint8Array.from(atob(au), c => c.charCodeAt(0)); tr = await env.AI.run("@cf/openai/whisper", { audio: [...bin] }); words = tr.words || []; } catch (e2) { return J({ error: "stt", detail: String(e2 && e2.message || e2).slice(0, 200) }, 502); } }
       const text = String((tr && tr.text) || "").trim().slice(0, 6000);
       const pauses = []; for (let i = 1; i < words.length; i++){ const g = (+words[i].start || 0) - (+words[i - 1].end || 0); if (g >= 1.5) pauses.push(`${String(words[i - 1].word).trim()} → ${String(words[i].word).trim()} (${g.toFixed(1)}초)`); }
@@ -285,7 +294,7 @@ export default {
       let why = ""; if (easy && v.read !== true && nW >= need && secs >= 20) v.read = true;
       if (v.read === true && nW < need) why = `끝까지 안 읽었어: 이 책은 ${need}단어는 넘어야 하는데 ${nW}단어만 들렸어`; else if (v.read === true && v.full === false && !(easy && nW >= need)) why = v.reason || "책을 끝까지 다 읽지 않았어";
       const ok = v.read === true && !why;
-      return J({ ok: true, need, est, full: ok, perr: perr ? perr.slice(-200) : (v.read === undefined ? t.slice(0, 300) : ""), words: nW, wpm, pauses: pauses.length, text: text.slice(0, 1500), read: ok, reason: why || v.reason || "", good: v.good || "", issues: Array.isArray(v.issues) ? v.issues.slice(0, 4) : [], tip: v.tip || "" });
+      return J({ ok: true, stt: sttBy, need, est, full: ok, perr: perr ? perr.slice(-200) : (v.read === undefined ? t.slice(0, 300) : ""), words: nW, wpm, pauses: pauses.length, text: text.slice(0, 1500), read: ok, reason: why || v.reason || "", good: v.good || "", issues: Array.isArray(v.issues) ? v.issues.slice(0, 4) : [], tip: v.tip || "" });
     }
     const isWork = url.pathname === "/work";
     if (isWork && !ADMIN.includes(await sha(em))) return J({ error: "not_admin" }, 403);
