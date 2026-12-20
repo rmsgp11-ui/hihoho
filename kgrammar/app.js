@@ -1,6 +1,6 @@
 // 지호 국어 문법 — 끝없이 묻고, 틀리면 쪼개서 다시 묻는 엔진
 (function(){
-const {LESSONS,PARTS}=window.KGL;const U=window.KGU;
+const {LESSONS,PARTS,VIDEO}=window.KGL;const U=window.KGU;
 const KEY='kgram-v1';
 const PASS=0.8, TESTN=10, PARTN=12, REVN=8, INT=[1,3,7,14,30,60];
 const ORDER=['L1','L2','L3','L4','L5','P1','L6','L7','P2','L8','L9','L10','L11','L12','L13','L14','L15','L16','P3'];
@@ -13,7 +13,7 @@ const addDays=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);r
 let D;try{D=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
 if(!D)D={L:{},log:{},v:1};
 const J=h=>U.josa(h);
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}push()};
 const rec=id=>D.L[id]||(D.L[id]={pass:0,stage:0,due:null,tests:[],g:{},n:0,ok:0});
 const unlocked=id=>{const i=ORDER.indexOf(id);return i===0||!!rec(ORDER[i-1]).pass};
 const dueList=()=>ORDER.filter(id=>{const r=D.L[id];return r&&r.pass&&r.due&&r.due<=today()});
@@ -171,9 +171,19 @@ function openLesson(id){
   if(id[0]==='P'){
     $('#app').innerHTML=J(`<div class="top"><button class="back" id="home">‹ 처음</button><div class="tt">${esc(L.title)}</div></div><div class="card center"><div class="big">🏁</div><h2>${esc(L.title)}</h2><p>앞에서 배운 강들이 섞여서 <b>${PARTN}문제</b> 나와요. <b>${Math.ceil(PARTN*PASS)}개 이상</b> 첫 번째에 맞히면 통과!</p>${r.tests.length?`<p class="sub">지난 기록: ${r.tests.slice(-3).map(t=>t.s+'/'+t.t).join(', ')}</p>`:''}<div class="nav c"><button class="btn" id="go">시작</button>${r.pass?'<button class="btn light" id="fr">섞어서 자유 연습</button>':''}</div></div>`);
     $('#home').onclick=goHome;$('#go').onclick=()=>start('test',id);if($('#fr'))$('#fr').onclick=()=>start('free',id);return}
-  if(!r.pass)return cards(id,0);
-  $('#app').innerHTML=J(`<div class="top"><button class="back" id="home">‹ 처음</button><div class="tt">${esc(num(id)+' '+L.title)}</div></div><div class="card center"><div class="big">✅</div><h2>통과한 강이에요</h2><p class="sub">시험 기록: ${r.tests.slice(-3).map(t=>t.s+'/'+t.t).join(', ')}</p><div class="nav c col"><button class="btn" id="fr">끝없이 연습하기</button><button class="btn light" id="cd">개념 다시 보기</button><button class="btn light" id="ts">통과 시험 다시 보기</button></div></div>`);
-  $('#home').onclick=goHome;$('#fr').onclick=()=>start('free',id);$('#cd').onclick=()=>cards(id,0);$('#ts').onclick=()=>start('test',id);
+  if(!r.pass)return video(id);
+  $('#app').innerHTML=J(`<div class="top"><button class="back" id="home">‹ 처음</button><div class="tt">${esc(num(id)+' '+L.title)}</div></div><div class="card center"><div class="big">✅</div><h2>통과한 강이에요</h2><p class="sub">시험 기록: ${r.tests.slice(-3).map(t=>t.s+'/'+t.t).join(', ')}</p><div class="nav c col"><button class="btn" id="fr">끝없이 연습하기</button><button class="btn light" id="vd">📺 강의 다시 보기</button><button class="btn light" id="cd">개념 다시 보기</button><button class="btn light" id="ts">통과 시험 다시 보기</button></div></div>`);
+  $('#home').onclick=goHome;$('#fr').onclick=()=>start('free',id);$('#cd').onclick=()=>cards(id,0);$('#vd').onclick=()=>video(id);$('#ts').onclick=()=>start('test',id);
+}
+function video(id){
+  const L=BY[id],r=rec(id),u=VIDEO[id];if(!u)return cards(id,0);
+  $('#app').innerHTML=J(`<div class="top"><button class="back" id="home">‹ 처음</button><div class="tt">${esc(num(id)+' '+L.title)}<small>1단계 · 강의 보기</small></div></div>
+  <div class="card center"><div class="big">📺</div><h2>먼저 선생님 강의를 봐요</h2><p>빠작 교재 ${num(id)} 동영상 강의예요. 끝까지 보고 돌아오면<br>개념 정리 → 끝까지 묻기 문제가 시작돼요.</p>
+  <div class="nav c col"><a class="btn" id="go" href="${u}" target="_blank" rel="noopener">▶ 강의 열기 (새 창)</a><button class="btn light" id="dn" ${r.vid?'':'disabled'}>${r.vid?'강의 다 봤어요 → 개념 정리':'강의를 열면 이 버튼이 켜져요'}</button></div>
+  ${r.vid?`<p class="sub">강의 본 날: ${r.vid.slice(5).replace('-','/')}</p>`:''}</div>`);
+  $('#home').onclick=goHome;
+  $('#go').onclick=()=>{r.vid=r.vid||today();save();const b=$('#dn');b.disabled=false;b.textContent='강의 다 봤어요 → 개념 정리'};
+  $('#dn').onclick=()=>cards(id,0);
 }
 function reviewFirst(){
   const due=dueList();
@@ -192,7 +202,9 @@ function goHome(){
   parts.forEach(([pt,ids])=>{h+=`<h3 class="ph">${pt}</h3><div class="grid">`;ids.forEach(id=>{const r=rec(id),u=unlocked(id);let st,cl;
     if(r.pass){st='✅ '+(r.tests.length?r.tests[r.tests.length-1].s+'/'+r.tests[r.tests.length-1].t:'');cl='done'}else if(u){st=curSet?'▶':'▶ 지금 할 차례';cl='now';curSet=true}else{st='🔒';cl='lock'}
     h+=`<button class="les ${cl}" data-id="${id}" ${u?'':'disabled'}><span class="no">${num(id)}</span><span class="nm">${esc(BY[id].title.replace(/^\d부 /,''))}</span><span class="st">${st}</span>${r.pass&&r.due?`<span class="dd">복습 ${r.due.slice(5).replace('-','/')}</span>`:''}</button>`});h+='</div>'});
+  h+=syncLine();
   $('#app').innerHTML=J(h);
+  if($('#login'))$('#login').onclick=login;
   document.querySelectorAll('.les').forEach(b=>b.onclick=()=>openLesson(b.dataset.id));
   if($('#rv'))$('#rv').onclick=()=>start('review',due[0]);
   $('#par').onclick=parent;
@@ -207,6 +219,28 @@ function parent(){
   $('#app').innerHTML=J(h);$('#home').onclick=goHome;
   let armed=false;$('#rs').onclick=()=>{if(!armed){armed=true;$('#rs').textContent='정말 지울까요? 한 번 더 누르면 지워져요';return}D={L:{},log:{},v:1};save();goHome()};
 }
+/* ─── 가족 앱으로 기록 보내기 (Firestore progress/kgram_{이메일}) ─── */
+let FB=null,ME='',ROLE='',pushT=0,synced=false;
+function canSync(){return FB&&ME&&ROLE&&ROLE!=='admin'}
+function summary(){
+  const lessons=ORDER.filter(id=>D.L[id]&&(D.L[id].n||D.L[id].pass||D.L[id].vid)).map(id=>{const r=D.L[id];
+    const weak=Object.entries(r.g||{}).filter(([g,v])=>v.n>=3&&v.ok/v.n<0.7).map(([g])=>{const G=BY[id].gens.find(x=>x.id===g);return G?G.name:g});
+    return {id,t:num(id)+' '+name(id),pass:!!r.pass,n:r.n||0,ok:r.ok||0,tests:(r.tests||[]).slice(-3).map(t=>t.s+'/'+t.t),weak,due:r.due||'',vid:r.vid||''}});
+  const cur=ORDER.find(id=>unlocked(id)&&!(D.L[id]&&D.L[id].pass));const days={};Object.keys(D.log).sort().slice(-21).forEach(d=>days[d]=D.log[d]);
+  return {kid:ME,at:Date.now(),cur:cur?num(cur)+' '+name(cur):'모두 통과',dueN:dueList().length,days,lessons,raw:JSON.stringify(D)};
+}
+function push(){if(!canSync()||!synced)return;clearTimeout(pushT);pushT=setTimeout(()=>{FB.FS.setDoc(FB.FS.doc(FB.db,'progress','kgram_'+ME),summary()).catch(e=>console.warn('kgram save',e&&e.code))},1500)}
+const totalN=x=>Object.values((x&&x.L)||{}).reduce((a,r)=>a+(r.n||0),0);
+async function pull(){try{const s=await FB.FS.getDoc(FB.FS.doc(FB.db,'progress','kgram_'+ME));if(s.exists()&&s.data().raw){const R=JSON.parse(s.data().raw);if(totalN(R)>totalN(D)){D=R;try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}}}catch(e){console.warn('kgram load',e&&e.code)}synced=true;push();if(!S)goHome()}
+function syncLine(){if(!FB)return '';if(!ME)return `<div class="sync">부모님 가족 앱에서 기록을 보려면 <button class="back" id="login">가족 계정으로 로그인</button></div>`;
+  if(ROLE==='admin')return `<div class="sync">부모 계정(${esc(ME)})이라 기록을 보내지 않아요. 지호 계정에서 풀어야 가족 앱에 기록이 가요.</div>`;
+  if(!ROLE)return `<div class="sync">${esc(ME)} 계정은 가족 목록에 없어요.</div>`;return `<div class="sync">☁️ 기록이 가족 앱으로 저장돼요 (${esc(ME)})</div>`}
+async function login(){try{await FB.AU.signInWithPopup(FB.auth,new FB.AU.GoogleAuthProvider())}catch(e){console.warn(e)}}
+(async()=>{const cfg=window.firebaseConfig;if(!cfg||!cfg.apiKey)return;try{const V='https://www.gstatic.com/firebasejs/10.12.2/';const A=await import(V+'firebase-app.js'),AU=await import(V+'firebase-auth.js'),FS=await import(V+'firebase-firestore.js');
+  const app=A.initializeApp(cfg);FB={AU,FS,auth:AU.getAuth(app),db:FS.getFirestore(app)};
+  AU.onAuthStateChanged(FB.auth,async u=>{ME=u?(u.email||'').toLowerCase():'';ROLE='';synced=false;
+    if(ME){try{const m=await FS.getDoc(FS.doc(FB.db,'members',ME));ROLE=m.exists()?(m.data().role||'kid'):''}catch(e){ROLE=''}}
+    if(canSync())await pull();else if(!S)goHome()})}catch(e){console.warn('firebase',e)}})();
 window.KGAPP={cur:()=>S&&S.cur,D:()=>D,start,goHome,BY,ORDER,gen};
 goHome();
 })();

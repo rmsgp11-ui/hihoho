@@ -399,7 +399,8 @@ const L16=posLesson('L16','감',[
  {p:'우리말 품사는 모두 몇 개인가요?',o:['9개','5개','7개'],a:0,h:'명·대·수·동·형·관·부·조·감',e:'9품사! 묶음으로는 5개(체언·용언·수식언·관계언·독립언).'}
 ])]);
 
+const VIDEO={L1:'https://qr.mdonga.com/21211/326971/FS_QR/BD_EL',L2:'https://qr.mdonga.com/21211/326972/FS_QR/BD_EL',L3:'https://qr.mdonga.com/21211/326973/FS_QR/BD_EL',L4:'https://qr.mdonga.com/21211/326974/FS_QR/BD_EL',L5:'https://qr.mdonga.com/21211/326975/FS_QR/BD_EL',L6:'https://qr.mdonga.com/21211/326976/FS_QR/BD_EL',L7:'https://qr.mdonga.com/21211/326977/FS_QR/BD_EL',L8:'https://qr.mdonga.com/21211/326978/FS_QR/BD_EL',L9:'https://qr.mdonga.com/21211/326979/FS_QR/BD_EL',L10:'https://qr.mdonga.com/21211/326980/FS_QR/BD_EL',L11:'https://qr.mdonga.com/21211/326981/FS_QR/BD_EL',L12:'https://qr.mdonga.com/21211/326982/FS_QR/BD_EL',L13:'https://qr.mdonga.com/21211/326983/FS_QR/BD_EL',L14:'https://qr.mdonga.com/21211/326984/FS_QR/BD_EL',L15:'https://qr.mdonga.com/21211/326985/FS_QR/BD_EL',L16:'https://qr.mdonga.com/21211/326986/FS_QR/BD_EL'}; // 빠작 교재 각 강 QR(동영상 강의) 주소
 const LESSONS=[L1,L2,L3,L4,L5,L6,L7,L8,L9,L10,L11,L12,L13,L14,L15,L16];
 const PARTS=[{id:'P1',part:1,title:'1부 실력 확인 (어휘)',from:['L1','L2','L3','L4','L5']},{id:'P2',part:2,title:'2부 실력 확인 (단어 형성)',from:['L6','L7']},{id:'P3',part:3,title:'3부 실력 확인 (품사)',from:['L8','L9','L10','L11','L12','L13','L14','L15','L16'],extra:[groupGen]}];
-window.KGL={LESSONS,PARTS,N,GROUP,P3,posGens,TOKS,SENTS,expTok,posTree};
+window.KGL={VIDEO,LESSONS,PARTS,N,GROUP,P3,posGens,TOKS,SENTS,expTok,posTree};
 })();

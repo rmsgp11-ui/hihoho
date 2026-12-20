@@ -297,7 +297,7 @@ window.famShop={ledger:async a=>{if(!isAdmin())return'not-admin';await ledAdd((A
   report:async o=>{if(!isAdmin())return'not-admin';const clean=a=>(Array.isArray(a)?a:[]).slice(0,40).map(x=>({n:String(x.n||'').slice(0,40),product:String(x.product||'').slice(0,80),price:+x.price||0,ok:!!x.ok}));
     await save('',D('fam','cart'),{shop:{at:Date.now(),coupang:clean(o&&o.coupang),kurly:clean(o&&o.kurly),total:+(o&&o.total)||0,notes:String((o&&o.notes)||'').slice(0,300)},req:null},true);return'saved'}};
 /* ---------- 새 버전 자동 받기 ---------- */
-const APPV='219';
+const APPV='220';
 window.addEventListener('error',e=>{try{toast('오류: '+String(e.message||e).slice(0,80))}catch(x){}});window.addEventListener('unhandledrejection',e=>{try{const r=e.reason;toast('오류: '+String((r&&(r.code||r.message))||r).slice(0,80))}catch(x){}});
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?ck='+Date.now(),{cache:'no-store'});const t=await r.text(),m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&!window.__rec&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],'1');location.reload()}}catch(e){}}
 setTimeout(checkUpdate,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(()=>{if(!document.hidden)checkUpdate()},10*60000);
@@ -1436,6 +1436,13 @@ function habitCard(K){const ws=monday(today()),h=habitFacts(K,ws),p=habitFacts(K
    ${h.missed.length?`<span class="small"><b>자주 놓친 약속:</b> ${h.missed.map(x=>`${esc(x.t)} ${x.done}/${x.n}`).join(', ')}</span>`:''}
    ${h.late.length?`<span class="small"><b>늦게 시작한 약속:</b> ${h.late.map(x=>`${esc(x.t)} (평균 ${x.avg}분 늦음)`).join(', ')}</span>`:''}
    ${h.moved.length?`<span class="small"><b>자주 미룬 약속:</b> ${h.moved.map(x=>`${esc(x.t)} ${x.moves}번`).join(', ')}</span>`:''}</section>`}
+function kgCard(K){ST.kg=ST.kg||{};if(!(K in ST.kg)){ST.kg[K]=0;F.FS.getDoc(D('progress','kgram_'+K)).then(s=>{ST.kg[K]=s.exists()?s.data():null;sched()}).catch(()=>{ST.kg[K]=null;sched()})}
+  const g=ST.kg[K];const link='<a class="small" href="kgrammar/" target="_blank">문법 앱 열기 ›</a>';
+  if(g===0)return '<section class="card" style="gap:6px"><h3>📚 국어 문법 (빠작 1~3부)</h3><span class="small mute">불러오는 중…</span></section>';
+  if(!g)return `<section class="card" style="gap:6px"><h3>📚 국어 문법 (빠작 1~3부)</h3><span class="small mute">아직 기록이 없어요. 아이 태블릿에서 문법 앱을 열고 가족 계정으로 로그인한 뒤 풀면 여기에 보여요.</span>${link}</section>`;
+  const t=today(),ds=g.days||{},td=ds[t]||{n:0,ok:0};let wn=0,wo=0;for(let i=0;i<7;i++){const x=ds[addDays(t,-i)];if(x){wn+=x.n;wo+=x.ok}}const pc=(o,n)=>n?Math.round(o/n*100)+'%':'-';
+  const rows=(g.lessons||[]).filter(l=>l.n||l.pass).map(l=>`<div class="rw" style="min-height:34px;align-items:flex-start;flex-wrap:wrap;gap:6px"><span class="nm" style="font-size:15px;font-family:'Gowun Dodum'">${l.pass?'✅':'…'} ${esc(l.t)}</span><span class="small">${l.n}문제 · 첫 시도 ${pc(l.ok,l.n)}${l.tests&&l.tests.length?' · 시험 '+esc(l.tests.join(', ')):''}${l.vid?' · 📺':''}</span>${l.weak&&l.weak.length?`<span class="small" style="color:var(--p);width:100%">약한 유형: ${esc(l.weak.join(', '))}</span>`:''}</div>`).join('');
+  return `<section class="card" style="gap:6px"><h3>📚 국어 문법 (빠작 1~3부)</h3><span class="small">지금 할 차례: <b>${esc(g.cur||'-')}</b>${g.dueN?` · 밀린 복습 <b style="color:var(--p)">${g.dueN}개</b>`:''}</span><span class="small">오늘 ${td.n}문제 (첫 시도 ${pc(td.ok,td.n)}) · 최근 7일 ${wn}문제 (첫 시도 ${pc(wo,wn)})</span>${rows||'<span class="small mute">아직 푼 강이 없어요.</span>'}<span class="small mute">첫 시도 정답률 = 힌트 없이 처음에 맞힌 비율. 통과 시험 80% 이상이어야 다음 강. 마지막 저장 ${new Date(g.at||0).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})}</span>${link}</section>`}
 function vLearn(){const ks=kids();if(!ks.length)return'<div class="card"><p style="margin:0">아이가 아직 등록되지 않았어요.</p></div>';
   if(!ks.includes(ST.selKid))ST.selKid=ks[0];const K=ST.selKid;loadLearn(K);const L=ST.learn[K]||{loading:1};
   const chips=`<div class="chips">${ks.map(k=>`<button class="chip ${k===K?'on':''}" data-a="selKid" data-k="${esc(k)}"><span class="dot" style="background:${color(k)}"></span>${esc(name(k))}</button>`).join('')}</div>`;
@@ -1446,6 +1453,7 @@ function vLearn(){const ks=kids();if(!ks.length)return'<div class="card"><p styl
    <p class="small mute" style="margin:0">${esc(name(K))}의 국어·수학 기록을 모아 Claude가 보호자용 피드백을 써요. 받은 피드백은 아래에 쌓여요.</p>
    <button class="btn" data-a="learnAI" ${L.ai||!any?'disabled':''}>${L.ai?'Claude 선생님이 기록을 읽는 중…':'새 피드백 받기'}</button>${L.aiErr?`<span class="small" style="color:var(--p)">피드백을 못 받았어요 (${esc(L.aiErr)}). 잠시 뒤 다시 눌러 주세요.</span>`:''}
    ${h[0]?fbCard(h[0],true):''}</div></details>
+  ${kgCard(K)}
   ${habitCard(K)}
   ${appSections(K,f,L)}
   ${h.length>1?`<section class="card"><h3>지난 피드백</h3><div class="list">${h.slice(1).map(x=>fbCard(x,ST.fbOpen===x.id)).join('')}</div></section>`:''}`}
