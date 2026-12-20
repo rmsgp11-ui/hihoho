@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0d202c">
+<title>지호 도형 한판</title>
+<link rel="icon" href="../icon-192.png">
+<script src="../../config.js"></script>
+<style>
+:root{--bg:#0d202c;--card:#172e3e;--card2:#1e3b48;--mint:#8df0cf;--mint2:#3b9b86;--peach:#ffcea0;--coral:#ff8f80;--ink:#eef9f7;--mute:#aec4ce;--line:#6badae40;font-family:system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;color:var(--ink);background:radial-gradient(ellipse at 90% 0,#255d6355,transparent 60%),radial-gradient(ellipse at 0 100%,#11645c22,transparent 50%),var(--bg)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid #6e8c9b55;background:#22404f;border-radius:13px;min-height:48px;padding:10px 18px;font-weight:750;transition:background .15s,transform .1s;-webkit-tap-highlight-color:transparent}
+button:hover{background:#2b4d5e}button:active{transform:translateY(1px)}button:disabled{opacity:.4;cursor:default}
+button:focus-visible,a:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+.primary{background:var(--mint);color:#113c37;border:0;box-shadow:0 3px 0 var(--mint2)}.primary:hover{background:#adffe2}
+.quiet{background:transparent}.wide{width:100%}
+header{max-width:1100px;margin:auto;padding:14px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #ffffff12}
+.brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:900;color:inherit;text-decoration:none}
+.brand i{font-style:normal;color:var(--mint);font-size:28px}
+.hdr-r{display:flex;gap:8px;align-items:center}
+.hdr-r a,.hdr-r button{font-size:13px;min-height:40px;padding:8px 12px;color:var(--mute);text-decoration:none;border:1px solid #6e8c9b55;border-radius:12px;background:transparent}
+main{max-width:1100px;margin:auto;padding:22px 20px 40px}
+h1{font-size:clamp(38px,6vw,62px);letter-spacing:-2px;line-height:1.1;margin:10px 0 12px}h1 em,h2 em{font-style:normal;color:var(--mint)}
+h2{font-size:26px;letter-spacing:-1px;margin:6px 0 14px;word-break:keep-all}h3{margin:0 0 10px;font-size:18px}
+p{line-height:1.65;color:var(--mute)}
+.eyebrow{color:#a9d6cf;font-size:11px;letter-spacing:2.5px;font-weight:800}
+.tiny{font-size:13px;color:var(--mute);line-height:1.6}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px}
+.hero{display:grid;grid-template-columns:1.1fr 1fr;gap:24px;align-items:center;margin-bottom:22px}
+.hero svg{width:100%;max-height:220px}
+.rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.room{display:grid;gap:8px;text-align:left;padding:18px;border-radius:20px;background:linear-gradient(140deg,#1e3b48,#162d3b);border:1px solid var(--line);min-height:170px;align-content:start}
+.room:hover{background:linear-gradient(140deg,#24485a,#1a3444);border-color:#8df0cf66}
+.room .ic{width:54px;height:54px}
+.room b{font-size:21px}.room small{color:var(--mute);font-weight:500;line-height:1.5}
+.room .unit{font-size:11px;letter-spacing:1.5px;color:var(--peach);font-weight:800}
+.badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.bd{font-size:11px;padding:3px 8px;border-radius:20px;background:#0d202c;border:1px solid #6e8c9b55;color:var(--mute);font-weight:700}
+.bd.on{color:#113c37;background:var(--mint);border:0}
+.topline{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.diff{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;border:0;padding:0;margin:14px 0}
+.diff label{cursor:pointer}.diff input{position:absolute;opacity:0}
+.diff span{display:grid;gap:4px;text-align:center;padding:14px 8px;border-radius:16px;border:1px solid #6e8c9b55;background:#12283550}
+.diff b{font-size:17px}.diff small{color:var(--mute);font-size:12px}
+.diff input:checked+span{border:2px solid var(--mint);background:#8df0cf18}
+.diff input:focus-visible+span{outline:3px solid var(--mint)}
+.note{line-height:1.9;color:#c9e5df;margin:12px 0;font-size:15px}.note b{color:#97f0d2}
+.play-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;font-size:14px;font-weight:750;flex-wrap:wrap}
+.play-head>div{display:flex;align-items:center;gap:14px}
+#clock{font-size:26px;font-variant-numeric:tabular-nums;color:#a8f4d8}#pen{color:#ffd5aa;font-size:13px}
+.steps{display:flex;gap:5px}.steps i{width:26px;height:8px;border-radius:5px;background:#ffffff1a}.steps i.done{background:var(--mint)}.steps i.cur{background:var(--peach)}
+.play{border:1px solid #6ba69a55;border-radius:24px;background:linear-gradient(130deg,#1e3b48,#152d3c);padding:18px;box-shadow:0 20px 50px #0002}
+.question{text-align:center;margin-bottom:12px}
+.question h2{font-size:24px;margin:6px 0;color:#f4fff9}
+.question p{margin:4px auto 8px;max-width:640px;color:#d6e9e4;word-break:keep-all}
+.fixed-note{display:inline-block;color:#ffddb7;background:#f3bd7610;border:1px solid #e8bc7740;border-radius:20px;padding:5px 12px;font-size:12px}
+.work{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:20px;align-items:start;max-width:900px;margin:auto}
+.board{display:block;width:100%;max-height:470px;aspect-ratio:1;background:radial-gradient(ellipse at 35% 20%,#f8fffb,#e4f1ed);border:1px solid #c1d9d0;border-radius:20px;touch-action:none;user-select:none;-webkit-user-select:none}
+.board.wide{aspect-ratio:auto}
+.gl{stroke:#a9c8bd;stroke-width:.9;opacity:.6}
+.shp{fill:#2bb7a72b;stroke:#178b83;stroke-width:4;stroke-linejoin:round;pointer-events:none}
+.gd{fill:#8da9a1}.vx{fill:#ffc997;stroke:#794e2c;stroke-width:2}.fixed .vx{fill:#3e6573;stroke:#ecfff6;stroke-width:3}
+.pt{cursor:pointer}.tt{fill:transparent}.pt.act .tt{fill:#ffaa6533;stroke:#c2853b;stroke-width:2}
+.plab{font-size:19px;font-weight:900;fill:#1c3a40;text-anchor:middle;pointer-events:none;paint-order:stroke;stroke:#f3fbf7;stroke-width:5px}
+.region{fill:#ffd36e33;stroke:#e0a53c;stroke-width:2;stroke-dasharray:7 5}
+.ctrl{display:grid;gap:10px}
+.conds{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.cond{width:100%;display:flex;gap:10px;align-items:center;text-align:left;font-size:14px;font-weight:600;padding:10px 12px;border-radius:14px;min-height:46px;background:#10263399;border:1px solid #6e8c9b55;line-height:1.4}
+.cond .bx{flex:none;width:24px;height:24px;border-radius:8px;border:2px solid #8fb3bd;display:grid;place-items:center;font-size:15px}
+.cond.on{border-color:var(--mint);background:#8df0cf14}.cond.on .bx{background:var(--mint);border-color:var(--mint);color:#113c37}
+.cond.bad{border-color:var(--coral);background:#ff8f8018;animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>button{flex:1}
+.mode{display:grid;grid-template-columns:1fr 1fr;gap:6px}.mode button{font-size:13px;min-height:40px;padding:6px}.mode .sel{background:#8df0cf22;border-color:var(--mint)}
+.edit button{font-size:13px;min-height:42px;padding:6px 8px}
+.hint{font-size:14px;line-height:1.6;color:#ffe0c2;background:#ff8f8014;border:1px solid #ff8f8055;border-radius:14px;padding:10px 12px}
+.hint.ok{color:#c9ffe9;background:#8df0cf14;border-color:#8df0cf55}
+.combo{font-size:12px;color:var(--mute);text-align:center}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.pad button{font-size:22px;min-height:54px}
+.disp{font-size:38px;font-weight:900;text-align:center;padding:10px;border-radius:16px;background:#0d202c;border:2px solid #6e8c9b77;font-variant-numeric:tabular-nums;min-height:70px}
+.disp.empty{color:#5d7b86}
+.cellg rect.c{fill:#ffffff;stroke:#bcd4cc;stroke-width:1}
+.cellg rect.on{fill:#2bb7a7;stroke:#11756e}
+.cellg rect.ghost{fill:#2bb7a733;stroke:#178b83;stroke-dasharray:5 4}
+.cellg rect.sol{fill:#ffc99755;stroke:#c2853b}
+.orig rect{fill:#ffb072;stroke:#a35b23;stroke-width:1.5}
+.ydot{fill:#ffe14d;stroke:#7a5a00;stroke-width:2}
+.figwrap{display:grid;gap:12px}.figwrap.two{grid-template-columns:1fr 1.35fr;align-items:start}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(30px);opacity:0;background:#102733;border:1px solid var(--mint);color:var(--ink);padding:12px 18px;border-radius:14px;font-weight:700;transition:.25s;z-index:50;max-width:90vw;text-align:center;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#impact{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:40;opacity:0}
+#impact.show{animation:pop .9s ease-out}
+#impact div{background:#0d202ce6;border:2px solid var(--mint);border-radius:24px;padding:20px 30px;text-align:center;font-size:28px;font-weight:900;color:var(--mint)}
+#impact small{display:block;font-size:15px;color:var(--ink);margin-top:6px;font-weight:600}
+@keyframes pop{0%{opacity:0;transform:scale(.7)}20%{opacity:1;transform:scale(1.05)}70%{opacity:1}100%{opacity:0;transform:scale(1)}}
+.res{display:grid;grid-template-columns:320px 1fr;gap:18px}
+.tierbox{text-align:center;display:grid;justify-items:center;gap:6px}
+.tierbox svg{width:120px;height:120px}
+.big{font-size:44px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--mint)}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:9px 6px;border-bottom:1px solid #ffffff14;text-align:left}th{color:var(--mute);font-weight:700;font-size:12px}
+.stat{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:10px 0}
+.stat div{background:#10263399;border:1px solid #6e8c9b44;border-radius:14px;padding:12px}.stat b{display:block;font-size:24px;color:var(--mint)}
+.warn{color:#ffd5aa}
+footer{text-align:center;color:#7f9aa5;font-size:12px;padding:20px}
+@media (max-width:760px){.figwrap.two{grid-template-columns:1fr}.hero{grid-template-columns:1fr}.hero svg{max-height:150px}.work{grid-template-columns:1fr}.res{grid-template-columns:1fr}header{padding:12px 14px}main{padding:16px 12px 30px}.play{padding:12px}.question h2{font-size:21px}}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="./" aria-label="한판 처음 화면"><i>◇</i> 지호 도형 한판</a>
+  <div class="hdr-r"><button id="snd" aria-pressed="true">🔊 소리</button><a href="../">← 도형교실</a></div>
+</header>
+<main id="app"><p>불러오는 중…</p></main>
+<div id="impact" aria-live="polite"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<footer>생각은 정확하게, 도전은 즐겁게 · 4학년 도형 단원 한판</footer>
+<script>
+{
+/* ================= 기본 도구 ================= */
+const $=s=>document.querySelector(s);
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rad=d=>d*Math.PI/180;
+const fmt=n=>{n=Math.max(0,Math.floor(n));return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')};
+const fmt2=n=>fmt(n)+'.'+String(Math.floor(n*10)%10);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const KL='ㄱㄴㄷㄹㅁㅂㅅㅇ';
+let toastT;
+function toast(s){const el=$('#toast');el.textContent=s;el.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),3200)}
+
+/* ================= 소리 ================= */
+const SND={on:localStorage.getItem('hanpan-snd')!=='0',ctx:null};
+function tone(f,t0,d,type,vol){if(!SND.on)return;try{SND.ctx=SND.ctx||new (window.AudioContext||window.webkitAudioContext)();const c=SND.ctx,o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(0,c.currentTime+t0);g.gain.linearRampToValueAtTime(vol||.12,c.currentTime+t0+.01);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+t0+d);o.connect(g);g.connect(c.destination);o.start(c.currentTime+t0);o.stop(c.currentTime+t0+d+.05)}catch(e){}}
+const sfx={ok(){[523,659,784,1046].forEach((f,i)=>tone(f,i*.07,.22,'triangle'))},no(){tone(196,0,.25,'sawtooth',.07);tone(165,.12,.3,'sawtooth',.06)},tap(){tone(880,0,.05,'sine',.05)},end(){[523,659,784,659,784,1046].forEach((f,i)=>tone(f,i*.11,.3,'triangle'))}};
+function paintSnd(){const b=$('#snd');b.textContent=SND.on?'🔊 소리':'🔇 소리';b.setAttribute('aria-pressed',String(SND.on))}
+$('#snd').onclick=()=>{SND.on=!SND.on;localStorage.setItem('hanpan-snd',SND.on?'1':'0');paintSnd();sfx.tap()};paintSnd();
+
+/* ================= 기하 ================= */
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],cr=(a,b)=>a[0]*b[1]-a[1]*b[0],dt=(a,b)=>a[0]*b[0]+a[1]*b[1],L2=v=>dt(v,v);
+const rot=v=>[-v[1],v[0]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(v,k)=>[v[0]*k,v[1]*k];
+const orient=(a,b,c)=>Math.sign(cr(sub(b,a),sub(c,a)));
+const onSeg=(a,b,p)=>Math.min(a[0],b[0])<=p[0]&&p[0]<=Math.max(a[0],b[0])&&Math.min(a[1],b[1])<=p[1]&&p[1]<=Math.max(a[1],b[1]);
+function segX(a,b,c,d){const o1=orient(a,b,c),o2=orient(a,b,d),o3=orient(c,d,a),o4=orient(c,d,b);
+  if(o1&&o2&&o3&&o4)return o1!==o2&&o3!==o4;
+  return(!o1&&onSeg(a,b,c))||(!o2&&onSeg(a,b,d))||(!o3&&onSeg(c,d,a))||(!o4&&onSeg(c,d,b))}
+function polyOK(P){const n=P.length;const keys=new Set(P.map(p=>p.join()));if(keys.size<n)return false;
+  for(let i=0;i<n;i++){const a=P[(i+n-1)%n],b=P[i],c=P[(i+1)%n];if(cr(sub(b,a),sub(c,b))===0)return false}
+  if(n===4&&(segX(P[0],P[1],P[2],P[3])||segX(P[1],P[2],P[3],P[0])))return false;return true}
+const inGrid=P=>P.every(p=>p[0]>=0&&p[0]<=6&&p[1]>=0&&p[1]<=6);
+const axisV=v=>v[0]===0||v[1]===0;
+
+/* ---- 사각형 ---- */
+function quadF(P){const[A,B,C,D]=P,AB=sub(B,A),BC=sub(C,B),CD=sub(D,C),DA=sub(A,D);const ls=[AB,BC,CD,DA].map(L2);
+  const rt=[[DA,AB],[AB,BC],[BC,CD],[CD,DA]].map(([u,v])=>dt(u,v)===0);
+  return{ok:polyOK(P),p1:cr(AB,CD)===0,p2:cr(BC,DA)===0,eq4:ls.every(x=>x===ls[0]),all90:rt.every(x=>x),any90:rt.some(x=>x),noAxis:[AB,BC,CD,DA].every(v=>!axisV(v))}}
+const QC={
+  ok:{t:'네 변으로 둘러싸인 사각형 (변이 꼬이지 않게)',f:F=>F.ok,h:'변끼리 엇갈려 꼬였거나, 세 점이 한 줄에 있어요. 꼭짓점을 ㄱ→ㄴ→ㄷ→ㄹ 순서로 한 바퀴 돌아가며 이어 봐요.'},
+  trap:{t:'평행한 변이 한 쌍이라도 있어요',f:F=>F.ok&&(F.p1||F.p2),h:'마주 보는 두 변 중 한 쌍이라도 기울기(가로 몇 칸·세로 몇 칸)가 같아야 평행해요.'},
+  one:{t:'평행한 변은 딱 한 쌍 (평행사변형은 안 돼요)',f:F=>F.ok&&(F.p1!==F.p2),h:'두 쌍이 다 평행하면 평행사변형이에요. 한 쌍만 평행하게 만들어요.'},
+  pAB:{t:'변 ㄱㄴ과 변 ㄹㄷ이 평행해요',f:F=>F.ok&&F.p1,h:'변 ㄱㄴ이 가로·세로로 몇 칸 가는지 세고, 변 ㄹㄷ도 같은 방향으로 같은 비율로 가게 해요.'},
+  pBC:{t:'변 ㄴㄷ과 변 ㄱㄹ이 평행해요',f:F=>F.ok&&F.p2,h:'변 ㄴㄷ과 변 ㄱㄹ이 같은 기울기인지 칸 수로 확인해요.'},
+  eq4:{t:'네 변의 길이가 모두 같아요',f:F=>F.ok&&F.eq4,h:'비스듬한 변은 가로 칸·세로 칸 수로 길이를 비교해요. (가로2·세로1)과 (가로1·세로2)는 길이가 같아요.'},
+  r4:{t:'네 각이 모두 직각이에요',f:F=>F.ok&&F.all90,h:'한 변을 90° 돌린 방향으로 다음 변이 가야 직각이에요. (가로2·세로1) ↔ (가로1·세로2 반대 방향)'},
+  no90:{t:'직각인 각은 하나도 없어요',f:F=>F.ok&&!F.any90,h:'직각이 하나라도 있으면 안 돼요. 꼭짓점 하나를 옆으로 옮겨 비스듬하게 만들어요.'},
+  noEq:{t:'네 변의 길이가 다 같지는 않아요',f:F=>F.ok&&!F.eq4,h:'네 변이 모두 같으면 마름모(또는 정사각형)예요. 한 쌍을 더 길게 만들어요.'},
+  noAxis:{t:'변이 모눈의 가로·세로줄과 나란하지 않아요',f:F=>F.ok&&F.noAxis,h:'똑바로 선 정사각형 말고, 비스듬히 기울어진 정사각형을 만들어요.'}
+};
+const QT={
+  trap:{n:'사다리꼴',c:['ok','trap'],note:'평행한 변이 한 쌍이라도 있으면 사다리꼴!'},
+  trap1:{n:'평행사변형이 아닌 사다리꼴',c:['ok','one'],note:'평행한 변이 딱 한 쌍!'},
+  para:{n:'평행사변형',c:['ok','pAB','pBC'],note:'마주 보는 두 쌍의 변이 평행!'},
+  paraOnly:{n:'직사각형도 마름모도 아닌 평행사변형',c:['ok','pAB','pBC','no90','noEq'],note:'평행 두 쌍, 직각 없음, 변 길이 다름!'},
+  rhomb:{n:'마름모',c:['ok','eq4'],note:'네 변의 길이가 같아요!'},
+  rhombOnly:{n:'정사각형이 아닌 마름모',c:['ok','eq4','no90'],note:'네 변이 같고 직각은 없어요!'},
+  rect:{n:'직사각형',c:['ok','r4'],note:'네 각이 모두 직각!'},
+  rectOnly:{n:'정사각형이 아닌 직사각형',c:['ok','r4','noEq'],note:'네 각이 직각, 변 길이는 달라요!'},
+  sq:{n:'정사각형',c:['ok','eq4','r4'],note:'네 변이 같고 네 각이 직각!'},
+  sqTilt:{n:'비스듬한 정사각형',c:['ok','eq4','r4','noAxis'],note:'기울어져도 정사각형!'}
+};
+function quadBuild(type,diff){
+  let u,w,P;const tilt=diff==='hard';
+  switch(type){
+    case 'sq':{const a=R(2,4);u=[a,0];w=[0,a];break}
+    case 'sqTilt':{u=[R(1,3),R(1,2)];w=rot(u);break}
+    case 'rect':case 'rectOnly':{if(tilt){u=pick([[1,1],[2,1],[1,2]]);w=mul(rot(u),pick([2,3]));if(L2(w)>25)w=mul(rot(u),2)}else{u=[R(2,5),0];w=[0,R(1,4)];if(type==='rectOnly'&&u[0]===w[1])w[1]=w[1]===1?2:w[1]-1}break}
+    case 'para':case 'paraOnly':{if(tilt){u=[R(2,3),pick([-1,1])];w=[pick([-1,1,2]),R(2,3)]}else{u=[R(2,4),0];w=[pick([-2,-1,1,2]),R(2,3)]}break}
+    case 'rhomb':case 'rhombOnly':{if(tilt){const a=R(1,3);let b=R(1,3);if(a===b)b=a===3?1:a+1;u=[a,b];w=[b,a]}else{const a=R(1,3);let b=R(1,3);if(type==='rhombOnly'&&a===b)b=a===3?2:a+1;u=[a,b];w=[-a,b]}break}
+    case 'trap':case 'trap1':{if(tilt){const d=pick([[1,1],[1,-1],[2,1]]),k=R(1,2),m=k+R(1,2),e=pick([[0,2],[1,3],[-1,2],[2,0]]);if(cr(d,e)===0)return null;const A=[0,0],B=mul(d,k),D=e,C=add(e,mul(d,m));P=[A,B,C,D]}else{const k=R(2,4);let m=R(1,5);if(m===k)m=k+1;const s=R(-1,2),h=R(2,4);P=[[0,0],[k,0],[s+m,h],[s,h]]}break}
+  }
+  if(!P)P=[[0,0],u,add(u,w),w];
+  if(Math.random()<.5)P=[P[0],P[3],P[2],P[1]];
+  const sh=R(0,3);P=P.slice(sh).concat(P.slice(0,sh));
+  const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),mx=Math.min(...xs),my=Math.min(...ys),W=Math.max(...xs)-mx,H=Math.max(...ys)-my;
+  if(W>6||H>6)return null;const ox=R(0,6-W)-mx,oy=R(0,6-H)-my;return P.map(p=>[p[0]+ox,p[1]+oy])}
+
+/* ---- 삼각형 ---- */
+function triF(P){const[A,B,C]=P,a=L2(sub(B,C)),b=L2(sub(A,C)),c=L2(sub(A,B));
+  const ang=[dt(sub(B,A),sub(C,A)),dt(sub(A,B),sub(C,B)),dt(sub(A,C),sub(B,C))];
+  const ok=new Set(P.map(p=>p.join())).size===3&&orient(A,B,C)!==0;
+  const eqPairs=[[c,b,[sub(B,A),sub(C,A)]],[c,a,[sub(A,B),sub(C,B)]],[b,a,[sub(A,C),sub(B,C)]]];
+  return{ok,iso:a===b||b===c||a===c,sca:a!==b&&b!==c&&a!==c,right:ang.some(x=>x===0),obt:ang.some(x=>x<0),acute:ang.every(x=>x>0),
+    isoTilt:eqPairs.some(([x,y,vs])=>x===y&&vs.every(v=>!axisV(v)))}}
+const TC={
+  ok:{t:'세 점이 한 직선 위에 있지 않아요',f:F=>F.ok,h:'세 점이 한 줄로 서 있으면 삼각형이 안 돼요.'},
+  iso:{t:'두 변의 길이가 같아요',f:F=>F.ok&&F.iso,h:'꼭짓점에서 두 변이 가로·세로로 같은 칸 수만큼 가게 해 봐요.'},
+  sca:{t:'세 변의 길이가 모두 달라요',f:F=>F.ok&&F.sca,h:'길이가 같은 변이 있어요. 한 점을 한 칸 옮겨 길이를 다르게 해요.'},
+  right:{t:'한 각이 직각이에요',f:F=>F.ok&&F.right,h:'모눈의 가로줄과 세로줄이 만나는 곳은 직각이에요. 비스듬하면 (가로2·세로1)⊥(가로1·세로2)처럼 맞춰요.'},
+  obt:{t:'한 각이 둔각이에요 (90°보다 커요)',f:F=>F.ok&&F.obt,h:'한 꼭짓점이 납작하게 벌어지도록 점을 멀리 옆으로 옮겨요.'},
+  acute:{t:'세 각이 모두 예각이에요 (90°보다 작아요)',f:F=>F.ok&&F.acute,h:'직각이나 둔각인 각이 있어요. 뾰족한 꼭짓점을 더 위로 올려 봐요.'},
+  isoTilt:{t:'길이가 같은 두 변이 모두 비스듬해요',f:F=>F.ok&&F.isoTilt,h:'가로·세로줄 위의 변 말고, 기울어진 두 변의 길이를 같게 해요.'}
+};
+const TT={
+  right:{n:'직각삼각형',c:['ok','right'],note:'한 각이 직각!'},
+  obt:{n:'둔각삼각형',c:['ok','obt'],note:'한 각이 둔각!'},
+  acute:{n:'예각삼각형',c:['ok','acute'],note:'세 각이 모두 예각!'},
+  iso:{n:'이등변삼각형',c:['ok','iso'],note:'두 변의 길이가 같아요!'},
+  rightIso:{n:'직각이등변삼각형',c:['ok','iso','right'],note:'직각 + 두 변 같음!'},
+  obtIso:{n:'둔각이면서 이등변인 삼각형',c:['ok','iso','obt'],note:'둔각 + 두 변 같음!'},
+  acuteIso:{n:'예각이면서 이등변인 삼각형',c:['ok','iso','acute'],note:'예각 + 두 변 같음!'},
+  scaRight:{n:'세 변이 모두 다른 직각삼각형',c:['ok','sca','right'],note:'직각 + 세 변 다름!'},
+  scaObt:{n:'세 변이 모두 다른 둔각삼각형',c:['ok','sca','obt'],note:'둔각 + 세 변 다름!'},
+  isoTilt:{n:'비스듬한 이등변삼각형',c:['ok','isoTilt'],note:'기울어진 두 변이 같아요!'}
+};
+function triBuild(type){const T=TT[type];for(let t=0;t<30000;t++){const P=[[R(0,6),R(0,6)],[R(0,6),R(0,6)],[R(0,6),R(0,6)]];if(P.some((p,i)=>L2(sub(p,P[(i+1)%3]))<4))continue;const F=triF(P);if(T.c.every(k=>TC[k].f(F)))return P}return null}
+
+/* ---- 점판 문제 공통 ---- */
+function rulesOf(q){const C=q.kind==='tri'?TC:QC,T=q.kind==='tri'?TT:QT;const list=T[q.type].c.map(k=>({t:C[k].t,h:C[k].h,f:P=>C[k].f(q.kind==='tri'?triF(P):quadF(P))}));
+  if(q.region){const r=q.region,m=q.region.m;list.push({t:`점 ${KL[m]}은 노란 점선 칸 안에 있어요`,h:'노란 점선 상자 안의 점으로 옮겨야 해요.',f:P=>P[m][0]>=r.x0&&P[m][0]<=r.x1&&P[m][1]>=r.y0&&P[m][1]<=r.y1})}return list}
+const solved=(q,P)=>rulesOf(q).every(r=>r.f(P));
+function geoQ(kind,type,diff,nMove,region){
+  for(let t=0;t<400;t++){const tgt=kind==='tri'?triBuild(type):quadBuild(type,diff);if(!tgt)continue;
+    const q={kind,type,target:tgt,region:null};if(!solved(q,tgt))continue;
+    const n=tgt.length,mv=shuf([...Array(n).keys()]).slice(0,nMove).sort();
+    if(region){const m=pick(mv),[tx,ty]=tgt[m];const x0=Math.max(0,tx-R(0,1)),y0=Math.max(0,ty-R(0,1));q.region={m,x0,y0,x1:Math.min(6,x0+R(1,2)),y1:Math.min(6,y0+R(1,2))};if(tx>q.region.x1||ty>q.region.y1)continue}
+    let start=null;for(let k=0;k<300&&!start;k++){const P=tgt.map(p=>p.slice());for(const m of mv){P[m]=[R(0,6),R(0,6)]}
+      if(new Set(P.map(p=>p.join())).size<n)continue;if(mv.some(m=>P[m].join()===tgt[m].join()))continue;if(solved(q,P))continue;start=P}
+    if(!start)continue;
+    q.fixed=[...Array(n).keys()].filter(i=>!mv.includes(i));q.start=start;
+    const T=kind==='tri'?TT:QT;q.title=T[type].n+' 만들기';q.note=T[type].note;
+    q.desc=`점 ${mv.map(i=>KL[i]).join('과 점 ')}을 옮겨서 ${T[type].n}을 만들어요.`;
+    return q}
+  return null}
+
+/* ================= 각도 ================= */
+const PC={x:220,y:250,r:180};
+const pp=(deg,r)=>[PC.x+r*Math.cos(rad(deg)),PC.y-r*Math.sin(rad(deg))];
+function protractor(){let s=`<path d="M${PC.x-PC.r} ${PC.y}A${PC.r} ${PC.r} 0 0 1 ${PC.x+PC.r} ${PC.y}Z" fill="#dff3ff" fill-opacity=".85" stroke="#4a7fa5" stroke-width="2"/>`;
+  s+=`<path d="M${PC.x-95} ${PC.y}A95 95 0 0 1 ${PC.x+95} ${PC.y}" fill="none" stroke="#4a7fa5" stroke-width="1.2"/>`;
+  for(let d=0;d<=180;d++){const L=d%10===0?16:d%5===0?11:6;const[a,b]=pp(d,PC.r),[c,e]=pp(d,PC.r-L);s+=`<line x1="${a}" y1="${b}" x2="${c}" y2="${e}" stroke="#335f80" stroke-width="${d%10===0?1.6:.8}"/>`}
+  for(let d=0;d<=180;d+=10){const[a,b]=pp(d,PC.r-28),[c,e]=pp(d,PC.r-52);s+=`<text x="${a}" y="${b+4}" font-size="12" text-anchor="middle" fill="#1f5fbf" font-weight="700">${180-d}</text><text x="${c}" y="${e+4}" font-size="11" text-anchor="middle" fill="#b2482f" font-weight="700">${d}</text>`}
+  s+=`<line x1="${PC.x-PC.r}" y1="${PC.y}" x2="${PC.x+PC.r}" y2="${PC.y}" stroke="#335f80" stroke-width="2"/><circle cx="${PC.x}" cy="${PC.y}" r="4" fill="#335f80"/>`;return s}
+function ray(deg,cls){const[x,y]=pp(deg,205);return`<line x1="${PC.x}" y1="${PC.y}" x2="${x}" y2="${y}" stroke="${cls||'#d1495b'}" stroke-width="5" stroke-linecap="round"/>`}
+function arc(a1,a2,r,col){const lo=Math.min(a1,a2),hi=Math.max(a1,a2);if(hi-lo<1)return'';const[x1,y1]=pp(lo,r),[x2,y2]=pp(hi,r);return`<path d="M${PC.x} ${PC.y}L${x1} ${y1}A${r} ${r} 0 0 0 ${x2} ${y2}Z" fill="${col||'#ffb07255'}" stroke="none"/>`}
+function readQ(diff,variant){let base,a,r1,r2;
+  if(variant==='off'){a=R(5,24)*5;r1=R(1,Math.floor((180-a)/5)-1)*5;r2=r1+a;base=null}
+  else{base=variant==='left'?'left':variant==='right'?'right':pick(['left','right']);a=diff==='easy'?R(2,16)*10:R(3,33)*5;if(a===90)a=95;r1=base==='right'?0:180;r2=base==='right'?a:180-a}
+  return{kind:'read',ans:a,r1,r2,base,title:'각도기로 각도 읽기',desc:base?`각도기의 중심과 0°선에 한 변을 맞췄어요. 빨간 두 변이 만드는 각은 몇 도일까요?`:'두 변 모두 0°에 있지 않아요. 각 변이 가리키는 눈금을 읽고 각도를 구해요.',
+    hint:base?`변 하나가 ${base==='right'?'오른쪽':'왼쪽'} 0°에 맞춰져 있어요. 그 0°에서 시작하는 ${base==='right'?'안쪽 빨간':'바깥쪽 파란'} 눈금을 따라 읽어요.`:'같은 줄의 눈금으로 두 변을 각각 읽고, 큰 수에서 작은 수를 빼요.',
+    trap:base?180-a:null,trapMsg:'안쪽 눈금과 바깥쪽 눈금을 바꿔 읽었어요! 0°가 어느 쪽에 있는지부터 봐요.'}}
+function makeQ(diff){const base=pick(['left','right']);let a=R(2,34)*5;if(a===90)a=R(1,8)*10+5;
+  return{kind:'make',ans:a,base,showP:diff!=='hard',tol:diff==='hard'?10:0,title:diff==='hard'?'각도기 없이 각 만들기 (어림)':'각도기로 각 만들기',
+    desc:`빨간 변을 끌어서 ${a}°인 각을 만들어요.${diff==='hard'?' 각도기가 없어요! 앞뒤 10° 안이면 정답.':''}`,hint:diff==='hard'?'먼저 직각(90°)이 어디인지 떠올리고, 그보다 큰지 작은지 정해요. 직각의 반은 45°예요.':`${base==='right'?'오른쪽':'왼쪽'} 0°에서 시작하는 ${base==='right'?'안쪽 빨간':'바깥쪽 파란'} 눈금으로 ${a}을 찾아요.`}}
+function triPts(A,B){const C=180-A-B,c=260;const b=c*Math.sin(rad(B))/Math.sin(rad(C));const P0=[0,0],P1=[c,0],P2=[b*Math.cos(rad(A)),-b*Math.sin(rad(A))];return[P0,P1,P2]}
+function fitPts(P,W,H,pad){const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]);const mx=Math.min(...xs),Mx=Math.max(...xs),my=Math.min(...ys),My=Math.max(...ys);const k=Math.min((W-2*pad)/(Mx-mx||1),(H-2*pad)/(My-my||1));const ox=(W-(Mx-mx)*k)/2,oy=(H-(My-my)*k)/2;return P.map(p=>[ox+(p[0]-mx)*k,oy+(p[1]-my)*k])}
+function angLabel(P,i,txt,col){const n=P.length,v=P[i],a=P[(i+n-1)%n],b=P[(i+1)%n];const u1=sub(a,v),u2=sub(b,v);const l1=Math.hypot(...u1),l2=Math.hypot(...u2);const bis=[u1[0]/l1+u2[0]/l2,u1[1]/l1+u2[1]/l2],bl=Math.hypot(...bis)||1;const d=34;const x=v[0]+bis[0]/bl*d,y=v[1]+bis[1]/bl*d;return`<text x="${x}" y="${y+6}" text-anchor="middle" font-size="18" font-weight="800" fill="${col||'#1d3f5c'}">${txt}</text>`}
+function polyFig(P,labels,extra,pad){const W=440,H=300;const Q=fitPts(P,W,H,pad||50);let s=`<svg class="board wide" viewBox="0 0 ${W} ${H}" role="img"><polygon points="${Q.map(p=>p.join(',')).join(' ')}" fill="#2bb7a722" stroke="#178b83" stroke-width="3.5" stroke-linejoin="round"/>`;
+  labels.forEach((t,i)=>{if(t!=null)s+=angLabel(Q,i,t,t==='?'?'#d1495b':'#1d3f5c')});return s+(extra?extra(Q):'')+'</svg>'}
+function calcQ(diff,kind){let q;
+  switch(kind){
+    case 'sum':{const a=R(3,10)*5;let b=R(3,10)*5;if(b===a)b=a===50?35:a+5;const op=Math.random()<.5?'+':'-';const[x,y]=op==='-'&&a<b?[b,a]:[a,b];
+      q={ans:op==='+'?x+y:x-y,title:'각도의 '+(op==='+'?'합':'차'),desc:`${x}° ${op} ${y}° 는 몇 도일까요?`,hint:'각도의 합과 차는 자연수처럼 계산하고 단위 °를 붙여요.',fig:''};break}
+    case 'line':{const a=R(4,32)*5;q={ans:180-a,title:'일직선 위의 각',desc:'두 각이 일직선 위에 나란히 있어요. ?는 몇 도일까요?',hint:'일직선은 180°예요. 180°에서 아는 각을 빼요.',
+      fig:(()=>{const c=[220,200];const e=[c[0]+170*Math.cos(rad(a)),c[1]-170*Math.sin(rad(a))];return`<svg class="board wide" viewBox="0 0 440 260"><line x1="30" y1="200" x2="410" y2="200" stroke="#178b83" stroke-width="4"/><line x1="220" y1="200" x2="${e[0]}" y2="${e[1]}" stroke="#178b83" stroke-width="4"/><text x="${220+60*Math.cos(rad(a/2))}" y="${200-60*Math.sin(rad(a/2))+6}" font-size="18" font-weight="800" fill="#1d3f5c" text-anchor="middle">${a}°</text><text x="${220+60*Math.cos(rad((a+180)/2))}" y="${200-60*Math.sin(rad((a+180)/2))+6}" font-size="20" font-weight="900" fill="#d1495b" text-anchor="middle">?</text></svg>`})()};break}
+    case 'tri':{const A=R(6,16)*5,B=R(5,Math.min(16,(170-A)/5))*5,C=180-A-B;const unk=R(0,2);const ang=[A,B,C];const P=triPts(A,B);
+      q={ans:ang[unk],title:'삼각형의 세 각',desc:'삼각형에서 ?의 각도를 구해요.',hint:'삼각형의 세 각을 모두 더하면 180°예요.',fig:polyFig(P,ang.map((x,i)=>i===unk?'?':x+'°'))};break}
+    case 'quad':{let a=[];for(let t=0;t<99;t++){a=[R(12,30)*5,R(12,30)*5,R(12,30)*5];const d=360-a[0]-a[1]-a[2];if(d>=50&&d<=160){a.push(d);break}}const unk=R(0,3);
+      q={ans:a[unk],title:'사각형의 네 각',desc:'사각형에서 ?의 각도를 구해요. (그림은 실제 각도와 다를 수 있어요)',hint:'사각형의 네 각을 모두 더하면 360°예요. (삼각형 2개 = 180° × 2)',fig:polyFig([[0,0],[300,0],[250,-170],[40,-150]],a.map((x,i)=>i===unk?'?':x+'°'))};break}
+    case 'ext':{const A=R(7,14)*5,B=R(7,Math.min(16,(160-A)/5))*5,C=180-A-B;const P=triPts(A,B);
+      q={ans:A+C,title:'삼각형 밖의 각',desc:'삼각형의 한 변을 늘였어요. ?의 각도를 구해요.',hint:'?와 그 옆 삼각형 안의 각을 합치면 일직선(180°)이에요. 안의 각을 먼저 구해요.',
+        fig:polyFig(P,[A+'°',null,C+'°'],Q=>{const[p0,p1]=[Q[0],Q[1]];const dir=sub(p1,p0),l=Math.hypot(...dir),e=[p1[0]+dir[0]/l*70,p1[1]+dir[1]/l*70];const v2=sub(Q[2],p1),l2=Math.hypot(...v2);const bis=[dir[0]/l+v2[0]/l2,dir[1]/l+v2[1]/l2],bl=Math.hypot(...bis);
+          return`<line x1="${p1[0]}" y1="${p1[1]}" x2="${e[0]}" y2="${e[1]}" stroke="#178b83" stroke-width="3.5" stroke-dasharray="8 6"/><text x="${p1[0]+bis[0]/bl*38}" y="${p1[1]+bis[1]/bl*38+6}" font-size="20" font-weight="900" fill="#d1495b" text-anchor="middle">?</text>`},95)};break}
+    case 'iso':{const top=R(4,16)*10;const base=(180-top)/2;const P=triPts(base,base);const askTop=Math.random()<.4;
+      q={ans:askTop?top:base,title:'이등변삼각형의 각',desc:`두 변의 길이가 같은 이등변삼각형이에요. ?의 각도를 구해요.`,hint:'이등변삼각형은 두 밑각의 크기가 같아요. 세 각의 합 180°도 함께 써요.',
+        fig:polyFig(P,askTop?[base+'°',null,'?']:[null,'?',top+'°'],Q=>{const m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];const t=(a,b)=>{const c=m(a,b),d=sub(b,a),l=Math.hypot(...d),n=[-d[1]/l*9,d[0]/l*9];return`<line x1="${c[0]-n[0]}" y1="${c[1]-n[1]}" x2="${c[0]+n[0]}" y2="${c[1]+n[1]}" stroke="#d1495b" stroke-width="3"/>`};return t(Q[0],Q[2])+t(Q[1],Q[2])})};break}
+    case 'line3':{const a=R(5,14)*5,b=R(5,14)*5;q={ans:180-a-b,title:'일직선을 세 각으로',desc:`일직선 위에 세 각이 있어요. 두 각이 ${a}°, ${b}°일 때 나머지 각은?`,hint:'세 각을 모두 더하면 180°예요.',fig:''};break}
+    case 'sq2':{const pairs=[[90,45,'+'],[90,30,'+'],[60,45,'+'],[45,30,'+'],[90,60,'+'],[60,45,'-'],[45,30,'-'],[90,45,'-'],[90,30,'-'],[90,60,'-']];const[a,b,op]=pick(pairs);
+      q={ans:op==='+'?a+b:a-b,title:'삼각자 두 장',desc:`삼각자 두 장의 각 ${a}°와 ${b}°를 ${op==='+'?'이어 붙였어요. 만들어진 큰 각은':'겹쳐서 놓았어요. 겹치지 않고 남은 각은'} 몇 도일까요?`,hint:'삼각자의 각은 30°·60°·90°, 45°·45°·90°예요. 붙이면 합, 겹치면 차예요.',fig:''};break}
+  }
+  q.kind='calc';return q}
+
+/* ================= 이동 ================= */
+const TFN={fh:([x,y])=>[-x,y],fv:([x,y])=>[x,-y],r90:([x,y])=>[-y,x],r180:([x,y])=>[-x,-y],r270:([x,y])=>[y,-x],id:p=>p};
+const normC=c=>{const mx=Math.min(...c.map(p=>p[0])),my=Math.min(...c.map(p=>p[1]));return c.map(([x,y])=>[x-mx,y-my]).sort((a,b)=>a[1]-b[1]||a[0]-b[0])};
+const keyC=c=>normC(c).map(p=>p.join()).join(';');
+const tfC=(c,fs)=>{let r=c;for(const f of fs)r=r.map(TFN[f]);return normC(r)};
+const OPS={fh:'오른쪽으로 뒤집기',fl:'왼쪽으로 뒤집기',fv:'아래쪽으로 뒤집기',fu:'위쪽으로 뒤집기',r90:'시계 방향으로 90°만큼 돌리기',r180:'시계 방향으로 180°만큼 돌리기',r270:'시계 방향으로 270°만큼 돌리기',c90:'시계 반대 방향으로 90°만큼 돌리기',c180:'시계 반대 방향으로 180°만큼 돌리기',c270:'시계 반대 방향으로 270°만큼 돌리기',r360:'시계 방향으로 360°만큼 돌리기'};
+const OPF={fh:'fh',fl:'fh',fv:'fv',fu:'fv',r90:'r90',r180:'r180',r270:'r270',c90:'r270',c180:'r180',c270:'r90',r360:'id'};
+const INV={fh:'fh',fv:'fv',r90:'r270',r270:'r90',r180:'r180',id:'id'};
+const TFNAME={fh:'좌우로 뒤집은',fv:'위아래로 뒤집은',r90:'시계 방향 90° 돌린',r180:'180° 돌린',r270:'시계 반대 방향 90° 돌린',id:'처음과 같은'};
+function polyomino(){for(let t=0;t<500;t++){const n=R(5,6);const s=new Set(['0,0']);let g=0;while(s.size<n&&g++<200){const[x,y]=pick([...s]).split(',').map(Number);const[dx,dy]=pick([[1,0],[-1,0],[0,1],[0,-1]]);const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>3||ny>3)continue;s.add(nx+','+ny)}
+  if(s.size<n)continue;const c=normC([...s].map(k=>k.split(',').map(Number)));const ks=new Set(['id','fh','fv','r90','r180','r270',['fh','r90'],['fh','r270']].map(f=>keyC(tfC(c,[].concat(f)))));if(ks.size===8)return c}return normC([[0,0],[1,0],[1,1],[1,2],[2,2]])}
+function moveQ(sub){const c=polyomino();const dotI=R(0,c.length-1);let q={kind:'move',orig:c,dot:dotI,showDot:false};
+  if(sub==='slide'){const dx=pick([-2,-1,1,2,3]),dy=pick([-2,-1,0,1,2]);const w=Math.max(...c.map(p=>p[0])),h=Math.max(...c.map(p=>p[1]));
+    const ox=R(Math.max(0,-dx),Math.min(6-w,6-w-dx)),oy=R(Math.max(0,-dy),Math.min(6-h,6-h-dy));const at=c.map(([x,y])=>[x+ox,y+oy]);
+    const dirs=[];if(dx)dirs.push(`${dx>0?'오른쪽':'왼쪽'}으로 ${Math.abs(dx)}칸`);if(dy)dirs.push(`${dy>0?'아래쪽':'위쪽'}으로 ${Math.abs(dy)}칸`);
+    return{...q,slide:true,at,ansCells:at.map(([x,y])=>[x+dx,y+dy]),title:'도형 밀기',desc:`점선 도형을 ${dirs.join(', ')} 밀었을 때의 자리를 칠해요.`,hint:'밀기는 모양이 그대로예요. 한 칸을 정해서 그 칸이 어디로 가는지 먼저 세어 봐요.'}}
+  let ops,shown=c,title,desc,hint='노란 점이 있는 칸이 어디로 가는지 먼저 정하고 나머지를 맞춰요.';
+  if(sub==='reverse'){const o=pick(['r90','c90','r180','fh','fv']);const f=OPF[o];shown=tfC(c,[f]);
+    return{...q,orig:shown,dot:-1,ans:keyC(c),title:'처음 도형 찾기',desc:`어떤 도형을 「${OPS[o]}」 했더니 이 모양이 되었어요. 처음 도형을 칠해요.`,hint:'거꾸로 생각해요. 시계 방향으로 돌렸으면 시계 반대 방향으로 되돌려요. 뒤집기는 한 번 더 뒤집으면 처음으로 돌아와요.',fs:[INV[f]]}}
+  if(Array.isArray(sub)){ops=sub}else ops=[sub];
+  const fs=ops.map(o=>OPF[o]);
+  title=ops.length>1?'뒤집고 돌리기':/^f/.test(ops[0])?'도형 뒤집기':'도형 돌리기';
+  desc=ops.length>1?`처음 도형을 ${ops.map((o,i)=>`${i+1}) ${OPS[o]}`).join('  ')} 한 모양을 칠해요.`:`처음 도형을 「${OPS[ops[0]]}」 한 모양을 칠해요.`;
+  if(ops.length>1)hint='한 번에 하지 말고, 첫 번째 움직임을 머릿속(또는 종이)에 그린 다음 두 번째를 해요.';
+  else if(/^[fr]?[lhvu]$/.test(ops[0])||/^f/.test(ops[0]))hint='뒤집기는 거울에 비친 모양이에요. 오른쪽·왼쪽으로 뒤집으면 왼쪽과 오른쪽이 바뀌고, 위아래는 그대로예요.';
+  else hint='시계 방향 90°는 위쪽이 오른쪽으로 가요. 노란 점 칸을 먼저 따라가요.';
+  return{...q,ans:keyC(tfC(c,fs)),fs,title,desc,hint}}
+
+/* ================= 다각형 ================= */
+const PN={3:'삼각형',4:'사각형',5:'오각형',6:'육각형',7:'칠각형',8:'팔각형',9:'구각형',10:'십각형',12:'십이각형'};
+function diagQ(n,from){const all=[];for(let i=0;i<n;i++)for(let j=i+2;j<n;j++){if(i===0&&j===n-1)continue;if(from&&i!==0)continue;all.push(i+'-'+j)}
+  return{kind:'diag',n,from,ans:all,title:from?`한 꼭짓점에서 대각선 긋기`:`${PN[n]}의 대각선 모두 긋기`,desc:from?`${PN[n]}의 꼭짓점 ㄱ에서 그을 수 있는 대각선을 모두 그어요.`:`${PN[n]}에 그을 수 있는 대각선을 모두 그어요. (꼭짓점 두 개를 차례로 눌러요)`,
+    hint:from?'이웃한 꼭짓점과 자기 자신에게는 대각선을 그을 수 없어요. 그래서 한 꼭짓점에서는 (꼭짓점 수 − 3)개예요.':`꼭짓점 ㄱ부터 차례로, 이웃하지 않은 꼭짓점과 모두 이어요. 빠뜨리지 않게 순서를 지켜요.`}}
+function polyCalcQ(kind){let q;
+  switch(kind){
+    case 'per':{const n=R(3,8),s=R(3,9);q={ans:n*s,title:'정다각형의 둘레',desc:`한 변이 ${s}cm인 정${PN[n]}의 둘레는 몇 cm일까요?`,hint:`정다각형은 변의 길이가 모두 같아요. ${PN[n]}은 변이 ${n}개예요.`};break}
+    case 'side':{const n=R(4,10),s=R(2,9);q={ans:s,title:'정다각형의 한 변',desc:`둘레가 ${n*s}cm인 정${PN[n]||n+'각형'}의 한 변은 몇 cm일까요?`,hint:'둘레 ÷ 변의 수 = 한 변의 길이'};break}
+    case 'name':{const n=R(5,10),s=R(2,8);q={ans:n,title:'몇 각형일까?',desc:`한 변이 ${s}cm이고 둘레가 ${n*s}cm인 정다각형이 있어요. 몇 각형일까요? (숫자만)`,hint:'둘레 ÷ 한 변 = 변의 수 = 꼭짓점의 수'};break}
+    case 'dcount':{const n=pick([7,8,9,10,12]);q={ans:n*(n-3)/2,title:'그리지 않고 대각선 세기',desc:`${PN[n]}의 대각선은 모두 몇 개일까요?`,hint:`한 꼭짓점에서 (${n}−3)개씩, 꼭짓점이 ${n}개. 그런데 한 대각선을 양쪽 끝에서 두 번 셌으니 2로 나눠요.`};break}
+    case 'dname':{const n=pick([6,7,8,9]);q={ans:n,title:'대각선으로 다각형 찾기',desc:`대각선이 모두 ${n*(n-3)/2}개인 다각형은 몇 각형일까요? (숫자만)`,hint:'사각형 2개, 오각형 5개, 육각형 9개 … 표를 만들어 늘어나는 규칙을 찾아요.'};break}
+    case 'angle':{const n=pick([5,6,8]);const tot=(n-2)*180;q={ans:tot/n,title:'정다각형의 한 각',desc:`정${PN[n]}의 한 각은 몇 도일까요?`,hint:`한 꼭짓점에서 대각선을 그으면 삼각형 ${n-2}개로 나뉘어요. 모든 각의 합 = 180° × ${n-2}. 그다음 ${n}으로 나눠요.`};break}
+    case 'asum':{const n=pick([5,6,7,8]);q={ans:(n-2)*180,title:'다각형의 모든 각의 합',desc:`${PN[n]}의 모든 각의 크기를 더하면 몇 도일까요?`,hint:`한 꼭짓점에서 대각선을 그어 삼각형으로 나눠요. ${PN[n]}은 삼각형 ${n-2}개.`};break}
+  }
+  q.kind='calc';return q}
+
+/* ================= 방(단원) ================= */
+const ROOMS={
+  angle:{n:'각도',unit:'4-1 · 각도',sub:'각도기 읽기 · 각 만들기 · 각의 합',
+    sets:{easy:()=>[readQ('easy','right'),readQ('easy','left'),makeQ('easy'),calcQ('easy','sum'),calcQ('easy','line')],
+          medium:()=>[readQ('medium'),readQ('medium'),makeQ('medium'),calcQ('medium','tri'),calcQ('medium','quad')],
+          hard:()=>[readQ('hard','off'),makeQ('hard'),...shuf(['ext','iso','sq2','line3']).slice(0,2).map(k=>calcQ('hard',k)),calcQ('hard',pick(['quad','ext']))]},
+    notes:['<b>순한맛</b> 0°에 맞춘 각 읽기 → 각 만들기 → 합·차','<b>보통맛</b> 5° 단위 읽기 · 삼각형·사각형 각의 합','<b>매운맛</b> 0°가 아닌 곳에서 읽기 · 각도기 없이 어림 · 삼각자·밖의 각']},
+  move:{n:'이동',unit:'4-1 · 평면도형의 이동',sub:'밀기 · 뒤집기 · 돌리기 · 처음 도형 찾기',
+    sets:{easy:()=>[...shuf(['fh','fv','r180']).map(o=>({...moveQ(o),showDot:true})),{...moveQ('r90'),showDot:true},moveQ('slide')],
+          medium:()=>[...shuf(['r90','c90','r270',pick(['fl','fu'])]).slice(0,3).map(o=>moveQ(o)),moveQ(pick([['r90','r90'],['fh','fh'],['r180','c90']])),moveQ('slide')],
+          hard:()=>[moveQ(pick([['fh','r90'],['fv','c90']])),moveQ(pick([['r90','fv'],['c90','fh']])),moveQ('reverse'),moveQ('reverse'),moveQ(pick([['fh','r180','c90'],['r270','fv','r90']]))]},
+    notes:['<b>순한맛</b> 노란 점을 따라 뒤집기·돌리기 한 번','<b>보통맛</b> 노란 점 없이 90°·270° · 두 번 움직이기','<b>매운맛</b> 뒤집고 돌리기 · 결과를 보고 처음 도형 찾기']},
+  tri:{n:'삼각형',unit:'4-2 · 삼각형',sub:'점판에서 꼭짓점을 옮겨 삼각형 만들기',
+    sets:{easy:()=>[...shuf(['right','obt','iso']).map(t=>geoQ('tri',t,'easy',1)),...shuf(['acute','rightIso']).map(t=>geoQ('tri',t,'easy',1))],
+          medium:()=>[...shuf(['rightIso','obtIso','acuteIso']).map(t=>geoQ('tri',t,'medium',1)),...shuf(['scaRight','scaObt']).map(t=>geoQ('tri',t,'medium',2))],
+          hard:()=>[geoQ('tri','isoTilt','hard',1),geoQ('tri',pick(['obtIso','acuteIso']),'hard',2,true),geoQ('tri',pick(['scaObt','scaRight']),'hard',2,true),geoQ('tri',pick(['rightIso','acuteIso']),'hard',2,true),geoQ('tri',pick(['isoTilt','obtIso']),'hard',2,true)]},
+    notes:['<b>순한맛</b> 한 점을 옮겨 직각·둔각·이등변','<b>보통맛</b> 이등변 + 각 조건을 함께','<b>매운맛</b> 비스듬한 이등변 · 영역 조건까지']},
+  quad:{n:'사각형',unit:'4-2 · 사각형',sub:'꼭짓점을 옮겨 사다리꼴~정사각형 만들기',
+    sets:{easy:()=>[...shuf(['sq','rect','para']).map(t=>geoQ('quad',t,'easy',1)),...shuf(['rhomb','trap']).map(t=>geoQ('quad',t,'easy',1))],
+          medium:()=>[...shuf(['rect','sq','para','rhomb','trap']).slice(0,3).map(t=>geoQ('quad',t,'medium',2)),...shuf(['rectOnly','trap1','rhombOnly']).slice(0,2).map(t=>geoQ('quad',t,'medium',2))],
+          hard:()=>[...shuf(['sqTilt','rhombOnly','paraOnly']).slice(0,2).map(t=>geoQ('quad',t,'hard',2)),geoQ('quad','trap1','hard',2,true),geoQ('quad',pick(['rectOnly','sqTilt']),'hard',2,true),geoQ('quad',pick(['sqTilt','rhombOnly','rectOnly','paraOnly']),'hard',2,true)]},
+    notes:['<b>순한맛</b> 한 점을 옮겨 완성 · 기본 3 → 업그레이드 2','<b>보통맛</b> 두 점으로 성질 맞추기 · 조건 결합','<b>매운맛</b> 비스듬한 도형 · 노란 영역 조건']},
+  poly:{n:'다각형',unit:'4-2 · 다각형',sub:'대각선 긋기 · 정다각형 · 각의 합',
+    sets:{easy:()=>[diagQ(4),diagQ(5),diagQ(6,true),polyCalcQ('per'),polyCalcQ('side')],
+          medium:()=>[diagQ(6),diagQ(8,true),polyCalcQ('dcount'),polyCalcQ('name'),polyCalcQ(pick(['side','per']))],
+          hard:()=>[diagQ(7),polyCalcQ('dcount'),polyCalcQ('dname'),polyCalcQ('asum'),polyCalcQ('angle')]},
+    notes:['<b>순한맛</b> 사각형·오각형 대각선 · 정다각형 둘레','<b>보통맛</b> 육각형 대각선 · 그리지 않고 세기','<b>매운맛</b> 칠각형 대각선 · 대각선 규칙 · 다각형 각의 합']}
+};
+const ROOM_ORDER=['angle','move','tri','quad','poly'];
+const DIFF={easy:['●','순한맛'],medium:['◆','보통맛'],hard:['▲','매운맛']};
+const TIERS={easy:[['에메랄드',60],['플래티넘',80],['골드',100],['실버',120],['브론즈',140],['아이언',160]],
+  medium:[['마스터',100],['다이아',120],['에메랄드',140],['플래티넘',160],['골드',180],['실버',200],['브론즈',220],['아이언',240]],
+  hard:[['챌린저',150],['마스터',180],['다이아',210],['에메랄드',240],['플래티넘',270],['골드',300],['실버',330],['브론즈',360],['아이언',390]]};
+const TCOL={'아이언':'#8a8f98','브론즈':'#c98a5a','실버':'#cfd8e3','골드':'#ffd25e','플래티넘':'#6fe0d0','에메랄드':'#39d98a','다이아':'#7fb4ff','마스터':'#c58bff','챌린저':'#ff7a7a','도전 중':'#5d7b86'};
+const TORD=['도전 중','아이언','브론즈','실버','골드','플래티넘','에메랄드','다이아','마스터','챌린저'];
+const tierOf=(d,t)=>{const r=TIERS[d].find(([,s])=>t<=s);return r?r[0]:'아이언'};
+const tierText=d=>TIERS[d].map(([n,t])=>`${n} ${fmt(t)}`).join(' · ');
+function gem(name,size){const c=TCOL[name]||'#5d7b86';return`<svg viewBox="0 0 100 100" width="${size||100}" height="${size||100}" aria-hidden="true"><defs><linearGradient id="g${name}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".45" stop-color="${c}"/><stop offset="1" stop-color="#0d202c"/></linearGradient></defs><path d="M50 6L88 30V70L50 94L12 70V30Z" fill="url(#g${name})" stroke="${c}" stroke-width="3"/><path d="M50 22L74 36V64L50 78L26 64V36Z" fill="none" stroke="#ffffffaa" stroke-width="2"/><path d="M50 34l5 10 11 1-8 7 2 11-10-6-10 6 2-11-8-7 11-1z" fill="#fff" opacity=".9"/></svg>`}
+
+/* ================= 기록 저장 ================= */
+const LS='jiho-hanpan-v1';
+const blank=()=>({v:1,best:{},log:[],updated:0});
+let S=blank();try{const t=localStorage.getItem(LS);if(t)S=Object.assign(blank(),JSON.parse(t))}catch(e){}
+let FB=null,writing=false,again=false,syncMsg='이 기기에 저장돼요';
+const FV='https://www.gstatic.com/firebasejs/10.12.2/';
+function save(){S.updated=Date.now();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}push()}
+async function push(){if(!FB||!FB.ref)return;if(writing){again=true;return}writing=true;
+  try{await FB.FS.setDoc(FB.ref,{state:JSON.parse(JSON.stringify(S)),by:FB.user.email||'',at:FB.FS.serverTimestamp()});syncMsg='기록이 클라우드에 저장돼요'}catch(e){syncMsg='이 기기에 저장돼요'}
+  writing=false;if(again){again=false;push()}}
+function mergeRemote(d){if(!d||!d.state)return;const r=d.state;const seen=new Set(S.log.map(x=>x.at));let ch=false;
+  for(const x of r.log||[])if(!seen.has(x.at)){S.log.push(x);ch=true}
+  for(const[k,v]of Object.entries(r.best||{}))if(!S.best[k]||v.t<S.best[k].t){S.best[k]=v;ch=true}
+  S.log.sort((a,b)=>a.at-b.at);if(S.log.length>400)S.log=S.log.slice(-400);
+  if(ch){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}if(view==='home')home()}
+  if(ch||(r.updated||0)<S.updated)push()}
+async function initDB(){const cfg=window.firebaseConfig;if(!cfg||!cfg.apiKey)return;
+  try{const A=await import(FV+'firebase-app.js'),AU=await import(FV+'firebase-auth.js'),FS=await import(FV+'firebase-firestore.js');
+    const app=A.initializeApp(cfg),auth=AU.getAuth(app);FB={AU,FS,auth,db:FS.getFirestore(app),ref:null,user:null};
+    AU.onAuthStateChanged(auth,async u=>{FB.user=u;if(!u){FB.ref=null;syncMsg='로그인 전이라 이 기기에만 저장돼요';if(view==='home')home();return}
+      const em=(u.email||'').toLowerCase();if(S.owner&&S.owner!==em){S=blank()}S.owner=em;FB.ref=FS.doc(FB.db,'progress','hanpan_'+em);
+      try{const snap=await FS.getDoc(FB.ref);mergeRemote(snap.exists()?snap.data():null);if(!snap.exists())push();syncMsg='기록이 클라우드에 저장돼요'}catch(e){syncMsg='이 기기에 저장돼요'}
+      if(view==='home')home()})}catch(e){}}
+async function login(){if(!FB)return;try{await FB.AU.signInWithPopup(FB.auth,new FB.AU.GoogleAuthProvider())}catch(e){toast('로그인이 안 됐어요. Chrome에서 열어 주세요.')}}
+
+/* ================= 화면: 처음 ================= */
+let view='home',G=null,room='angle',diffSel='medium';
+const ICON={
+  angle:`<svg class="ic" viewBox="0 0 54 54"><path d="M8 44H46" stroke="#8df0cf" stroke-width="4" stroke-linecap="round"/><path d="M8 44L38 12" stroke="#ffcea0" stroke-width="4" stroke-linecap="round"/><path d="M24 44A16 16 0 0 0 19 32" fill="none" stroke="#8df0cf" stroke-width="3"/></svg>`,
+  move:`<svg class="ic" viewBox="0 0 54 54"><g fill="#ffb072" stroke="#0d202c" stroke-width="1.5"><rect x="6" y="10" width="10" height="10"/><rect x="6" y="20" width="10" height="10"/><rect x="16" y="20" width="10" height="10"/></g><g fill="#8df0cf" stroke="#0d202c" stroke-width="1.5"><rect x="38" y="24" width="10" height="10"/><rect x="38" y="34" width="10" height="10"/><rect x="28" y="34" width="10" height="10"/></g><path d="M22 10Q36 6 40 18" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="3 3"/></svg>`,
+  tri:`<svg class="ic" viewBox="0 0 54 54"><path d="M8 44L46 44L8 10Z" fill="#8df0cf33" stroke="#8df0cf" stroke-width="3.5" stroke-linejoin="round"/><path d="M8 37h7v7" fill="none" stroke="#ffcea0" stroke-width="2.5"/><circle cx="46" cy="44" r="4.5" fill="#ffc997"/></svg>`,
+  quad:`<svg class="ic" viewBox="0 0 54 54"><path d="M10 42L18 12L46 12L38 42Z" fill="#8df0cf33" stroke="#8df0cf" stroke-width="3.5" stroke-linejoin="round"/><circle cx="46" cy="12" r="5" fill="#ffc997"/></svg>`,
+  poly:`<svg class="ic" viewBox="0 0 54 54"><path d="M27 6L47 20L40 44H14L7 20Z" fill="#8df0cf22" stroke="#8df0cf" stroke-width="3.5" stroke-linejoin="round"/><path d="M27 6L40 44M27 6L14 44M7 20L47 20" stroke="#ffcea0" stroke-width="2" stroke-dasharray="4 3"/></svg>`};
+function bestOf(r,d){return S.best[r+'_'+d]}
+function home(){view='home';G=null;scrollTo(0,0);
+  const recent=S.log.slice(-1)[0];
+  $('#app').innerHTML=`<section class="hero"><div><span class="eyebrow">JIHO · GRADE 4 GEOMETRY</span><h1>지호 도형 <em>한판!</em></h1><p style="font-size:17px;margin:0">점을 옮기고, 돌리고, 재면서 4학년 도형을 한 판씩 깨요.<br>정확하게 만들수록 기록이 빨라져요.</p></div>
+  <svg viewBox="0 0 400 200" role="img" aria-label="점판 위의 사각형"><defs><pattern id="mesh" width="30" height="30" patternUnits="userSpaceOnUse"><circle cx="15" cy="15" r="2" fill="#8bafbd55"/></pattern></defs><rect width="400" height="200" fill="url(#mesh)"/><path d="M75 165L135 45L315 45L255 165Z" fill="#66e6c320" stroke="#8af2d3" stroke-width="3"/><path d="M255 165L315 45" stroke="#ffcea0" stroke-width="2" stroke-dasharray="6 6"/><g fill="#92f7da" stroke="#142f3a" stroke-width="4"><circle cx="75" cy="165" r="9"/><circle cx="135" cy="45" r="9"/><circle cx="315" cy="45" r="9"/><circle cx="255" cy="165" r="12" fill="#ffc996"/></g></svg></section>
+  <div class="rooms">${ROOM_ORDER.map(k=>{const R_=ROOMS[k];return`<button class="room" data-room="${k}">${ICON[k]}<span class="unit">${R_.unit}</span><b>${R_.n} 한판</b><small>${R_.sub}</small><span class="badges">${Object.keys(DIFF).map(d=>{const b=bestOf(k,d);return`<span class="bd ${b?'on':''}">${DIFF[d][1]} ${b?b.tier:'—'}</span>`}).join('')}</span></button>`}).join('')}</div>
+  <section class="card" style="margin-top:18px"><div class="topline"><h3 style="margin:0">최근 기록</h3><span class="tiny">${esc(syncMsg)}${FB&&!FB.user?' · <button class="quiet" id="login" style="min-height:34px;padding:4px 10px;font-size:13px">Google 로그인</button>':''}</span></div>
+  ${S.log.length?`<div class="table-wrap"><table><thead><tr><th>날짜</th><th>한판</th><th>기록</th><th>티어</th><th>한 번에 맞힘</th></tr></thead><tbody>${S.log.slice(-6).reverse().map(x=>`<tr><td>${x.date.slice(5)}</td><td>${ROOMS[x.room].n} · ${DIFF[x.diff][1]}</td><td>${x.done===5?fmt2(x.t):x.done+'/5'}</td><td>${x.done===5?x.tier:'미완주'}</td><td>${x.first}/5</td></tr>`).join('')}</tbody></table></div>`:'<p class="tiny" style="margin:0">아직 기록이 없어요. 위에서 한판을 골라 시작해요!</p>'}
+  <p style="margin:10px 0 0"><button class="quiet" id="parent" style="min-height:38px;font-size:13px;padding:6px 12px">보호자 보기 · 실수 습관 분석</button></p></section>`;
+  document.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>{sfx.tap();setup(b.dataset.room)});
+  $('#login')?.addEventListener('click',login);$('#parent').onclick=parent;}
+function setup(r){room=r;view='setup';scrollTo(0,0);const R_=ROOMS[r];
+  $('#app').innerHTML=`<div class="topline"><div><span class="eyebrow">${R_.unit}</span><h2 style="margin:4px 0 0">${R_.n} <em>한판</em></h2></div><button class="quiet" id="back">처음으로</button></div>
+  <section class="card" style="max-width:720px;margin:auto"><h3>어떤 맛으로 도전할까요?</h3>
+  <fieldset class="diff" id="diff">${Object.entries(DIFF).map(([d,[ic,n]])=>{const b=bestOf(r,d);return`<label><input type="radio" name="diff" value="${d}" ${d===diffSel?'checked':''}><span><b>${ic} ${n}</b><small>${b?'최고 '+fmt2(b.t)+' · '+b.tier:'아직 기록 없음'}</small></span></label>`}).join('')}</fieldset>
+  <div class="note">${R_.notes.join('<br>')}</div>
+  <p class="tiny" id="tiers"></p>
+  <button id="go" class="primary wide" style="min-height:58px;font-size:18px">한판 시작하기 →</button>
+  <p class="tiny" style="margin-bottom:0">5문제 · 오답 제출 +5초 (같은 답 다시 내면 추가 없음) · 최대 10분<br>보통맛·매운맛은 <b style="color:var(--mint)">조건을 하나씩 ✓ 눌러 확인</b>해야 제출할 수 있어요. 3번 틀리면 정답 보기(+20초).</p></section>`;
+  const upd=()=>{diffSel=document.querySelector('#diff input:checked').value;$('#tiers').textContent='티어 기준 · '+tierText(diffSel)+' 이내'};upd();
+  $('#diff').onchange=upd;$('#back').onclick=home;$('#go').onclick=()=>start(r,diffSel)}
+
+/* ================= 게임 진행 ================= */
+function start(r,d){let qs=null;for(let t=0;t<5&&!qs;t++){const s=ROOMS[r].sets[d]();if(s.every(Boolean))qs=s}
+  if(!qs){toast('문제를 만들지 못했어요. 다시 눌러 주세요.');return}
+  G={room:r,diff:d,qs,i:0,t0:Date.now(),wrong:0,combo:0,bestCombo:0,splits:[],first:0,quick:0,quickWrong:0,shown:0,lastSplit:Date.now(),over:false};
+  view='game';sfx.tap();loadQ()}
+function elapsed(){return(Date.now()-G.t0)/1000+G.wrong*5+G.shown*20}
+function loadQ(){const q=G.qs[G.i];G.q=q;G.tries=0;G.subs=new Set();G.qStart=Date.now();G.checks=new Set();G.failIdx=-1;G.msg='';G.msgOk=false;G.revealed=false;
+  if(q.kind==='tri'||q.kind==='quad'){G.P=q.start.map(p=>p.slice());G.hist=[];G.sel=-1}
+  if(q.kind==='make'){G.ang=q.base==='right'?(q.ans>90?30:150):(q.ans>90?150:30)}
+  if(q.kind==='read'||q.kind==='calc')G.inp='';
+  if(q.kind==='move'){G.cells=new Set();G.chist=[]}
+  if(q.kind==='diag'){G.lines=new Set();G.vsel=-1}
+  renderGame();scrollTo(0,0)}
+function needsChecks(){return G.diff!=='easy'&&(G.q.kind==='tri'||G.q.kind==='quad')}
+function renderGame(){const q=G.q;
+  const head=`<div class="play-head"><div><span class="steps">${G.qs.map((_,i)=>`<i class="${i<G.i?'done':i===G.i?'cur':''}"></i>`).join('')}</span><span>${G.i+1} / 5 · ${DIFF[G.diff][1]}</span></div><div><span id="pen">+${G.wrong*5+G.shown*20}초</span><strong id="clock">${fmt(elapsed())}</strong><button id="leave" class="quiet" style="min-height:38px;padding:6px 12px;font-size:12px">그만하기</button></div></div>`;
+  const ques=`<div class="question"><span class="eyebrow">${ROOMS[G.room].unit}</span><h2>${esc(q.title)}</h2><p>${esc(q.desc)}</p>${q.fixed?`<span class="fixed-note">🔒 ${q.fixed.map(i=>KL[i]).join(' · ')} 고정 · 나머지 점을 옮겨요</span>`:''}</div>`;
+  let work='';
+  if(q.kind==='tri'||q.kind==='quad')work=geoWork();
+  else if(q.kind==='read')work=`<div class="work"><svg class="board wide" viewBox="0 0 440 290" role="img" aria-label="각도기와 각">${arc(q.r1,q.r2,70)}${protractor()}${ray(q.r1)}${ray(q.r2)}</svg>${padCtrl('°')}</div>`;
+  else if(q.kind==='make')work=makeWork();
+  else if(q.kind==='calc')work=`<div class="work"><div class="figwrap">${q.fig||`<div class="card" style="text-align:center;font-size:22px;font-weight:800;color:#f4fff9;padding:34px 16px;word-break:keep-all">${esc(q.desc)}</div>`}</div>${padCtrl(/cm/.test(q.desc)?'cm':/몇 개/.test(q.desc)?'개':/각형일까/.test(q.desc)?'각형':'°')}</div>`;
+  else if(q.kind==='move')work=moveWork();
+  else if(q.kind==='diag')work=diagWork();
+  $('#app').innerHTML=head+`<section class="play">${ques}${work}</section>`;
+  $('#leave').onclick=()=>{const b=$('#leave');if(b.dataset.r){finishGame(true)}else{b.dataset.r=1;b.textContent='정말 그만?';toast('한 번 더 누르면 이번 판을 끝내요.')}};
+  bindGame()}
+function msgBox(){return G.msg?`<div class="hint ${G.msgOk?'ok':''}">${G.msg}</div>`:''}
+function revealBtn(){return G.tries>=3&&!G.revealed?`<button id="reveal" class="quiet">정답 보기 (+20초)</button>`:''}
+function submitRow(label){const lock=needsChecks()&&G.checks.size<rulesOf(G.q).length;return`<button id="submit" class="primary" ${lock?'disabled':''} style="min-height:56px">${G.revealed?'다음 문제 →':label||'이 답으로 확인하기 →'}</button>${lock&&!G.revealed?'<p class="tiny" style="margin:0;text-align:center">조건을 모두 ✓ 하면 제출할 수 있어요</p>':''}${revealBtn()}<div class="combo">${G.combo}연속 정답 · 최고 ${G.bestCombo}연속</div>`}
+function padCtrl(unit){return`<div class="ctrl"><div class="disp ${G.inp?'':'empty'}" id="disp">${G.inp||'?'}<small style="font-size:20px;margin-left:4px">${unit}</small></div><div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-k="${n}">${n}</button>`).join('')}<button data-k="c" aria-label="모두 지우기">C</button><button data-k="0">0</button><button data-k="b" aria-label="한 글자 지우기">⌫</button></div>${msgBox()}${submitRow()}</div>`}
+
+/* ---- 점판 ---- */
+const gp=v=>40+v*60;
+function geoWork(){const q=G.q,P=G.P,rules=rulesOf(q),n=P.length;let s='';
+  for(let i=0;i<7;i++)s+=`<path d="M40 ${gp(i)}H400M${gp(i)} 40V400" class="gl"/>`;
+  const r=q.region;if(r)s+=`<rect x="${gp(r.x0)-16}" y="${gp(r.y0)-16}" width="${(r.x1-r.x0)*60+32}" height="${(r.y1-r.y0)*60+32}" rx="12" class="region"/>`;
+  s+=`<polygon points="${P.map(p=>gp(p[0])+','+gp(p[1])).join(' ')}" class="shp"/>`;
+  for(let y=0;y<7;y++)for(let x=0;x<7;x++){const v=P.findIndex(p=>p[0]===x&&p[1]===y),fx=q.fixed.includes(v),cx=gp(x),cy=gp(y);
+    s+=`<g class="pt ${fx?'fixed':''} ${v>=0&&v===G.sel?'act':''}" data-x="${x}" data-y="${y}"><circle cx="${cx}" cy="${cy}" r="28" class="tt"/><circle cx="${cx}" cy="${cy}" r="${v>=0?(fx?10:13):3.2}" class="${v>=0?'vx':'gd'}"/>${v>=0?`<text x="${cx}" y="${cy-19}" class="plab">${KL[v]}${fx?'🔒':''}</text>`:''}</g>`}
+  return`<div class="work"><svg class="board" id="geo" viewBox="0 0 440 440" role="group" aria-label="꼭짓점을 옮기는 점판">${s}</svg><div class="ctrl">
+   <p class="tiny" style="margin:0" id="mhelp">${G.sel>=0?`점 ${KL[G.sel]}을 옮길 자리를 누르세요.`:'움직일 점을 누르고, 옮길 자리를 눌러요. (끌어도 돼요)'}</p>
+   <ul class="conds">${rules.map((ru,i)=>`<li><button class="cond ${G.checks.has(i)?'on':''} ${G.failIdx===i?'bad':''}" data-c="${i}"><span class="bx">${G.checks.has(i)?'✓':i+1}</span><span>${esc(ru.t)}</span></button></li>`).join('')}</ul>
+   <div class="row edit"><button id="undo" ${G.hist.length?'':'disabled'}>↶ 되돌리기</button><button id="reset">처음 모양</button></div>
+   ${msgBox()}${submitRow('이 도형으로 확인하기 →')}</div></div>`}
+function geoMove(i,p){const q=G.q;if(q.fixed.includes(i))return;if(G.P.some((v,j)=>j!==i&&v.join()===p.join())){toast('다른 점과 겹치지 않는 자리에 놓아요.');return}
+  if(G.P[i].join()===p.join())return;G.hist.push(G.P.map(v=>v.slice()));G.P[i]=p;G.sel=-1;G.msg='';G.failIdx=-1;sfx.tap();renderGame()}
+function bindGeo(){const svg=$('#geo');let drag=null;
+  const loc=e=>{const m=svg.getScreenCTM();if(!m)return null;const pt=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());const x=Math.round((pt.x-40)/60),y=Math.round((pt.y-40)/60);return x>=0&&x<=6&&y>=0&&y<=6&&Math.hypot(pt.x-gp(x),pt.y-gp(y))<=34?[x,y]:null};
+  svg.onpointerdown=e=>{if(G.revealed)return;const p=loc(e);if(!p)return;const i=G.P.findIndex(v=>v.join()===p.join());drag={i,p,x:e.clientX,y:e.clientY,moved:false,id:e.pointerId};try{svg.setPointerCapture(e.pointerId)}catch(_){}};
+  svg.onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>10)drag.moved=true};
+  svg.onpointerup=e=>{if(!drag||drag.id!==e.pointerId)return;const d=drag;drag=null;const p=loc(e);
+    if(d.moved&&d.i>=0&&p&&!G.q.fixed.includes(d.i)){geoMove(d.i,p);return}
+    if(!d.moved&&p){const i=G.P.findIndex(v=>v.join()===p.join());if(i>=0){if(G.q.fixed.includes(i)){toast('🔒 고정된 점이에요.');return}G.sel=G.sel===i?-1:i;sfx.tap();renderGame()}else if(G.sel>=0)geoMove(G.sel,p)}};
+  svg.onpointercancel=()=>{drag=null};
+  document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const i=+b.dataset.c;G.checks.has(i)?G.checks.delete(i):G.checks.add(i);sfx.tap();renderGame()});
+  $('#undo').onclick=()=>{if(G.hist.length){G.P=G.hist.pop();G.sel=-1;renderGame()}};
+  $('#reset').onclick=()=>{G.hist.push(G.P.map(v=>v.slice()));G.P=G.q.start.map(p=>p.slice());G.sel=-1;renderGame()}}
+
+/* ---- 각 만들기 ---- */
+function makeWork(){const q=G.q,b=q.base==='right'?0:180;
+  return`<div class="work"><svg class="board wide" id="mk" viewBox="0 0 440 290" role="group" aria-label="변을 끌어 각 만들기" style="touch-action:none">${arc(b,G.ang,70,'#ffb07255')}${q.showP?protractor():`<line x1="20" y1="${PC.y}" x2="420" y2="${PC.y}" stroke="#335f8044" stroke-width="1"/><circle cx="${PC.x}" cy="${PC.y}" r="5" fill="#335f80"/>`}${ray(b,'#178b83')}${ray(G.ang)}<circle cx="${pp(G.ang,190)[0]}" cy="${pp(G.ang,190)[1]}" r="16" fill="#d1495b" stroke="#fff" stroke-width="3"/></svg>
+  <div class="ctrl"><p class="tiny" style="margin:0">빨간 동그라미를 잡고 돌려요. 5° 단위로 움직여요.</p><div class="row edit"><button id="m5">◀ 5°</button><button id="p5">5° ▶</button></div>${msgBox()}${submitRow('이 각으로 확인하기 →')}</div></div>`}
+function bindMake(){const svg=$('#mk');let on=false;
+  const upd=e=>{const m=svg.getScreenCTM();if(!m)return;const pt=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());let a=Math.atan2(PC.y-pt.y,pt.x-PC.x)*180/Math.PI;if(a<-90)a=180;else if(a<0)a=0;a=Math.round(a/5)*5;if(a!==G.ang){G.ang=a;G.msg='';updMake()}};
+  svg.onpointerdown=e=>{if(G.revealed)return;on=true;try{svg.setPointerCapture(e.pointerId)}catch(_){}upd(e)};
+  svg.onpointermove=e=>{if(on)upd(e)};
+  svg.onpointerup=svg.onpointercancel=()=>{on=false};
+  const step=d=>{if(G.revealed)return;G.ang=Math.max(0,Math.min(180,G.ang+(G.q.base==='right'?d:-d)));G.msg='';renderGame()};
+  $('#m5').onclick=()=>step(-5);$('#p5').onclick=()=>step(5)}
+function updMake(){const q=G.q,b=q.base==='right'?0:180,svg=$('#mk');svg.innerHTML=`${arc(b,G.ang,70,'#ffb07255')}${q.showP?protractor():`<line x1="20" y1="${PC.y}" x2="420" y2="${PC.y}" stroke="#335f8044" stroke-width="1"/><circle cx="${PC.x}" cy="${PC.y}" r="5" fill="#335f80"/>`}${ray(b,'#178b83')}${ray(G.ang)}<circle cx="${pp(G.ang,190)[0]}" cy="${pp(G.ang,190)[1]}" r="16" fill="#d1495b" stroke="#fff" stroke-width="3"/>`;const h=document.querySelector('.ctrl .hint');if(h)h.remove()}
+const madeAngle=()=>G.q.base==='right'?G.ang:180-G.ang;
+
+/* ---- 이동(칸 칠하기) ---- */
+const CP=46;
+function cellsSVG(cells,W,H,o){let s=`<g class="${o.cls||'cellg'}">`;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=x+','+y;const on=cells.has(k);if(o.onlyOn&&!on)continue;s+=`<rect data-cell="${k}" x="${x*CP+4}" y="${y*CP+4}" width="${CP}" height="${CP}" class="${o.onlyOn?'':'c'} ${on&&!o.onlyOn?'on':''} ${o.ghost&&o.ghost.has(k)&&!on?'ghost':''} ${o.sol&&o.sol.has(k)?'sol':''}"/>`}return s+'</g>'}
+function moveWork(){const q=G.q;const W=7,H=7;const gw=W*CP+8;
+  let left='';if(!q.slide){const c=q.orig,w=Math.max(...c.map(p=>p[0]))+1,h=Math.max(...c.map(p=>p[1]))+1;const off=[Math.floor((5-w)/2),Math.floor((5-h)/2)];
+    let g='<g>';for(let y=0;y<5;y++)for(let x=0;x<5;x++)g+=`<rect x="${x*CP+4}" y="${y*CP+4}" width="${CP}" height="${CP}" fill="#fff" stroke="#d5e5df"/>`;g+='</g><g class="orig">';
+    c.forEach(([x,y],i)=>{g+=`<rect x="${(x+off[0])*CP+4}" y="${(y+off[1])*CP+4}" width="${CP}" height="${CP}"/>`;if(q.showDot&&i===q.dot)g+=`<circle cx="${(x+off[0])*CP+4+CP/2}" cy="${(y+off[1])*CP+4+CP/2}" r="10" class="ydot"/>`});g+='</g>';
+    left=`<div><p class="tiny" style="margin:0 0 4px;text-align:center">${q.fs&&G.q.title==='처음 도형 찾기'?'움직인 뒤 모양':'처음 도형'}</p><svg class="board" viewBox="0 0 ${5*CP+8} ${5*CP+8}" style="max-height:230px">${g}</svg></div>`}
+  const ghost=q.slide?new Set(q.at.map(p=>p.join())):null;const sol=G.revealed?new Set(q.slide?q.ansCells.map(p=>p.join()):solCells(q)):null;
+  return`<div class="work"><div class="figwrap ${left?'two':''}">${left}<div><p class="tiny" style="margin:0 0 4px;text-align:center">${q.slide?'점선 = 처음 자리 · 옮긴 자리를 칠해요':'여기에 칠해요 (어느 자리든 괜찮아요)'}</p><svg class="board" id="cg" viewBox="0 0 ${gw} ${gw}" style="max-height:400px">${cellsSVG(G.cells,W,H,{ghost,sol})}</svg></div></div>
+  <div class="ctrl"><p class="tiny" style="margin:0">칸을 누르거나 문질러서 칠해요. 다시 누르면 지워져요.<br>칠한 칸 <b style="color:var(--mint)">${G.cells.size}</b> / 도형 칸 ${q.orig.length}</p><div class="row edit"><button id="cundo" ${G.chist.length?'':'disabled'}>↶ 되돌리기</button><button id="cclear">모두 지우기</button></div>${msgBox()}${submitRow()}</div></div>`}
+function solCells(q){const c=q.title==='처음 도형 찾기'?tfC(q.orig,q.fs):tfC(q.orig,q.fs);const w=Math.max(...c.map(p=>p[0])),h=Math.max(...c.map(p=>p[1]));const ox=Math.floor((7-w-1)/2),oy=Math.floor((7-h-1)/2);return c.map(([x,y])=>(x+ox)+','+(y+oy))}
+function bindMove(){const svg=$('#cg');let mode=null,touched=null;
+  const cellAt=e=>{const el=document.elementFromPoint(e.clientX,e.clientY);return el&&el.dataset&&el.dataset.cell?el.dataset.cell:null};
+  const paint=k=>{if(!k||touched.has(k))return;touched.add(k);if(mode)G.cells.add(k);else G.cells.delete(k);const el=svg.querySelector(`[data-cell="${k}"]`);if(el)el.classList.toggle('on',mode)};
+  svg.style.touchAction='none';
+  svg.onpointerdown=e=>{if(G.revealed)return;const k=cellAt(e);if(!k)return;G.chist.push(new Set(G.cells));mode=!G.cells.has(k);touched=new Set();paint(k);sfx.tap();try{svg.releasePointerCapture(e.pointerId)}catch(_){}};
+  svg.onpointermove=e=>{if(mode===null)return;paint(cellAt(e))};
+  const end=()=>{if(mode!==null){mode=null;G.msg='';renderGame()}};svg.onpointerup=end;svg.onpointerleave=end;svg.onpointercancel=end;
+  $('#cundo').onclick=()=>{if(G.chist.length){G.cells=G.chist.pop();renderGame()}};$('#cclear').onclick=()=>{G.chist.push(new Set(G.cells));G.cells=new Set();renderGame()}}
+
+/* ---- 대각선 ---- */
+function polyPts(n){const r=150,c=[220,205];return[...Array(n)].map((_,i)=>{const a=-90+i*360/n;return[c[0]+r*Math.cos(rad(a)),c[1]+r*Math.sin(rad(a))]})}
+function diagWork(){const q=G.q,P=polyPts(q.n);let s=`<polygon points="${P.map(p=>p.join(',')).join(' ')}" fill="#2bb7a71c" stroke="#178b83" stroke-width="4" stroke-linejoin="round"/>`;
+  const sol=G.revealed?new Set(q.ans):new Set();for(const k of sol)if(!G.lines.has(k)){const[i,j]=k.split('-').map(Number);s+=`<line x1="${P[i][0]}" y1="${P[i][1]}" x2="${P[j][0]}" y2="${P[j][1]}" stroke="#ffb072" stroke-width="3" stroke-dasharray="7 5"/>`}
+  for(const k of G.lines){const[i,j]=k.split('-').map(Number);s+=`<line x1="${P[i][0]}" y1="${P[i][1]}" x2="${P[j][0]}" y2="${P[j][1]}" stroke="#d1495b" stroke-width="3.5" stroke-linecap="round"/>`}
+  P.forEach((p,i)=>{const lx=220+(p[0]-220)*1.17,ly=205+(p[1]-205)*1.17;s+=`<g class="pt ${G.vsel===i?'act':''}" data-v="${i}"><circle cx="${p[0]}" cy="${p[1]}" r="26" class="tt"/><circle cx="${p[0]}" cy="${p[1]}" r="11" class="vx"/><text x="${lx}" y="${ly+7}" class="plab">${KL[i]}</text></g>`});
+  return`<div class="work"><svg class="board" id="dg" viewBox="0 0 440 420" role="group" aria-label="대각선 긋기">${s}</svg><div class="ctrl"><p class="tiny" style="margin:0">꼭짓점 하나를 누르고, 이을 꼭짓점을 눌러요. 그은 선을 다시 이으면 지워져요.<br>그은 대각선 <b style="color:var(--mint)">${G.lines.size}</b>개</p><div class="row edit"><button id="dclear">모두 지우기</button></div>${msgBox()}${submitRow()}</div></div>`}
+function bindDiag(){document.querySelectorAll('[data-v]').forEach(g=>g.onclick=()=>{if(G.revealed)return;const i=+g.dataset.v,n=G.q.n;
+  if(G.vsel<0||G.vsel===i){G.vsel=G.vsel===i?-1:i;sfx.tap();renderGame();return}
+  const a=Math.min(G.vsel,i),b=Math.max(G.vsel,i);if(b-a===1||(a===0&&b===n-1)){toast('이웃한 꼭짓점을 이으면 변이에요. 대각선이 아니에요!');G.vsel=-1;renderGame();return}
+  const k=a+'-'+b;G.lines.has(k)?G.lines.delete(k):G.lines.add(k);G.vsel=-1;G.msg='';sfx.tap();renderGame()});
+  $('#dclear').onclick=()=>{G.lines=new Set();G.vsel=-1;renderGame()}}
+
+function bindGame(){const q=G.q;
+  if(q.kind==='tri'||q.kind==='quad')bindGeo();
+  if(q.kind==='make')bindMake();
+  if(q.kind==='move')bindMove();
+  if(q.kind==='diag')bindDiag();
+  document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{if(G.revealed)return;const k=b.dataset.k;if(k==='b')G.inp=G.inp.slice(0,-1);else if(k==='c')G.inp='';else if(G.inp.length<4)G.inp=(G.inp+k).replace(/^0+(?=\d)/,'');G.msg='';sfx.tap();renderGame()});
+  $('#submit').onclick=submit;$('#reveal')?.addEventListener('click',reveal)}
+
+/* ---- 채점 ---- */
+function answerSig(){const q=G.q;switch(q.kind){case 'tri':case 'quad':return G.P.map(p=>p.join()).join('|');case 'read':case 'calc':return G.inp;case 'make':return String(G.ang);case 'move':return[...G.cells].sort().join('|');case 'diag':return[...G.lines].sort().join('|')}}
+function check(){const q=G.q;
+  switch(q.kind){
+    case 'tri':case 'quad':{const rules=rulesOf(q);const fi=rules.findIndex(r=>!r.f(G.P));return fi<0?{ok:true}:{ok:false,fi,msg:`<b>${fi+1}번 조건</b>이 아직 안 맞아요.`+(G.tries>=1?'<br>'+esc(rules[fi].h):'')}}
+    case 'read':case 'calc':{if(!G.inp)return{ok:false,empty:true};const v=+G.inp;if(v===q.ans)return{ok:true};if(q.trap!=null&&v===q.trap)return{ok:false,msg:esc(q.trapMsg)};return{ok:false,msg:'아직 아니에요.'+(G.tries>=1?'<br>'+esc(q.hint):' 다시 천천히!')}}
+    case 'make':{const m=madeAngle();if(Math.abs(m-q.ans)<=q.tol)return{ok:true};const ex=q.showP&&Math.abs((180-m)-q.ans)<=q.tol;return{ok:false,msg:ex?'눈금을 반대쪽으로 읽었어요! 0°에서 시작하는 줄을 따라가요.':(m>q.ans?'각이 너무 커요.':'각이 너무 작아요.')+(G.tries>=1?'<br>'+esc(q.hint):'')}}
+    case 'move':{if(!G.cells.size)return{ok:false,empty:true};const cells=[...G.cells].map(k=>k.split(',').map(Number));
+      if(q.slide){const a=new Set(q.ansCells.map(p=>p.join()));const ok=cells.length===a.size&&cells.every(p=>a.has(p.join()));if(ok)return{ok:true};const same=keyC(cells)===keyC(q.orig);return{ok:false,msg:same?'모양은 맞는데 자리가 달라요. 몇 칸 갔는지 다시 세어요.':'밀기는 모양이 변하지 않아요. 점선 모양 그대로 옮겨요.'}}
+      if(cells.length!==q.orig.length)return{ok:false,msg:`칸 수가 달라요. 처음 도형은 ${q.orig.length}칸이에요.`};
+      const k=keyC(cells);if(k===q.ans)return{ok:true};
+      const base=q.title==='처음 도형 찾기'?tfC(q.orig,q.fs):q.orig;let nm='';
+      for(const f of['id','fh','fv','r90','r180','r270'])if(keyC(tfC(q.title==='처음 도형 찾기'?q.orig:q.orig,[f]))===k){nm=TFNAME[f];break}
+      return{ok:false,msg:(nm?`지금 칠한 건 ${q.title==='처음 도형 찾기'?'보이는 도형을 ':'처음 도형을 '}<b>${nm}</b> 모양이에요.`:'모양이 달라요.')+(G.tries>=1?'<br>'+esc(q.hint):'')}}
+    case 'diag':{if(!G.lines.size)return{ok:false,empty:true};const a=new Set(q.ans);const extra=[...G.lines].filter(k=>!a.has(k)).length,miss=q.ans.filter(k=>!G.lines.has(k)).length;if(!extra&&!miss)return{ok:true};
+      return{ok:false,msg:(extra?`꼭짓점 ㄱ에서 나가지 않는 선이 ${extra}개 있어요. `:'')+(miss?`빠진 대각선이 ${miss}개 있어요.`:'')+(G.tries>=1?'<br>'+esc(q.hint):'')}}
+  }}
+function submit(){if(G.revealed){next();return}
+  const r=check();if(r.empty){toast('먼저 답을 만들어요!');return}
+  const sig=answerSig();
+  if(r.ok){const split=(Date.now()-G.lastSplit)/1000;G.splits.push(split);G.lastSplit=Date.now();if(G.tries===0)G.first++;G.combo++;G.bestCombo=Math.max(G.bestCombo,G.combo);sfx.ok();impact();setTimeout(next,750);G.msg='';$('#submit').disabled=true;return}
+  const quick=(Date.now()-G.qStart)<3000||(G.lastSub&&Date.now()-G.lastSub<3000);G.lastSub=Date.now();
+  const dup=G.subs.has(sig);G.subs.add(sig);
+  if(!dup){G.wrong++;G.tries++}
+  if(quick){G.quickWrong++}
+  G.combo=0;G.failIdx=r.fi!=null?r.fi:-1;if(needsChecks())G.checks=new Set();
+  G.msg=(quick?'<b>⏱ 너무 빨랐어!</b> 조건부터 다시 읽자.<br>':'')+(dup?'같은 답이에요. 바꾼 다음 다시 확인해요.':r.msg+' <span class="warn">(+5초)</span>');G.msgOk=false;sfx.no();renderGame()}
+function impact(){const q=G.q;const note=q.note||'정답!';const el=$('#impact');el.innerHTML=`<div>${G.combo}연속 정답!<small>${esc(note)}</small></div>`;el.classList.remove('show');void el.offsetWidth;el.classList.add('show')}
+function reveal(){const q=G.q;G.revealed=true;G.shown++;G.combo=0;G.splits.push((Date.now()-G.lastSplit)/1000);G.lastSplit=Date.now();
+  if(q.kind==='tri'||q.kind==='quad'){G.P=q.target.map(p=>p.slice());G.msg='정답 예시예요. 조건 하나하나가 왜 맞는지 확인하고 넘어가요. (다른 모양도 정답일 수 있어요)'}
+  else if(q.kind==='read'||q.kind==='calc'){G.inp=String(q.ans);G.msg='정답은 '+q.ans+'이에요. '+esc(q.hint)}
+  else if(q.kind==='make'){G.ang=q.base==='right'?q.ans:180-q.ans;G.msg=`${q.ans}°는 이만큼이에요. 눈으로 기억해 둬요.`}
+  else if(q.kind==='move'){G.msg='주황색 칸이 정답이에요. '+esc(q.hint)}
+  else if(q.kind==='diag'){G.msg='주황 점선이 빠진 대각선이에요.'}
+  G.msgOk=true;renderGame()}
+function next(){if(!G||view!=='game')return;G.i++;if(G.i>=5){finishGame(false);return}loadQ()}
+
+/* ---- 결과 ---- */
+function finishGame(quit){const done=quit?G.splits.length:5,t=elapsed();view='result';
+  const tier=done===5?tierOf(G.diff,t):'도전 중';const key=G.room+'_'+G.diff;const prev=S.best[key];
+  const rec={at:Date.now(),date:today(),room:G.room,diff:G.diff,t:Math.round(t*10)/10,done,tier,wrong:G.wrong,first:G.first,quickWrong:G.quickWrong,shown:G.shown,splits:G.splits.map(x=>Math.round(x*10)/10),combo:G.bestCombo};
+  S.log.push(rec);if(S.log.length>400)S.log=S.log.slice(-400);let nb=false;if(done===5&&(!prev||rec.t<prev.t)){S.best[key]={t:rec.t,tier,date:rec.date};nb=true}save();
+  if(done===5)sfx.end();const R_=ROOMS[G.room];
+  $('#app').innerHTML=`<div class="topline"><div><span class="eyebrow">${R_.unit}</span><h2 style="margin:4px 0 0">오늘의 ${R_.n} <em>한판!</em></h2></div><button class="quiet" id="home">처음으로</button></div>
+  <div class="res"><section class="card tierbox">${gem(tier,120)}<h2 style="margin:0;color:${TCOL[tier]}">${done===5?tier:'끝까지 도전!'}</h2><p style="margin:0">${DIFF[G.diff][1]} · ${done}/5 완성</p><div class="big">${fmt2(t)}</div>
+   <p class="tiny" style="margin:0">오답 가산 ${G.wrong*5}초${G.shown?` · 정답 보기 ${G.shown*20}초`:''} 포함${nb?'<br><b style="color:var(--peach)">🎉 최고 기록 갱신!</b>':prev&&done===5?`<br>최고 기록 ${fmt2(prev.t)}`:''}</p>
+   <button id="again" class="primary wide" style="margin-top:8px">한 판 더 →</button><button id="other" class="quiet wide">다른 맛 고르기</button></section>
+  <section class="card"><h3>이번 판 돌아보기</h3><div class="stat"><div><b>${G.first} / 5</b>한 번에 맞힘</div><div><b>${G.bestCombo}</b>최대 연속 정답</div><div><b class="${G.quickWrong?'warn':''}">${G.quickWrong}</b>3초 안에 낸 오답</div><div><b>${G.wrong}</b>오답 제출</div></div>
+   <p class="tiny">${G.quickWrong>=2?'<b class="warn">급하게 낸 오답이 많았어요.</b> 다음 판은 제출 전에 조건을 손가락으로 하나씩 짚어 봐요. 빨리보다 정확이 기록을 더 줄여요.':G.first>=4?'<b style="color:var(--mint)">천천히 확인한 게 통했어요!</b> 한 번에 맞히는 게 제일 빠른 길이에요.':'틀린 문제는 힌트를 꼭 읽고 왜 틀렸는지 말로 설명해 봐요.'}</p>
+   ${G.splits.length?`<p class="tiny">문제별 시간: ${G.splits.map((x,i)=>`${i+1}번 ${x.toFixed(1)}초`).join(' / ')}</p>`:''}
+   <p class="tiny">티어 기준 (${DIFF[G.diff][1]}) · ${tierText(G.diff)} 이내 · 그 뒤는 아이언</p></section></div>`;
+  $('#home').onclick=home;$('#again').onclick=()=>start(G.room,G.diff);$('#other').onclick=()=>setup(G.room);scrollTo(0,0)}
+
+/* ---- 보호자 ---- */
+function parent(){view='parent';scrollTo(0,0);const L=S.log;const fin=L.filter(x=>x.done===5);
+  const by=k=>{const a=L.filter(x=>x.room===k);if(!a.length)return null;const tot=a.reduce((s,x)=>s+x.done,0)||1;return{n:a.length,first:Math.round(a.reduce((s,x)=>s+x.first,0)/tot*100),quick:a.reduce((s,x)=>s+x.quickWrong,0),wrong:a.reduce((s,x)=>s+x.wrong,0)}};
+  const qw=L.reduce((s,x)=>s+x.quickWrong,0),wr=L.reduce((s,x)=>s+x.wrong,0);const ratio=wr?Math.round(qw/wr*100):0;
+  $('#app').innerHTML=`<div class="topline"><h2 style="margin:0">보호자 보기</h2><button class="quiet" id="home">처음으로</button></div>
+  <section class="card"><div class="stat"><div><b>${L.length}</b>도전한 판</div><div><b>${fin.length}</b>완주한 판</div><div><b class="${ratio>=30?'warn':''}">${ratio}%</b>오답 중 3초 안에 낸 비율</div><div><b>${L.slice(-7).filter(x=>x.date===today()).length}</b>오늘 한 판</div></div>
+  <p class="tiny">${ratio>=30?'<b class="warn">오답의 30% 이상이 3초 안에 제출됐어요.</b> 모르는 게 아니라 급해서 틀리는 비율이 높다는 뜻이에요. 보통맛 이상에서 조건 체크(✓)를 꼭 하게 하고, 빨리 푼 것보다 한 번에 맞힌 것을 칭찬해 주세요.':wr?'급하게 낸 오답 비율은 괜찮은 편이에요. 틀린 문제는 힌트를 읽고 말로 설명하게 해 주세요.':'아직 오답 기록이 없어요.'}</p>
+  <table><thead><tr><th>단원</th><th>판 수</th><th>한 번에 맞힘</th><th>오답</th><th>3초 오답</th><th>최고 티어 (순·보·매)</th></tr></thead><tbody>${ROOM_ORDER.map(k=>{const b=by(k);return`<tr><td>${ROOMS[k].n}</td><td>${b?b.n:0}</td><td>${b?b.first+'%':'—'}</td><td>${b?b.wrong:'—'}</td><td>${b?b.quick:'—'}</td><td>${Object.keys(DIFF).map(d=>bestOf(k,d)?.tier||'—').join(' · ')}</td></tr>`}).join('')}</tbody></table>
+  <h3 style="margin-top:18px">최근 20판</h3><table><thead><tr><th>날짜</th><th>한판</th><th>기록</th><th>한 번에</th><th>오답</th><th>3초 오답</th><th>정답 보기</th></tr></thead><tbody>${L.slice(-20).reverse().map(x=>`<tr><td>${x.date.slice(5)}</td><td>${ROOMS[x.room].n}·${DIFF[x.diff][1]}</td><td>${x.done===5?fmt2(x.t)+' '+x.tier:x.done+'/5'}</td><td>${x.first}/5</td><td>${x.wrong}</td><td>${x.quickWrong}</td><td>${x.shown||0}</td></tr>`).join('')}</tbody></table></section>`;
+  $('#home').onclick=home}
+
+/* ---- 시계 ---- */
+setInterval(()=>{if(view!=='game'||!G)return;const t=elapsed();const c=$('#clock');if(c)c.textContent=fmt(t);if((Date.now()-G.t0)/1000>=600&&!G.over){G.over=true;toast('10분이 지나서 이번 판을 마쳐요.');finishGame(true)}},250);
+
+window.__H={calcQ,ROOMS,geoQ,quadF,triF,rulesOf,solved,moveQ,keyC,tfC,diagQ,get G(){return G},get S(){return S},start,submit,check};
+home();initDB();
+}
+</script>
+</body>
+</html>
