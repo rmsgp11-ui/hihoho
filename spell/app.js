@@ -141,7 +141,7 @@ function result(first,ok,typed){ // 기록
   const L=D.log[t]||(D.log[t]={n:0,ok:0});L.n++;if(ok)L.ok++;
   if(!ok){r.miss++;r.wr=[{d:t,v:typed}].concat(r.wr||[]).slice(0,5)}else r.hit++;
   if(first&&S.mode==='day'){const T=D.td;T.first[c.id+(c.kind==='boss'?'#b':'')]=ok?1:0;T.n++;if(ok)T.ok++;
-    if(c.kind==='first'&&r.last!==t){const gap=r.last?Math.round((new Date(t+'T12:00:00')-new Date(r.last+'T12:00:00'))/864e5):0;if(r.st==='act'&&gap>2)r.k=0;r.last=t;
+    if(c.kind==='first'&&r.last!==t){const gap=r.last?Math.round((new Date(t+'T12:00:00')-new Date(r.last+'T12:00:00'))/864e5):0;r.last=t;
       if(r.st==='new'){if(ok){r.st='known';r.lv=1;r.due=addDays(t,14)}else{r.st='act';r.k=0}}
       else if(r.st==='act'){if(ok){r.k++;if(r.k>=NEED){r.st='grad';r.lv=0;r.due=addDays(t,INT[0]);r.gd=t;S.grad=(S.grad||[]).concat(w.a)}}else r.k=0}
       else if(r.st==='grad'||r.st==='known'){if(ok){r.lv=Math.min((r.lv||0)+1,INT.length-1);r.due=addDays(t,INT[r.lv])}else{r.st='act';r.k=0}}
