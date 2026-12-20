@@ -297,7 +297,7 @@ window.famShop={ledger:async a=>{if(!isAdmin())return'not-admin';await ledAdd((A
   report:async o=>{if(!isAdmin())return'not-admin';const clean=a=>(Array.isArray(a)?a:[]).slice(0,40).map(x=>({n:String(x.n||'').slice(0,40),product:String(x.product||'').slice(0,80),price:+x.price||0,ok:!!x.ok}));
     await save('',D('fam','cart'),{shop:{at:Date.now(),coupang:clean(o&&o.coupang),kurly:clean(o&&o.kurly),total:+(o&&o.total)||0,notes:String((o&&o.notes)||'').slice(0,300)},req:null},true);return'saved'}};
 /* ---------- 새 버전 자동 받기 ---------- */
-const APPV='218';
+const APPV='219';
 window.addEventListener('error',e=>{try{toast('오류: '+String(e.message||e).slice(0,80))}catch(x){}});window.addEventListener('unhandledrejection',e=>{try{const r=e.reason;toast('오류: '+String((r&&(r.code||r.message))||r).slice(0,80))}catch(x){}});
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?ck='+Date.now(),{cache:'no-store'});const t=await r.text(),m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&!window.__rec&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],'1');location.reload()}}catch(e){}}
 setTimeout(checkUpdate,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(()=>{if(!document.hidden)checkUpdate()},10*60000);
@@ -816,6 +816,21 @@ async function twinRepView(K,wk){wk=wk||twinWk();openModal(`<h3>📊 ${esc(name(
    <a class="btn sm ghost" href="wrong/" style="text-decoration:none">📝 오답 복습 앱에서 아이 결과 보기</a>`}
 
 /* ---------- 다 한 거 사진 인증: AI가 채점 표시 보고 포인트 (○ 맞음, △ 고침 = 지급 / 사선만 있으면 안 고친 것 = 미지급) ---------- */
+/* ---------- 인증 이의제기 (부모 12/20: 아이가 부모에게 오지 않고 앱에서 직접 묻기) ---------- */
+let DPF=null;
+function dpAskSheet(){const f=DPF;if(!f)return'<p>다시 볼 인증이 없어. 사진을 다시 올려 줘.</p><button class="btn" data-a="closeM">닫기</button>';const A=f.A||{};
+  const why=[A.unfixed?`사선만 있고 △로 안 고친 문제 ${A.unfixed}개`:'',A.ungraded?`동그라미·세모가 없는(채점 안 한) 문제 ${A.ungraded}개`:'',f.msg||''].filter(Boolean);
+  return`<h3>🙋 왜 안 됐는지 물어보기</h3><div class="small" style="border:2px solid var(--line);border-radius:12px;padding:8px 10px"><b>AI가 본 이유</b><br>${why.map(esc).join('<br>')||'이유가 안 적혀 있어'}<br><span class="mute">글씨 지적(빨간 상자)은 연습하라는 말이라 포인트랑 상관없어.</span></div><label class="small"><b>내 생각</b> (예: 다 맞아서 페이지에 큰 동그라미 쳤어 / 12번은 세모로 고쳤어)</label><textarea id="dpAskT" rows="3" style="width:100%;font-size:17px"></textarea><div class="row" style="gap:8px"><button class="btn" data-a="dpAskGo">AI에게 다시 봐 달라고 하기</button><button class="btn ghost" data-a="closeM">닫기</button></div>`}
+async function dpAppeal(){const f=DPF;if(!f)return;const note=(val('dpAskT')||'').slice(0,300);if(!note)return toast('내 생각을 한 줄 써 줘');$('#modal').innerHTML='';toast('AI가 다시 보는 중…');const A=f.A||{};
+  const P=`초등학생 ${name(f.K)}의 인증 사진(할 일: ${f.lt})을 AI가 거절했다. 처음 판정: 맞음 ${A.o||0}, 고침 ${A.tri||0}, 안 고침 ${A.unfixed||0}, 채점 안 함 ${A.ungraded||0}, 이유: ${f.msg||'없음'}.
+아이의 이의: "${note}"
+사진을 처음부터 다시 꼼꼼히 본다. 채점 규칙: ○=맞음, △=틀렸다가 고침, 사선(/)·X만 있으면 안 고침, 표시 없는 문제는 채점 안 함. 페이지 전체를 감싼 큰 동그라미 하나는 그 페이지 전부 맞음(부모 규칙). 글씨체·맞춤법은 판정에 절대 넣지 않는다(피드백일 뿐). 쪽 번호가 할 일과 달라도 같은 문제집 풀이면 상관없다.
+아이 말이 사진으로 확인되면 pass:true. 사진에서 확인 안 되면 pass:false이고, explain에 초등학생이 바로 알아듣게 반말 2문장 이내로 "몇 번 문제에 무엇이 없어서, 무엇을 하면 된다"를 구체적으로 쓴다(예 '7번하고 9번에 동그라미가 없어. 맞은 문제에도 ○를 그려서 다시 찍어 줘').
+JSON으로만: {"pass":false,"explain":""}`;
+  let v=null;try{v=await aiJSON(P,f.imgs[0])}catch(e){}
+  if(v&&v.pass===true){const it=itemsFor(f.K,today()).find(x=>x.id===f.id);if(!it)return;let allDone=true;await writeDone(f.K,today(),d=>{d.chk=d.chk||{};d.ai=d.ai||{};d.ai[f.id+(f.ln!=null?'#'+f.ln:'')]={...A,ok:true,appeal:note,at:Date.now()};if(f.ln!=null&&it.pdesc){d.sub=d.sub||{};const sb=d.sub[f.id]=(d.sub[f.id]||[]).slice();sb[f.ln]=true;for(let q=0;q<it.pdesc.length;q++)sb[q]=!!sb[q];allDone=it.pdesc.every((x,q)=>sb[q])}if(allDone&&!d.p[f.id])d.p[f.id]={pt:+it.pt||0,at:Date.now(),photo:1,appeal:1};delete d.chk[f.id]});if(allDone)progAdvance(f.K,f.id);DPF=null;return openModal(`<h3>✅ 다시 보니 네 말이 맞아!</h3><p>${esc(v.explain||'인증 통과야.')}</p><button class="btn" data-a="closeM">좋아</button>`)}
+  openModal(`<h3>🤔 다시 봤는데 아직 안 돼</h3><p>${esc((v&&v.explain)||'AI가 지금 답을 못 했어.')}</p><p class="small mute">고쳐서 다시 찍으면 돼. 그래도 억울하면 부모님께 사진을 보낼 수 있어.</p><div class="row" style="gap:8px"><button class="btn" data-a="closeM">고쳐서 다시 할게</button><button class="btn ghost" data-a="dpAskPar">부모님께 보내기</button></div>`);if(f)f.note=note,f.ex=(v&&v.explain)||''}
+async function dpAskParent(){const f=DPF;if(!f)return;$('#modal').innerHTML='';await writeDone(f.K,today(),d=>{d.chk=d.chk||{};d.chk[f.id]={st:'wait',kind:'timer',note:'아이 이의: '+(f.note||'')+(f.ex?' / AI: '+f.ex:''),at:Date.now()}});push(Object.keys(ST.members).filter(e=>ST.members[e].role==='admin'),'인증 이의',`${name(f.K)}: 「${f.lt}」 인증이 억울하대요 — ${(f.note||'').slice(0,60)}`,true).catch(()=>{});DPF=null;toast('부모님께 보냈어. 확인하면 포인트가 들어가')}
 let DP=null;
 const BKS={};async function bkLoad(K){const f=/은호/.test(name(K))?'books65':'books800';if(!BKS[f]){try{const t=await (await fetch(f+'/books.js',{cache:'force-cache'})).text();BKS[f]=JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1))}catch(e){BKS[f]=[]}}return BKS[f]}
 const bkNorm=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -866,11 +881,11 @@ async function dpSave(){if(!DP||!DP.imgs.length)return toast('사진을 먼저 �
     else if(kor&&A.kind==='book'){if(/독해|추론|비문학/.test(it.t+' '+lt)&&!A.summary)gate='3줄 요약이 안 됐어'+((R.find(x=>x.sumWhy)||{}).sumWhy?': '+(R.find(x=>x.sumWhy)||{}).sumWhy:'')+'. 고쳐 쓰고 근거에 밑줄 친 지문이랑 같이 다시 찍어 줘';else if(acc!=null&&acc<0.75)half=true}}
   A.gate=gate;A.half=half;
   const okG=ok&&!gate;
-  const msg=gate||(R.find(x=>x.done!==true)||R[0]).reason||'';
+  const msg=gate||(R.find(x=>x.done!==true)||R[0]).reason||'';if(!okG)DPF={K,id,ln,imgs,A,msg,lt,at:Date.now()};
   let allDone=true;await writeDone(K,t,d=>{if(it.prog&&it.pidx!=null){const pb=it.pbase||id;d.pg=d.pg||{};if(d.pg[pb]==null)d.pg[pb]=it.pidx}if(half){d.half=d.half||{};d.half[id]=true}d.chk=d.chk||{};d.ai=d.ai||{};d.ai[id+(ln!=null?'#'+ln:'')]=A;if(okG&&ln!=null){d.sub=d.sub||{};const sb=d.sub[id]=(d.sub[id]||[]).slice();sb[ln]=true;for(let q=0;q<it.pdesc.length;q++)sb[q]=!!sb[q];allDone=it.pdesc.every((x,q)=>sb[q]);if(allDone){if(!d.p[id])d.p[id]={pt:(d.half&&d.half[id])?Math.ceil((+it.pt||0)/2):(+it.pt||0),at:Date.now(),photo:1,half:!!(d.half&&d.half[id])||undefined};delete d.chk[id]}else delete d.chk[id]}else if(okG){if(!d.p[id])d.p[id]={pt:(d.half&&d.half[id])?Math.ceil((+it.pt||0)/2):(+it.pt||0),at:Date.now(),photo:1,half:!!(d.half&&d.half[id])||undefined};delete d.chk[id]}else d.chk[id]={st:'no',kind:'timer',note:gate?gate:(A.unfixed?`안 고친 문제 ${A.unfixed}개`:A.ungraded?`채점 안 한 문제 ${A.ungraded}개`:'')+(msg?' · '+msg:''),at:Date.now()}});if(okG&&allDone)progAdvance(K,id);
   const accTxt=JH&&A.acc!=null?` · 처음에 맞힌 비율 ${A.acc}%`:'',halfTxt=half?(kor?'국어 정답률이 75%가 안 돼서 포인트 절반이야.':'심화 정답률이 70%가 안 돼서 포인트 절반이야. 틀린 문제는 오늘 꼭 다 다시 풀었지?'):'';
   if(okG&&half)setTimeout(()=>toast(halfTxt),2600);
-  if(okG&&ln!=null&&!allDone){toast(`「${it.pdesc[ln]}」 인증 완료! ✅${accTxt} 나머지도 하나씩 인증해 줘`);if(A.hand.length)openModal(`<h3>✅ 인증 완료</h3>${wsFbHtml({hand:A.hand,warn:A.warn})}<button class="btn" data-a="closeM">다음엔 고칠게</button>`)}else if(okG){toast(`${ln!=null?'전부 ':''}인증 완료! ⭕${A.o} 🔺${A.tri}${accTxt} 🎉`);if(A.hand.length)openModal(`<h3>🎉 인증 완료! +${+it.pt||0}</h3>${wsFbHtml({hand:A.hand,warn:A.warn})}<button class="btn" data-a="closeM">다음엔 고칠게</button>`)}else openModal(`<div class="alarm"><div style="font-size:48px">✋</div><h3 style="color:#c0261b;margin:4px 0">아직 포인트가 안 들어갔어</h3><p>${A.unfixed?`사선만 있고 안 고친 문제가 <b>${A.unfixed}개</b> 있어. `:''}${A.ungraded?`채점 안 한 문제가 <b>${A.ungraded}개</b> 있어. `:''}${esc(msg)}</p>${wsFbHtml({hand:A.hand,warn:A.warn})}<p class="small mute">${JH?'틀린 문제는 오늘 다 다시 풀어서 🔺로 고쳐야 오늘 수학이 끝나. ':''}고친 다음 그 줄의 📸 인증을 다시 눌러 줘.</p><button class="btn" data-a="closeM">알겠어</button></div>`)}
+  if(okG&&ln!=null&&!allDone){toast(`「${it.pdesc[ln]}」 인증 완료! ✅${accTxt} 나머지도 하나씩 인증해 줘`);if(A.hand.length)openModal(`<h3>✅ 인증 완료</h3>${wsFbHtml({hand:A.hand,warn:A.warn})}<button class="btn" data-a="closeM">다음엔 고칠게</button>`)}else if(okG){toast(`${ln!=null?'전부 ':''}인증 완료! ⭕${A.o} 🔺${A.tri}${accTxt} 🎉`);if(A.hand.length)openModal(`<h3>🎉 인증 완료! +${+it.pt||0}</h3>${wsFbHtml({hand:A.hand,warn:A.warn})}<button class="btn" data-a="closeM">다음엔 고칠게</button>`)}else openModal(`<div class="alarm"><div style="font-size:48px">✋</div><h3 style="color:#c0261b;margin:4px 0">아직 포인트가 안 들어갔어</h3><p>${A.unfixed?`사선만 있고 안 고친 문제가 <b>${A.unfixed}개</b> 있어. `:''}${A.ungraded?`채점 안 한 문제가 <b>${A.ungraded}개</b> 있어. `:''}${esc(msg)}</p>${wsFbHtml({hand:A.hand,warn:A.warn})}<p class="small mute">${JH?'틀린 문제는 오늘 다 다시 풀어서 🔺로 고쳐야 오늘 수학이 끝나. ':''}고친 다음 그 줄의 📸 인증을 다시 눌러 줘.</p><div class="row" style="gap:8px;justify-content:center"><button class="btn" data-a="closeM">알겠어</button><button class="btn ghost" data-a="dpAsk">🙋 왜 안 돼? 다시 봐 줘</button></div></div>`)}
 
 /* ---------- 과목별 학습 피드백 (영어: 클래스5·원서 / 수학: 완료 사진 채점 분석 / 국어) ---------- */
 const SFB={};
@@ -1564,6 +1579,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   if(a==='recSave'){recSave();return}
   if(a==='dpTest'){openModal(dpSheet(k,id,1));return}
   if(a==='dpSave'){dpSave();return}
+  if(a==='dpAsk'){openModal(dpAskSheet());return}
+  if(a==='dpAskGo'){dpAppeal();return}
+  if(a==='dpAskPar'){dpAskParent();return}
   if(a==='twinRep'){twinRepView(k);return}
   if(a==='twinMake'){if(!confirm(name(k)+' 이번 주 오답 보고서와 쌍둥이 문제를 지금 새로 만들까요? (아이가 이미 풀기 시작했으면 다시 처음부터예요)'))return;TW['chk'+k+twinWk()]=1;twinGen(k,true);return}
   if(a==='wsCopy'){const tx=wsTwinText();try{await navigator.clipboard.writeText(tx);toast('목록을 복사했어요')}catch(e){openModal(`<h3>쌍둥이용 목록</h3><textarea style="width:100%;min-height:240px">${esc(tx)}</textarea><button class="btn" data-a="closeM">닫기</button>`)}return}
