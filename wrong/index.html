@@ -230,7 +230,7 @@ function fbPrompt(it,r,K){const A=Array.isArray(it.ans)?it.ans.join(' 또는 '):
 [힌트 뒤 답] ${r.a2||'-'} (${r.st==='hint'?'힌트를 보고 맞힘':'힌트를 보고도 틀림'})
 규칙: 추측은 추측이라고 말한다. 아이를 탓하지 않는다. 짧고 구체적으로. 아래 JSON으로만 답한다.
 {"kid":"아이에게 직접 보여 줄 다정한 한마디. 초등 ${name(K)}가 읽을 쉬운 말로 1~2문장. 풀이에서 잘한 점 하나와 다시 볼 점 하나. 해요체","think":"아이가 어떻게 생각했을지 1~2문장 (보호자용)","stuck":"어디서 막혔는지 1문장","concept":"헷갈린 개념 이름 (10자 안팎)","talk":["보호자가 아이에게 건넬 질문이나 말 1","2"]}`}
-async function callThink(prompt,pen){if(!window.AI_URL)throw{code:'no_ai_url'};const body={tier:'think',prompt};if(pen&&safeImg(pen))body.image={media_type:'image/jpeg',data:pen.split(',')[1]};
+async function callThink(prompt,pen){if(!window.AI_URL)throw{code:'no_ai_url'};const body={tier:'default',prompt};if(pen&&safeImg(pen))body.image={media_type:'image/jpeg',data:pen.split(',')[1]};
   const tk=await F.auth.currentUser.getIdToken();const x=await fetch(window.AI_URL,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tk},body:JSON.stringify(body)});
   if(!x.ok){let ec='';try{ec=(await x.json()).error||''}catch(e){}throw{code:'ai_'+x.status+(ec?'_'+ec:'')}}
   const t=((await x.json()).text)||'',a=t.indexOf('{'),b=t.lastIndexOf('}');const j=JSON.parse(t.slice(a,b+1));if(j.error)throw{code:j.error};
