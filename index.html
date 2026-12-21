@@ -299,7 +299,7 @@ window.famShop={ledger:async a=>{if(!isAdmin())return'not-admin';await ledAdd((A
   report:async o=>{if(!isAdmin())return'not-admin';const clean=a=>(Array.isArray(a)?a:[]).slice(0,40).map(x=>({n:String(x.n||'').slice(0,40),product:String(x.product||'').slice(0,80),price:+x.price||0,ok:!!x.ok}));
     await save('',D('fam','cart'),{shop:{at:Date.now(),coupang:clean(o&&o.coupang),kurly:clean(o&&o.kurly),total:+(o&&o.total)||0,notes:String((o&&o.notes)||'').slice(0,300)},req:null},true);return'saved'}};
 /* ---------- 새 버전 자동 받기 ---------- */
-const APPV='242';
+const APPV='243';
 window.addEventListener('error',e=>{try{toast('오류: '+String(e.message||e).slice(0,80))}catch(x){}});window.addEventListener('unhandledrejection',e=>{try{const r=e.reason;toast('오류: '+String((r&&(r.code||r.message))||r).slice(0,80))}catch(x){}});
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?ck='+Date.now(),{cache:'no-store'});const t=await r.text(),m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&!window.__rec&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],'1');location.reload()}}catch(e){}}
 setTimeout(checkUpdate,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(()=>{if(!document.hidden)checkUpdate()},10*60000);
@@ -838,7 +838,7 @@ async function bookUpload(file){const box=$('#bkP'),nm=(val('bkN')||'').trim(),o
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='bkF'&&e.target.files&&e.target.files[0])bookUpload(e.target.files[0])});
 const TWIN_TIER='default';
 const NO_AI_MATH=true;// 부모 12/22: API 비용 0원. 수학 사진은 AI에 안 보냄, 쌍둥이는 Claude가 미리 만든 문제은행(twins/bank.json)에서
-let TWB=null;const twBank=()=>TWB??=fetch(new URL('twins/bank.json?v='+APPV,location.href)).then(r=>r.ok?r.json():{}).catch(()=>{TWB=null;return{}});
+let TWB=null;const twBank=()=>TWB??=fetch(new URL('twins/bank.json',location.href),{cache:'no-store'}).then(r=>r.ok?r.json():{}).catch(()=>{TWB=null;return{}});
 const wsNo=n=>String(n??'').replace(/번/g,'').replace(/[\s]/g,'').replace(/[－—–_]/g,'-');
 const TW_BOOKS=['점프왕','최상위'];// 점프왕수학 최상위 → 점프왕이 먼저
 const twKey=book=>{const s=bkSlug(book);return TW_BOOKS.find(b=>s.includes(b))||s};
