@@ -299,7 +299,7 @@ window.famShop={ledger:async a=>{if(!isAdmin())return'not-admin';await ledAdd((A
   report:async o=>{if(!isAdmin())return'not-admin';const clean=a=>(Array.isArray(a)?a:[]).slice(0,40).map(x=>({n:String(x.n||'').slice(0,40),product:String(x.product||'').slice(0,80),price:+x.price||0,ok:!!x.ok}));
     await save('',D('fam','cart'),{shop:{at:Date.now(),coupang:clean(o&&o.coupang),kurly:clean(o&&o.kurly),total:+(o&&o.total)||0,notes:String((o&&o.notes)||'').slice(0,300)},req:null},true);return'saved'}};
 /* ---------- 새 버전 자동 받기 ---------- */
-const APPV='236';
+const APPV='237';
 window.addEventListener('error',e=>{try{toast('오류: '+String(e.message||e).slice(0,80))}catch(x){}});window.addEventListener('unhandledrejection',e=>{try{const r=e.reason;toast('오류: '+String((r&&(r.code||r.message))||r).slice(0,80))}catch(x){}});
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?ck='+Date.now(),{cache:'no-store'});const t=await r.text(),m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&!window.__rec&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],'1');location.reload()}}catch(e){}}
 setTimeout(checkUpdate,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(()=>{if(!document.hidden)checkUpdate()},10*60000);
@@ -561,7 +561,7 @@ const SUBJ_ORD=['수학','영어','국어'],subjRank=i=>{const r=SUBJ_ORD.indexO
 function sortItems(d,items){return items.slice().sort((x,y)=>{const r=subjRank(x)-subjRank(y);if(r)return r;const a=tmOf(d,x),b=tmOf(d,y);return(a?0:1)-(b?0:1)||(a||'').localeCompare(b||'')})}
 const mmss=ms=>{const m=Math.floor(ms/60000),s=Math.floor(ms/1000)%60;return m+'분 '+pad(s)+'초'};
 // 지호 사전 안내 (부모 12/19): 풀기 전에 포인트 규칙을 미리 보여 줌
-function ruleTip(K,i){if(!/지호/.test(name(K))||!i)return'';if(i.prog)return'🎯 심화(레벨업·하이레벨·왕문제·왕중왕)는 처음에 70% 넘게 맞혀야 포인트 전부! 못 넘으면 절반이야. 틀린 문제는 오늘 다 다시 풀어서 🔺로 고쳐야 끝나. ✏️ 계산은 세로로 줄 맞춰 한 줄씩! 답 쓰기 전에 마지막 계산 값이랑 같은지 확인! 📸 어제 오답 2회 풀기부터 해야 수학 시작이야.';if(/국어/.test(i.t||''))return'🎯 국어는 처음에 75% 넘게 맞혀야 포인트 전부! 독해는 지문마다 3줄 요약 💊 ①무슨 글? ②글쓴이가 하자는 말 ③지문 속 근거(밑줄 친 곳에서, 숫자·사실로). 감으로 쓰거나 베끼면 포인트 절반!';if((i.pdesc||[]).some(x=>/클래스5|원서/.test(x)))return'🎯 클래스5는 다 하고 점수 적기: 85점 안 되면 포인트 절반. 원서는 한 권 끝까지 소리 내어 읽고 「다 읽었어」 → 다음 책.';return''}
+function ruleTip(K,i){if(!/지호/.test(name(K))||!i)return'';if(i.prog)return'🎯 채점은 부모님이 해. 🔺 문제는 사진 올리면 오답 목록에 자동으로 들어가. 틀린 문제는 오늘 다 다시 풀어서 🔺로 고쳐야 끝나. ✏️ 계산은 세로로 줄 맞춰 한 줄씩! 답 쓰기 전에 마지막 계산 값이랑 같은지 확인! 📸 어제 오답 2회 풀기부터 해야 수학 시작이야.';if(/국어/.test(i.t||''))return'🎯 국어는 처음에 75% 넘게 맞혀야 포인트 전부! 독해는 지문마다 3줄 요약 💊 ①무슨 글? ②글쓴이가 하자는 말 ③지문 속 근거(밑줄 친 곳에서, 숫자·사실로). 감으로 쓰거나 베끼면 포인트 절반!';if((i.pdesc||[]).some(x=>/클래스5|원서/.test(x)))return'🎯 클래스5는 다 하고 점수 적기: 85점 안 되면 포인트 절반. 원서는 한 권 끝까지 소리 내어 읽고 「다 읽었어」 → 다음 책.';return''}
 function taskRow(K,i,d,date,canAct,lite){const tm=tmOf(d,i);if(!tm&&!i.proof&&!i.timer)return taskBtn(K,i,d,canAct);
   const on=isDone(d,i),out=d.out&&d.out[i.id],r=(d.run||{})[i.id]||{},ck=(d.chk||{})[i.id],me=K===ST.me,isT=date===today(),ms=runMs(r),du=+i.dur||30;
   const late=!lite&&isT&&!on&&!out&&!r.cur&&!ms&&tm&&nowMin()>toMin(tm)+10;
