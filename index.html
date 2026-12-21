@@ -299,7 +299,7 @@ window.famShop={ledger:async a=>{if(!isAdmin())return'not-admin';await ledAdd((A
   report:async o=>{if(!isAdmin())return'not-admin';const clean=a=>(Array.isArray(a)?a:[]).slice(0,40).map(x=>({n:String(x.n||'').slice(0,40),product:String(x.product||'').slice(0,80),price:+x.price||0,ok:!!x.ok}));
     await save('',D('fam','cart'),{shop:{at:Date.now(),coupang:clean(o&&o.coupang),kurly:clean(o&&o.kurly),total:+(o&&o.total)||0,notes:String((o&&o.notes)||'').slice(0,300)},req:null},true);return'saved'}};
 /* ---------- 새 버전 자동 받기 ---------- */
-const APPV='240';
+const APPV='241';
 window.addEventListener('error',e=>{try{toast('오류: '+String(e.message||e).slice(0,80))}catch(x){}});window.addEventListener('unhandledrejection',e=>{try{const r=e.reason;toast('오류: '+String((r&&(r.code||r.message))||r).slice(0,80))}catch(x){}});
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?ck='+Date.now(),{cache:'no-store'});const t=await r.text(),m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&!window.__rec&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],'1');location.reload()}}catch(e){}}
 setTimeout(checkUpdate,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(()=>{if(!document.hidden)checkUpdate()},10*60000);
@@ -824,16 +824,17 @@ function stitch(a,b){return new Promise(ok=>{const A=new Image(),B=new Image();l
 function bookSheet(){return`<h3>📚 교재 넣기</h3><p class="small" style="margin:0">문제집 PDF를 넣으면 쪽마다 사진으로 바꿔 <b>가족 로그인으로만 열리는 저장소</b>에 넣어요. 토요일 오답 분석·쌍둥이 문제를 책 원문으로 만들어요.</p>
   <label class="small"><b>교재 이름</b> (할 일·오답에 적히는 이름에 들어가는 말)</label><input id="bkN" value="점프왕" style="font-size:17px">
   <label class="small"><b>책 쪽 번호 = PDF 쪽 + 몇?</b> (4-1 점프왕 최상위 1권은 4)</label><input id="bkO" type="number" value="4" style="font-size:17px">
-  <label class="btn" style="cursor:pointer">📄 PDF 고르기<input id="bkF" type="file" accept="application/pdf" style="display:none"></label><div id="bkP" class="small mute"></div>
+  <span class="small mute">폰에서도 돼요. 끝날 때까지 이 화면을 켜 두세요(끊기면 다시 고르면 이어서 넣어요).</span><label class="btn" style="cursor:pointer">📄 PDF 고르기<input id="bkF" type="file" accept="application/pdf" style="display:none"></label><div id="bkP" class="small mute"></div>
   <button class="btn ghost" data-a="closeM">닫기</button>`}
 async function bookUpload(file){const box=$('#bkP'),nm=(val('bkN')||'').trim(),off=parseInt(val('bkO'),10)||0,slug=bkSlug(nm);if(!slug){toast('교재 이름을 써 주세요');return}
-  const say=s=>{const b=$('#bkP');if(b)b.textContent=s};say('PDF 여는 중…');
+  const say=s=>{const b=$('#bkP');if(b)b.textContent=s};say('PDF 여는 중…');let wl=null;try{wl=await navigator.wakeLock.request('screen')}catch(e){}// 폰 화면 꺼짐 방지
   try{const lib=await pdfLib();const base=new URL('lib/pdfjs/',location.href).href,doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),cMapUrl:base+'cmaps/',cMapPacked:true,standardFontDataUrl:base+'standard_fonts/'}).promise;let done=0;
-    for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i),v0=pg.getViewport({scale:1}),vp=pg.getViewport({scale:1100/v0.width}),c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);
+    for(let i=1;i<=doc.numPages;i++){try{const ex=await F.FS.getDoc(D('progress',`bk_${slug}_${i+off}`));if(ex.exists()&&ex.data().pdf===i&&ex.data().v===2){done++;say(`${done} / ${doc.numPages}쪽 (이미 넣은 쪽)`);continue}}catch(e){}// 끊겨도 이어서
+      const pg=await doc.getPage(i),v0=pg.getViewport({scale:1}),vp=pg.getViewport({scale:1100/v0.width}),c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);
       await pg.render({canvasContext:c.getContext('2d'),viewport:vp,canvas:c}).promise;let q=.62,d=c.toDataURL('image/jpeg',q);while(d.length>700000&&q>.3){q-=.1;d=c.toDataURL('image/jpeg',q)}
-      await F.FS.setDoc(D('progress',`bk_${slug}_${i+off}`),{img:d,book:nm,pdf:i,at:Date.now()});done++;say(`${done} / ${doc.numPages}쪽 넣는 중… 창을 닫지 말아 주세요`)}
+      await F.FS.setDoc(D('progress',`bk_${slug}_${i+off}`),{img:d,book:nm,pdf:i,v:2,at:Date.now()});done++;say(`${done} / ${doc.numPages}쪽 넣는 중… 창을 닫지 말아 주세요`)}
     const L=(await booksList()).filter(b=>b.slug!==slug);L.push({name:nm,slug,off,n:doc.numPages,at:Date.now()});await F.FS.setDoc(D('progress','books_src'),{list:L});BOOKS=L;
-    say(`✅ ${nm} ${doc.numPages}쪽 다 넣었어요`);toast(`📚 ${nm} 교재 넣기 끝`)}catch(e){say('못 넣었어요: '+((e&&(e.code||e.message))||e))}}
+    say(`✅ ${nm} ${doc.numPages}쪽 다 넣었어요`);toast(`📚 ${nm} 교재 넣기 끝`)}catch(e){say('못 넣었어요 (다시 고르면 이어서 넣어요): '+((e&&(e.code||e.message))||e))}finally{try{wl&&wl.release()}catch(e){}}}
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='bkF'&&e.target.files&&e.target.files[0])bookUpload(e.target.files[0])});
 const TWIN_TIER='default';// 부모 결정 대기: 쌍둥이 문제 모델
 async function twinGen(K,force){const wk=twinWk(),key=K+wk;if(TW[key]==='run')return;TW[key]='run';render();
