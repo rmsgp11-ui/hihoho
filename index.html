@@ -299,7 +299,7 @@ window.famShop={ledger:async a=>{if(!isAdmin())return'not-admin';await ledAdd((A
   report:async o=>{if(!isAdmin())return'not-admin';const clean=a=>(Array.isArray(a)?a:[]).slice(0,40).map(x=>({n:String(x.n||'').slice(0,40),product:String(x.product||'').slice(0,80),price:+x.price||0,ok:!!x.ok}));
     await save('',D('fam','cart'),{shop:{at:Date.now(),coupang:clean(o&&o.coupang),kurly:clean(o&&o.kurly),total:+(o&&o.total)||0,notes:String((o&&o.notes)||'').slice(0,300)},req:null},true);return'saved'}};
 /* ---------- 새 버전 자동 받기 ---------- */
-const APPV='237';
+const APPV='238';
 window.addEventListener('error',e=>{try{toast('오류: '+String(e.message||e).slice(0,80))}catch(x){}});window.addEventListener('unhandledrejection',e=>{try{const r=e.reason;toast('오류: '+String((r&&(r.code||r.message))||r).slice(0,80))}catch(x){}});
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?ck='+Date.now(),{cache:'no-store'});const t=await r.text(),m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&!window.__rec&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],'1');location.reload()}}catch(e){}}
 setTimeout(checkUpdate,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(()=>{if(!document.hidden)checkUpdate()},10*60000);
@@ -812,6 +812,7 @@ const twPhotoPrompt=(ws,nm,t)=>`사진은 초등학생(${nm})의 수학 문제�
 답 규칙: 아이는 숫자 키패드(0-9, 소수점, 분수 /)로 답한다. 답이 숫자가 아니면 choices 보기 4개, ans는 그 중 하나와 똑같이. unit은 단위(없으면 빈칸). hint는 답을 알려 주지 않는 한 줄, sol은 풀이 2~4문장.
 JSON으로만: {"probs":[{"page":"","no":"","orig":{"q":"","ans":"","unit":"","choices":[],"hint":"","sol":""},"cause":"","concept":"","twins":[{"q":"","ans":"","unit":"","choices":[],"hint":"","sol":""}]}]}`;
 const twItem=(id,kind,src,tag,o)=>({id,kind,src,tag,q:String(o.q||'').slice(0,900),img:'',ans:[String(o.ans??'').slice(0,40)],unit:String(o.unit||'').slice(0,10),choices:Array.isArray(o.choices)?o.choices.map(x=>String(x).slice(0,60)).slice(0,5):[],hint:String(o.hint||'').slice(0,200),sol:String(o.sol||'').slice(0,600)});
+const TWIN_TIER='default';// 부모 결정 대기: 쌍둥이 문제 모델
 async function twinGen(K,force){const wk=twinWk(),key=K+wk;if(TW[key]==='run')return;TW[key]='run';render();
   try{const rk=D('progress',`twinrep_${wk}_${K}`);if(!force){const ex=await F.FS.getDoc(rk);if(ex.exists()&&(ex.data().at||0)>=new Date(addDays(wk,5)+'T15:00:00').getTime())return;const lk=await F.FS.getDoc(D('progress',`twinlock_${wk}_${K}`));if(lk.exists()&&Date.now()-(lk.data().at||0)<15*60e3)return}
     await F.FS.setDoc(D('progress',`twinlock_${wk}_${K}`),{at:Date.now(),by:ST.me});
@@ -822,7 +823,7 @@ async function twinGen(K,force){const wk=twinWk(),key=K+wk;if(TW[key]==='run')re
     let ng=0;for(const x of AW){if(ng>=10)break;let imgs=[];try{const sn=await F.FS.getDoc(D('progress',x.pid));imgs=sn.exists()?(sn.data().imgs||[]):[]}catch(e){}
       const byImg={};(x.items||[]).forEach(w=>{(byImg[w.img||0]=byImg[w.img||0]||[]).push(w)});
       for(const [k,ws] of Object.entries(byImg)){const img=imgs[+k];if(!img||ng>=10)continue;const src0=`${x.t||''}`;
-        try{const v=await aiJSON(twPhotoPrompt(ws,name(K),x.t),img);(Array.isArray(v.probs)?v.probs:[]).slice(0,10-ng).forEach((p,m)=>{const src=`${src0} ${p.page?'p.'+p.page:''} ${p.no?p.no+'번':''}`.trim(),R0={d:x.d,src,type:'인증 사진',tries:[]};
+        try{const v=await aiJSON(twPhotoPrompt(ws,name(K),x.t),await imgSmall(img),TWIN_TIER);(Array.isArray(v.probs)?v.probs:[]).slice(0,10-ng).forEach((p,m)=>{const src=`${src0} ${p.page?'p.'+p.page:''} ${p.no?p.no+'번':''}`.trim(),R0={d:x.d,src,type:'인증 사진',tries:[]};
           if(!p.orig||!p.orig.q){R0.err='사진에서 문제를 못 읽음';rep.items.push(R0);return}R0.cause=String(p.cause||'').slice(0,300);R0.concept=String(p.concept||'').slice(0,150);
           if(String(p.orig.ans??'')!==''){const it=twItem('p'+ng+'_'+m,'re',src,'인증 사진',p.orig);set.push(it);R0.orig=it}
           R0.twins=(Array.isArray(p.twins)?p.twins:[]).filter(t=>t&&t.q&&String(t.ans??'')!=='').slice(0,2).map((t,j)=>{const it=twItem('p'+ng+'_'+m+'x'+j,'twin',src,'인증 사진',t);set.push(it);return it});rep.items.push(R0);ng++})}catch(e){rep.items.push({d:x.d,src:src0,err:'AI가 못 읽음: '+(e.message||e)})}}}
@@ -833,27 +834,28 @@ async function twinGen(K,force){const wk=twinWk(),key=K+wk;if(TW[key]==='run')re
     for(let n=0;n<L.length&&n<12;n++){const w=L[n],y=wsType(w);let img='';try{const sn=await F.FS.getDoc(D('progress','wshot_'+w.id));img=sn.exists()?sn.data().img:''}catch(e){}
       const src=`${w.book||''} ${w.page?'p.'+w.page:''} ${w.no?w.no+'번':''}`.trim(),R={d:w.d,src,type:y.n,tries:(w.tries||[]).map(t=>t.ok?1:0)};
       if(!img){R.err='사진 없음';rep.items.push(R);continue}
-      try{const v=await aiJSON(twPrompt(w,y,name(K)),img);R.cause=String(v.cause||'').slice(0,300);R.concept=String(v.concept||'').slice(0,150);
+      try{const v=await aiJSON(twPrompt(w,y,name(K)),await imgSmall(img),TWIN_TIER);R.cause=String(v.cause||'').slice(0,300);R.concept=String(v.concept||'').slice(0,150);
         if(v.orig&&v.orig.q&&String(v.orig.ans??'')!==''){const it=twItem('r'+n,'re',src,y.n,v.orig);set.push(it);R.orig=it}
         R.twins=(Array.isArray(v.twins)?v.twins:[]).filter(t=>t&&t.q&&String(t.ans??'')!=='').slice(0,3).map((t,m)=>{const it=twItem('t'+n+'x'+m,'twin',src,y.n,t);set.push(it);return it})}catch(e){R.err='AI가 못 읽음: '+(e.message||e)}
       rep.items.push(R)}
-    if(rep.items.some(x=>x.cause)){try{const v=await aiJSON(`초등학생 ${name(K)}의 이번 주 수학 오답 분석 결과다:\n${rep.items.filter(x=>x.cause).map(x=>`- ${x.src} [${x.type}] 개념: ${x.concept} / 원인: ${x.cause}`).join('\n')}\n부모에게 냉정하고 구체적으로: 1) 이번 주 약점 패턴 2~3문장(공통 원인), 2) 다음 주 부모가 할 일 2~3개(구체적 행동). JSON으로만: {"summary":"","todo":["",""]}`);rep.summary=String(v.summary||'').slice(0,600);rep.todo=(Array.isArray(v.todo)?v.todo:[]).map(x=>String(x).slice(0,200)).slice(0,4)}catch(e){}}
+    if(rep.items.some(x=>x.cause)){try{const v=await aiJSON(`초등학생 ${name(K)}의 이번 주 수학 오답 분석 결과다:\n${rep.items.filter(x=>x.cause).map(x=>`- ${x.src} [${x.type}] 개념: ${x.concept} / 원인: ${x.cause}`).join('\n')}\n부모에게 이 아이가 무엇이 부족한지만 냉정하게 말해라. 최대 3줄, 한 줄 40자 이내, 공통 원인 중심(예: '받아올림 자리 맞춤 부족', '문제 끝까지 안 읽음'). 칭찬·인사·설명 금지. JSON으로만: {"short":["",""]}`,null,'think');rep.short=(Array.isArray(v.short)?v.short:[]).map(x=>String(x).slice(0,60)).filter(Boolean).slice(0,3)}catch(e){}}
     if(set.length)await F.FS.setDoc(D('progress',`wrong_${wk}_${K}`),{kid:K,week:wk,items:set,by:'auto',at:Date.now()});
     rep.nq=set.length;await F.FS.setDoc(rk,rep);TW['rep'+key]=rep;if(isAdmin())toast(`${name(K)} 주간 오답 보고서 완성 (쌍둥이 ${set.length}문제)`)}
   catch(e){toast('오답 보고서 만들기 실패: '+((e&&(e.code||e.message))||e))}finally{TW[key]='';render()}}
 function twinTick(){try{if(!ST.ready||!window.AI_URL||!F.auth.currentUser)return;const n=new Date(),wd=n.getDay();if(!(wd===0||(wd===6&&n.getHours()>=15)))return;
   (isAdmin()?kids():kids().includes(ST.me)?[ST.me]:[]).forEach(K=>{if(!TW['chk'+K+twinWk()]){TW['chk'+K+twinWk()]=1;twinGen(K)}})}catch(e){}}
 setInterval(twinTick,60000);setTimeout(twinTick,8000);
-function twinRow(K){const wk=twinWk(),run=TW[K+wk]==='run';return`<div class="row sp" style="gap:6px"><span>📊 <b>${esc(name(K))}</b> 주간 오답 보고서 <span class="small mute">(${fmtD(addDays(wk,-1)).replace(/ \(.\)$/,'')}~${fmtD(addDays(wk,5)).replace(/ \(.\)$/,'')})</span></span><span class="row" style="gap:4px">${run?'<span class="small">AI가 만드는 중…</span>':`<button class="btn sm" data-a="twinRep" data-k="${esc(K)}">보고서·정답 보기</button><button class="btn sm ghost" data-a="twinMake" data-k="${esc(K)}">지금 만들기</button>`}</span></div>`}
-async function twinRepView(K,wk){wk=wk||twinWk();openModal(`<h3>📊 ${esc(name(K))} 주간 오답 보고서</h3><div id="twR" class="small mute">불러오는 중…</div><button class="btn" data-a="closeM">닫기</button>`);
+function twinRow(K){const wk=twinWk(),run=TW[K+wk]==='run';return`<div class="row sp" style="gap:6px"><span>🔎 <b>${esc(name(K))}</b> 이번 주 부족한 점 <span class="small mute">(${fmtD(addDays(wk,-1)).replace(/ \(.\)$/,'')}~${fmtD(addDays(wk,5)).replace(/ \(.\)$/,'')})</span></span><span class="row" style="gap:4px">${run?'<span class="small">AI가 만드는 중…</span>':`<button class="btn sm" data-a="twinRep" data-k="${esc(K)}">보기</button><button class="btn sm ghost" data-a="twinMake" data-k="${esc(K)}">지금 만들기</button>`}</span></div>`}
+async function twinRepView(K,wk){wk=wk||twinWk();openModal(`<h3>🔎 ${esc(name(K))} 이번 주 부족한 점</h3><div id="twR" class="small mute">불러오는 중…</div><button class="btn" data-a="closeM">닫기</button>`);
   let r=null;try{const sn=await F.FS.getDoc(D('progress',`twinrep_${wk}_${K}`));r=sn.exists()?sn.data():null}catch(e){}
   if(!r){const p=addDays(wk,-7);try{const sn=await F.FS.getDoc(D('progress',`twinrep_${p}_${K}`));if(sn.exists()){r=sn.data()}}catch(e){}}
   const box=$('#twR');if(!box)return;if(!r){box.innerHTML='아직 보고서가 없어요. 토요일 오후 3시가 지나면 자동으로 만들어져요. 지금 바로 만들려면 「지금 만들기」를 눌러 주세요.';return}
   const A=it=>`<b style="color:#1f6b3a">정답 ${esc((it.ans||[])[0]||'')}${esc(it.unit||'')}</b>${it.choices&&it.choices.length?` <span class="mute">(보기: ${it.choices.map(esc).join(' / ')})</span>`:''}${it.sol?`<div class="mute" style="margin-top:2px">${esc(it.sol)}</div>`:''}`;
   box.className='';box.innerHTML=`<div class="small mute">${esc(r.week)} 주 · 오답 ${r.n}개 → 아이에게 낸 문제 ${r.nq||0}개</div>
-   ${r.summary?`<div style="border:3px solid #d7261b;background:#fff0ee;color:#7a1008;border-radius:12px;padding:10px 12px;margin:8px 0"><b>🔎 이번 주 약점</b><div>${esc(r.summary)}</div>${(r.todo||[]).length?`<b style="display:block;margin-top:6px">👉 부모님 할 일</b><ul style="margin:2px 0 0;padding-left:20px">${r.todo.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</div>`:''}
-   ${(r.items||[]).map((x,i)=>`<div style="border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;font-size:14px"><b>${i+1}. ${esc(x.src)} · ${esc(x.type||'')}</b> <span class="mute">${esc(x.d||'')}</span>${x.err?`<div class="mute">${esc(x.err)}</div>`:''}${x.concept?`<div>📘 <b>개념</b> ${esc(x.concept)}</div>`:''}${x.cause?`<div>❗ <b>틀린 원인</b> ${esc(x.cause)}</div>`:''}
-     ${x.orig?`<div style="margin-top:6px"><b>🔁 원래 문제</b> ${esc(x.orig.q)}<br>${A(x.orig)}</div>`:''}${(x.twins||[]).map((t,m)=>`<div style="margin-top:6px"><b>👯 쌍둥이 ${m+1}</b> ${esc(t.q)}<br>${A(t)}</div>`).join('')}</div>`).join('')}
+   ${(r.short||[]).length?`<div style="border:3px solid #d7261b;background:#fff0ee;color:#7a1008;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:17px"><b>🔎 부족한 점</b><ul style="margin:4px 0 0;padding-left:20px">${r.short.map(x=>`<li><b>${esc(x)}</b></li>`).join('')}</ul></div>`:''}
+   ${!(r.short||[]).length&&r.summary?`<div style="border:3px solid #d7261b;background:#fff0ee;color:#7a1008;border-radius:12px;padding:10px 12px;margin:8px 0"><b>🔎 이번 주 약점</b><div>${esc(r.summary)}</div>${(r.todo||[]).length?`<b style="display:block;margin-top:6px">👉 부모님 할 일</b><ul style="margin:2px 0 0;padding-left:20px">${r.todo.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</div>`:''}
+   <details><summary class="small">문제별 원인·쌍둥이 정답 (필요할 때만)</summary>${(r.items||[]).map((x,i)=>`<div style="border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;font-size:14px"><b>${i+1}. ${esc(x.src)} · ${esc(x.type||'')}</b> <span class="mute">${esc(x.d||'')}</span>${x.err?`<div class="mute">${esc(x.err)}</div>`:''}${x.concept?`<div>📘 <b>개념</b> ${esc(x.concept)}</div>`:''}${x.cause?`<div>❗ <b>틀린 원인</b> ${esc(x.cause)}</div>`:''}
+     ${x.orig?`<div style="margin-top:6px"><b>🔁 원래 문제</b> ${esc(x.orig.q)}<br>${A(x.orig)}</div>`:''}${(x.twins||[]).map((t,m)=>`<div style="margin-top:6px"><b>👯 쌍둥이 ${m+1}</b> ${esc(t.q)}<br>${A(t)}</div>`).join('')}</div>`).join('')}</details>
    <a class="btn sm ghost" href="wrong/" style="text-decoration:none">📝 오답 복습 앱에서 아이 결과 보기</a>`}
 
 /* ---------- 다 한 거 사진 인증: AI가 채점 표시 보고 포인트 (○ 맞음, △ 고침 = 지급 / 사선만 있으면 안 고친 것 = 미지급) ---------- */
