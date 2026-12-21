@@ -299,7 +299,7 @@ window.famShop={ledger:async a=>{if(!isAdmin())return'not-admin';await ledAdd((A
   report:async o=>{if(!isAdmin())return'not-admin';const clean=a=>(Array.isArray(a)?a:[]).slice(0,40).map(x=>({n:String(x.n||'').slice(0,40),product:String(x.product||'').slice(0,80),price:+x.price||0,ok:!!x.ok}));
     await save('',D('fam','cart'),{shop:{at:Date.now(),coupang:clean(o&&o.coupang),kurly:clean(o&&o.kurly),total:+(o&&o.total)||0,notes:String((o&&o.notes)||'').slice(0,300)},req:null},true);return'saved'}};
 /* ---------- 새 버전 자동 받기 ---------- */
-const APPV='238';
+const APPV='239';
 window.addEventListener('error',e=>{try{toast('오류: '+String(e.message||e).slice(0,80))}catch(x){}});window.addEventListener('unhandledrejection',e=>{try{const r=e.reason;toast('오류: '+String((r&&(r.code||r.message))||r).slice(0,80))}catch(x){}});
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?ck='+Date.now(),{cache:'no-store'});const t=await r.text(),m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&!window.__rec&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],'1');location.reload()}}catch(e){}}
 setTimeout(checkUpdate,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(()=>{if(!document.hidden)checkUpdate()},10*60000);
@@ -812,6 +812,29 @@ const twPhotoPrompt=(ws,nm,t)=>`사진은 초등학생(${nm})의 수학 문제�
 답 규칙: 아이는 숫자 키패드(0-9, 소수점, 분수 /)로 답한다. 답이 숫자가 아니면 choices 보기 4개, ans는 그 중 하나와 똑같이. unit은 단위(없으면 빈칸). hint는 답을 알려 주지 않는 한 줄, sol은 풀이 2~4문장.
 JSON으로만: {"probs":[{"page":"","no":"","orig":{"q":"","ans":"","unit":"","choices":[],"hint":"","sol":""},"cause":"","concept":"","twins":[{"q":"","ans":"","unit":"","choices":[],"hint":"","sol":""}]}]}`;
 const twItem=(id,kind,src,tag,o)=>({id,kind,src,tag,q:String(o.q||'').slice(0,900),img:'',ans:[String(o.ans??'').slice(0,40)],unit:String(o.unit||'').slice(0,10),choices:Array.isArray(o.choices)?o.choices.map(x=>String(x).slice(0,60)).slice(0,5):[],hint:String(o.hint||'').slice(0,200),sol:String(o.sol||'').slice(0,600)});
+/* ---------- 교재 원문 (부모 12/21): 부모가 PDF를 넣으면 쪽 사진을 가족 로그인 저장소(Firestore)에만 저장. 공개 사이트에는 안 올림(저작권). 토요일 분석·쌍둥이에서 [책 원문 | 아이 풀이]를 붙여 AI에 보냄 ---------- */
+let PDFL=null,BOOKS=null;
+const pdfLib=()=>PDFL??=(async()=>{for(const f of ['deposit/pdf.min.js','deposit/pdf.worker.min.js'])await new Promise((ok,no)=>{const s=document.createElement('script');s.src=f;s.onload=ok;s.onerror=()=>no(Error('lib'));document.head.append(s)});return window.pdfjsLib})().catch(e=>{PDFL=null;throw e});
+const bkSlug=s=>String(s||'').replace(/\s+/g,'').replace(/[^\w가-힣-]/g,'').slice(0,20);
+const BK_PRE='사진 왼쪽은 문제집 원문 쪽(깨끗한 스캔), 오른쪽은 아이가 실제로 푼 사진이다. 문제(orig)는 왼쪽 원문에서 숫자·조건을 정확히 옮기고, 틀린 원인(cause)은 오른쪽 아이 풀이에서 찾아라.\n';
+async function booksList(){if(BOOKS)return BOOKS;try{const sn=await F.FS.getDoc(D('progress','books_src'));BOOKS=sn.exists()?(sn.data().list||[]):[]}catch(e){BOOKS=[]}return BOOKS}
+async function bookImg(bookText,page){const pg=parseInt(page,10);if(!pg)return'';const s=bkSlug(bookText);const L=(await booksList()).filter(b=>b.name&&s.includes(bkSlug(b.name)));if(!L.length)return'';const b=L[L.length-1];
+  try{const sn=await F.FS.getDoc(D('progress',`bk_${b.slug}_${pg}`));return sn.exists()?sn.data().img||'':''}catch(e){return''}}
+function stitch(a,b){return new Promise(ok=>{const A=new Image(),B=new Image();let n=0;const go=()=>{if(++n<2)return;const h=1200,wa=Math.round(A.width*h/A.height),wb=Math.round(B.width*h/B.height),c=document.createElement('canvas');c.width=wa+wb+16;c.height=h;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,h);g.drawImage(A,0,0,wa,h);g.fillStyle='#d7261b';g.fillRect(wa+4,0,8,h);g.drawImage(B,wa+16,0,wb,h);ok(c.toDataURL('image/jpeg',.72))};A.onload=B.onload=go;A.onerror=B.onerror=()=>ok(b);A.src=a;B.src=b})}
+function bookSheet(){return`<h3>📚 교재 넣기</h3><p class="small" style="margin:0">문제집 PDF를 넣으면 쪽마다 사진으로 바꿔 <b>가족 로그인으로만 열리는 저장소</b>에 넣어요. 토요일 오답 분석·쌍둥이 문제를 책 원문으로 만들어요.</p>
+  <label class="small"><b>교재 이름</b> (할 일·오답에 적히는 이름에 들어가는 말)</label><input id="bkN" value="점프왕" style="font-size:17px">
+  <label class="small"><b>책 쪽 번호 = PDF 쪽 + 몇?</b> (4-1 점프왕 최상위 1권은 4)</label><input id="bkO" type="number" value="4" style="font-size:17px">
+  <label class="btn" style="cursor:pointer">📄 PDF 고르기<input id="bkF" type="file" accept="application/pdf" style="display:none"></label><div id="bkP" class="small mute"></div>
+  <button class="btn ghost" data-a="closeM">닫기</button>`}
+async function bookUpload(file){const box=$('#bkP'),nm=(val('bkN')||'').trim(),off=parseInt(val('bkO'),10)||0,slug=bkSlug(nm);if(!slug){toast('교재 이름을 써 주세요');return}
+  const say=s=>{const b=$('#bkP');if(b)b.textContent=s};say('PDF 여는 중…');
+  try{const lib=await pdfLib();const doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;let done=0;
+    for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i),v0=pg.getViewport({scale:1}),vp=pg.getViewport({scale:1100/v0.width}),c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);
+      await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;let q=.62,d=c.toDataURL('image/jpeg',q);while(d.length>700000&&q>.3){q-=.1;d=c.toDataURL('image/jpeg',q)}
+      await F.FS.setDoc(D('progress',`bk_${slug}_${i+off}`),{img:d,book:nm,pdf:i,at:Date.now()});done++;say(`${done} / ${doc.numPages}쪽 넣는 중… 창을 닫지 말아 주세요`)}
+    const L=(await booksList()).filter(b=>b.slug!==slug);L.push({name:nm,slug,off,n:doc.numPages,at:Date.now()});await F.FS.setDoc(D('progress','books_src'),{list:L});BOOKS=L;
+    say(`✅ ${nm} ${doc.numPages}쪽 다 넣었어요`);toast(`📚 ${nm} 교재 넣기 끝`)}catch(e){say('못 넣었어요: '+((e&&(e.code||e.message))||e))}}
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='bkF'&&e.target.files&&e.target.files[0])bookUpload(e.target.files[0])});
 const TWIN_TIER='default';// 부모 결정 대기: 쌍둥이 문제 모델
 async function twinGen(K,force){const wk=twinWk(),key=K+wk;if(TW[key]==='run')return;TW[key]='run';render();
   try{const rk=D('progress',`twinrep_${wk}_${K}`);if(!force){const ex=await F.FS.getDoc(rk);if(ex.exists()&&(ex.data().at||0)>=new Date(addDays(wk,5)+'T15:00:00').getTime())return;const lk=await F.FS.getDoc(D('progress',`twinlock_${wk}_${K}`));if(lk.exists()&&Date.now()-(lk.data().at||0)<15*60e3)return}
@@ -821,9 +844,9 @@ async function twinGen(K,force){const wk=twinWk(),key=K+wk;if(TW[key]==='run')re
     // 인증 사진의 틀린 문제 (부모 12/20)
     const AW=[];for(let k=-1;k<=5;k++){const d=addDays(wk,k);try{const sn=await F.FS.getDoc(D('done',K,'days',d));((sn.exists()&&sn.data().aw)||[]).forEach(x=>AW.push({...x,d}))}catch(e){}}
     let ng=0;for(const x of AW){if(ng>=10)break;let imgs=[];try{const sn=await F.FS.getDoc(D('progress',x.pid));imgs=sn.exists()?(sn.data().imgs||[]):[]}catch(e){}
-      const byImg={};(x.items||[]).forEach(w=>{(byImg[w.img||0]=byImg[w.img||0]||[]).push(w)});
-      for(const [k,ws] of Object.entries(byImg)){const img=imgs[+k];if(!img||ng>=10)continue;const src0=`${x.t||''}`;
-        try{const v=await aiJSON(twPhotoPrompt(ws,name(K),x.t),await imgSmall(img),TWIN_TIER);(Array.isArray(v.probs)?v.probs:[]).slice(0,10-ng).forEach((p,m)=>{const src=`${src0} ${p.page?'p.'+p.page:''} ${p.no?p.no+'번':''}`.trim(),R0={d:x.d,src,type:'인증 사진',tries:[]};
+      const byImg={};(x.items||[]).forEach(w=>{const g=(w.img||0)+'|'+(w.page||'');(byImg[g]=byImg[g]||[]).push(w)});
+      for(const [k,ws] of Object.entries(byImg)){const img=imgs[+k.split('|')[0]];if(!img||ng>=10)continue;const src0=`${x.t||''}`;
+        try{const bp=await bookImg(x.t,ws[0].page),v=await aiJSON((bp?BK_PRE:'')+twPhotoPrompt(ws,name(K),x.t),bp?await imgSmall(await stitch(bp,img),1800):await imgSmall(img),TWIN_TIER);(Array.isArray(v.probs)?v.probs:[]).slice(0,10-ng).forEach((p,m)=>{const src=`${src0} ${p.page?'p.'+p.page:''} ${p.no?p.no+'번':''}`.trim(),R0={d:x.d,src,type:'인증 사진',tries:[]};
           if(!p.orig||!p.orig.q){R0.err='사진에서 문제를 못 읽음';rep.items.push(R0);return}R0.cause=String(p.cause||'').slice(0,300);R0.concept=String(p.concept||'').slice(0,150);
           if(String(p.orig.ans??'')!==''){const it=twItem('p'+ng+'_'+m,'re',src,'인증 사진',p.orig);set.push(it);R0.orig=it}
           R0.twins=(Array.isArray(p.twins)?p.twins:[]).filter(t=>t&&t.q&&String(t.ans??'')!=='').slice(0,2).map((t,j)=>{const it=twItem('p'+ng+'_'+m+'x'+j,'twin',src,'인증 사진',t);set.push(it);return it});rep.items.push(R0);ng++})}catch(e){rep.items.push({d:x.d,src:src0,err:'AI가 못 읽음: '+(e.message||e)})}}}
@@ -834,7 +857,7 @@ async function twinGen(K,force){const wk=twinWk(),key=K+wk;if(TW[key]==='run')re
     for(let n=0;n<L.length&&n<12;n++){const w=L[n],y=wsType(w);let img='';try{const sn=await F.FS.getDoc(D('progress','wshot_'+w.id));img=sn.exists()?sn.data().img:''}catch(e){}
       const src=`${w.book||''} ${w.page?'p.'+w.page:''} ${w.no?w.no+'번':''}`.trim(),R={d:w.d,src,type:y.n,tries:(w.tries||[]).map(t=>t.ok?1:0)};
       if(!img){R.err='사진 없음';rep.items.push(R);continue}
-      try{const v=await aiJSON(twPrompt(w,y,name(K)),await imgSmall(img),TWIN_TIER);R.cause=String(v.cause||'').slice(0,300);R.concept=String(v.concept||'').slice(0,150);
+      try{const bp=await bookImg(w.book,w.page),v=await aiJSON((bp?BK_PRE:'')+twPrompt(w,y,name(K)),bp?await imgSmall(await stitch(bp,img),1800):await imgSmall(img),TWIN_TIER);R.cause=String(v.cause||'').slice(0,300);R.concept=String(v.concept||'').slice(0,150);
         if(v.orig&&v.orig.q&&String(v.orig.ans??'')!==''){const it=twItem('r'+n,'re',src,y.n,v.orig);set.push(it);R.orig=it}
         R.twins=(Array.isArray(v.twins)?v.twins:[]).filter(t=>t&&t.q&&String(t.ans??'')!=='').slice(0,3).map((t,m)=>{const it=twItem('t'+n+'x'+m,'twin',src,y.n,t);set.push(it);return it})}catch(e){R.err='AI가 못 읽음: '+(e.message||e)}
       rep.items.push(R)}
@@ -1033,7 +1056,7 @@ async function recSave(manual){if(!manual){if(REC&&REC.on)await recStop();if(!RE
   if(j.read&&!last)return openModal(`<h3>✅ ${cnt}/${per}권 도장 쾅!</h3>${box}<p class="jua" style="font-size:19px">다음 책 읽으러 가자 👉</p><div class="row" style="gap:8px"><button class="btn" data-a="dpLine" data-id="${esc(id)}" data-ln="${rk}">📖 다음 책</button><button class="btn ghost" data-a="closeM">이따가</button></div>`);
   openModal(`<h3>${j.read?(allDone?`🎉 전부 인증! +${+it.pt||0}`:'✅ 원서 읽기 인증!'):'✋ 아직 인증 안 됐어'}</h3>${!j.read&&j.reason?`<p>${esc(j.reason)}</p>`:''}${box}<button class="btn" data-a="closeM">알겠어</button>`)}
 function wsCard(only){if(!isAdmin())return'';const rows=kids().filter(K=>!only||K===only).map(K=>{const L=wsList(K,14);return`<div class="row sp" style="gap:6px"><span><b>${esc(name(K))}</b> 최근 2주 ${L.length}장</span>${L.length?`<button class="btn sm ghost" data-a="wsView" data-k="${esc(K)}">사진 보기</button>`:''}</div>`}).join('');
-  return`<section class="card" style="gap:6px"><h3>📸 꼭 해야 할 오답 (아이가 찍음)</h3>${rows}${kids().filter(K=>!only||K===only).map(twinRow).join('')}<span class="small mute">매주 토요일 오후 3시가 지나면 그 주(일~토) 오답을 AI가 자동으로 추려서 보고서를 만들고, 일요일 할 일에 「👯 쌍둥이 문제」를 넣어요. 아이 화면에는 문제만, 정답·해설은 이 보고서에만 보여요.</span></section>`}
+  return`<section class="card" style="gap:6px"><h3>📸 꼭 해야 할 오답 (아이가 찍음)</h3>${rows}${kids().filter(K=>!only||K===only).map(twinRow).join('')}<button class="btn sm ghost" data-a="bookOpen">📚 교재 넣기 (오답 분석을 책 원문으로)</button><span class="small mute">매주 토요일 오후 3시가 지나면 그 주(일~토) 오답을 AI가 자동으로 추려서 보고서를 만들고, 일요일 할 일에 「👯 쌍둥이 문제」를 넣어요. 아이 화면에는 문제만, 정답·해설은 이 보고서에만 보여요.</span></section>`}
 async function wsView(K){const L=wsList(K,14);openModal(`<h3>📸 ${esc(name(K))} 오답 사진 (최근 2주)</h3><div id="wsG" class="small mute">불러오는 중…</div><button class="btn" data-a="closeM">닫기</button>`);
   const H=[];for(const w of L){let img='';try{const sn=await F.FS.getDoc(D('progress','wshot_'+w.id));img=sn.exists()?sn.data().img:''}catch(e){}H.push(`<figure style="margin:0 0 12px"><figcaption><b>${esc(fmtD(w.d))}</b> · ${esc(w.book||'')} ${w.page?'p.'+esc(w.page):''} ${w.no?esc(w.no)+'번':''} · <b style="color:${wsType(w).fg}">${wsType(w).n}</b> ${(w.tries||[]).map((t,n)=>(n+2)+'회 '+(t.ok?'⭕':'❌')).join(' ')}${wsFbHtml(((w.tries||[]).slice(-1)[0]||{}).fb||w.fb)}</figcaption>${img?`<a href="${img}" download="오답_${esc(name(K))}_${w.d}_${esc(w.book||'')}_p${esc(w.page||'')}_${esc(w.no||'')}.jpg"><img src="${img}" alt="" style="max-width:100%;border-radius:10px"></a>`:'<span class="mute">사진을 못 불러왔어요</span>'}</figure>`)}
   const G=$('#wsG');if(G)G.innerHTML=H.join('')||'사진이 없어요';G&&G.insertAdjacentHTML('beforeend','<p class="small mute">사진을 누르면 저장돼요.</p>')}
@@ -1668,6 +1691,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   if(a==='dpAskGo'){dpAppeal();return}
   if(a==='dpAskPar'){dpAskParent();return}
   if(a==='twinRep'){twinRepView(k);return}
+  if(a==='bookOpen'){openModal(bookSheet());return}
   if(a==='twinMake'){if(!confirm(name(k)+' 이번 주 오답 보고서와 쌍둥이 문제를 지금 새로 만들까요? (아이가 이미 풀기 시작했으면 다시 처음부터예요)'))return;TW['chk'+k+twinWk()]=1;twinGen(k,true);return}
   if(a==='wsCopy'){const tx=wsTwinText();try{await navigator.clipboard.writeText(tx);toast('목록을 복사했어요')}catch(e){openModal(`<h3>쌍둥이용 목록</h3><textarea style="width:100%;min-height:240px">${esc(tx)}</textarea><button class="btn" data-a="closeM">닫기</button>`)}return}
   if(a==='wsTry'){openModal(wsTrySheet(b.dataset.d,id));return}
