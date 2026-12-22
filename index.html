@@ -299,7 +299,7 @@ window.famShop={ledger:async a=>{if(!isAdmin())return'not-admin';await ledAdd((A
   report:async o=>{if(!isAdmin())return'not-admin';const clean=a=>(Array.isArray(a)?a:[]).slice(0,40).map(x=>({n:String(x.n||'').slice(0,40),product:String(x.product||'').slice(0,80),price:+x.price||0,ok:!!x.ok}));
     await save('',D('fam','cart'),{shop:{at:Date.now(),coupang:clean(o&&o.coupang),kurly:clean(o&&o.kurly),total:+(o&&o.total)||0,notes:String((o&&o.notes)||'').slice(0,300)},req:null},true);return'saved'}};
 /* ---------- 새 버전 자동 받기 ---------- */
-const APPV='245';
+const APPV='246';
 window.addEventListener('error',e=>{try{toast('오류: '+String(e.message||e).slice(0,80))}catch(x){}});window.addEventListener('unhandledrejection',e=>{try{const r=e.reason;toast('오류: '+String((r&&(r.code||r.message))||r).slice(0,80))}catch(x){}});
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?ck='+Date.now(),{cache:'no-store'});const t=await r.text(),m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&!window.__rec&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],'1');location.reload()}}catch(e){}}
 setTimeout(checkUpdate,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(()=>{if(!document.hidden)checkUpdate()},10*60000);
@@ -855,6 +855,7 @@ async function twinGen(K,force){const wk=twinWk(),key=K+wk;if(TW[key]==='run')re
     const L=[],seen=new Set(),add=(w,d)=>{const k=twKey(w.book)+'|'+(parseInt(w.page,10)||'')+'|'+wsNo(w.no);if(!wsNo(w.no)||seen.has(k))return;seen.add(k);L.push({...w,d})};
     for(let k=-1;k<=5;k++){const d=addDays(wk,k);try{const sn=await F.FS.getDoc(D('done',K,'days',d)),x=sn.exists()?sn.data():{};(x.ws||[]).forEach(w=>String(w.no||'').split(/[,·\s]+/).filter(Boolean).forEach(no=>add({...w,no},d)));(x.aw||[]).forEach(a=>(a.items||[]).forEach(w=>w&&add({book:String(a.t||'').replace(/\s*·.*$/,''),page:w.page,no:w.no},d)))}catch(e){}}
     const bank=await twBank(),rep={kid:K,week:wk,at:Date.now(),n:L.length,items:[],summary:'',noai:1},set=[],cc={};
+    (((bank._extra||{})[name(K)]||{})[wk]||[]).forEach((e,m)=>{const R={d:wk,src:e.src||'부모님이 고른 문제',type:'부모님 추가',tries:[],concept:e.c};cc[e.c]=(cc[e.c]||0)+1;R.twins=(e.t||[]).map((t,j)=>{const it=twItem('x'+m+'x'+j,'twin',R.src,'부모님 추가',t);set.push(it);return it});rep.items.push(R)});// 부모 12/22: 부모가 고른 어려운 개념 문제를 그 주 쌍둥이에 추가(bank.json _extra[이름][월요일])
     L.slice(0,20).forEach((w,n)=>{const y=wsType(w),src=`${w.book||''} ${w.page?'p.'+w.page:''} ${wsNo(w.no)?wsNo(w.no)+'번':''}`.trim(),R={d:w.d,src,type:y.n,tries:(w.tries||[]).map(t=>t.ok?1:0)},b=bankFind(bank,w.book,w.page,w.no);
       if(!b){R.err='이 문제는 아직 쌍둥이를 안 만들었어요';rep.items.push(R);return}
       R.concept=b.c;cc[b.c]=(cc[b.c]||0)+1;R.twins=(b.t||[]).map((t,m)=>{const it=twItem('t'+n+'x'+m,'twin',src,y.n,t);set.push(it);return it});rep.items.push(R)});
