@@ -237,14 +237,14 @@ async function callThink(prompt,pen){if(!window.AI_URL)throw{code:'no_ai_url'};c
   return{kid:String(j.kid||'').slice(0,300),think:String(j.think||'').slice(0,400),stuck:String(j.stuck||'').slice(0,300),concept:String(j.concept||'').slice(0,40),talk:(Array.isArray(j.talk)?j.talk:[j.talk]).filter(Boolean).map(v=>String(v).slice(0,200)).slice(0,3),by:'AI 선생님',at:Date.now()}}
 /* 아이가 힌트를 보고 맞히거나 틀린 순간: 아이에게 한마디 + 부모용 분석 자동 저장 */
 const KFB={};
-async function kidFb(it,r,pen){const id=it.id,w=ST.wk,K=ST.me;if(!window.AI_URL)return;KFB[id]='loading';refreshFb(id);
+async function kidFb(it,r,pen){const id=it.id,w=ST.wk,K=ST.me;if(!window.AI_URL||window.AI_OFF)return;KFB[id]='loading';refreshFb(id);
   try{const fb=await callThink(fbPrompt(it,{...r,pen:!!pen},K),pen);KFB[id]=fb;try{await F.FS.setDoc(D('progress',fbKey(w,K)),{kid:K,week:w,items:{[id]:fb}},{merge:true})}catch(e){}}
   catch(e){KFB[id]='err'}refreshFb(id)}
 function refreshFb(id){const it=items()[ST.i];if(ST.view==='solve'&&it&&it.id===id&&(ST.stage==='solved'||ST.stage==='sol'))render(true)}
 function kidFbBox(id){const v=KFB[id];if(!v||v==='err')return'';if(v==='loading')return`<p class="small mute" style="margin:10px 0 0">🧠 선생님이 풀이를 보는 중…</p>`;
   return v.kid?`<div style="margin-top:10px;background:#fffdf7;border-radius:14px;padding:10px 12px"><b class="jua">🧠 선생님 한마디</b><p style="margin:4px 0 0">${esc(v.kid)}</p></div>`:''}
 async function aiFb(id){const A=ST.adm,K=A.kid,w=A.wk,set=A.sets[w+'|'+K],res=A.ress[w+'|'+K];const it=set&&(set.items||[]).find(x=>x.id===id),r=res&&res.res&&res.res[id];
-  if(!it||!r||!window.AI_URL)return toast(window.AI_URL?'풀이 기록이 없어요':'AI 서버 주소(config.js)가 없어요');const ak=w+'|'+K+'|'+id;if(A.ai[ak])return;A.ai[ak]=1;render();
+  if(window.AI_OFF)return toast('비용 절약으로 AI를 꺼 뒀어요');if(!it||!r||!window.AI_URL)return toast(window.AI_URL?'풀이 기록이 없어요':'AI 서버 주소(config.js)가 없어요');const ak=w+'|'+K+'|'+id;if(A.ai[ak])return;A.ai[ak]=1;render();
   try{const pen=A.pens[w+'|'+id+'|'+K]||'';const fb=await callThink(fbPrompt(it,{...r,pen:!!pen},K),pen);
     (A.fbs[w+'|'+K]=A.fbs[w+'|'+K]||{})[id]=fb;await F.FS.setDoc(D('progress',fbKey(w,K)),{kid:K,week:w,items:{[id]:fb}},{merge:true})}
   catch(e){toast('피드백을 못 받았어요 ('+((e&&e.code)||'오류')+')')}

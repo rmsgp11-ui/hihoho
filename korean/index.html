@@ -2512,7 +2512,7 @@ function fireDB(){
       const app = A.initializeApp(cfg); FBK = { AU, FS, auth: AU.getAuth(app), db: FS.getFirestore(app), user: null };
       kGate("", true); let done = false;
       AU.onAuthStateChanged(FBK.auth, u => {
-        FBK.user = u; if (!u){ kGate(""); return; } if (!window.claude && window.AI_URL && !sample) sample = aiShim();
+        FBK.user = u; if (!u){ kGate(""); return; } if (!window.claude && window.AI_URL && !window.AI_OFF && !sample) sample = aiShim();
         const g = document.getElementById("kgate"); if (g) g.innerHTML = "";
         if (done) return; done = true;
         const em = u.email.toLowerCase(), pre = "kor~" + em + "~", ref = (c, id) => FS.doc(FBK.db, "progress", pre + c + "~" + id);
