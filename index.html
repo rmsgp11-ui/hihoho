@@ -299,7 +299,7 @@ window.famShop={ledger:async a=>{if(!isAdmin())return'not-admin';await ledAdd((A
   report:async o=>{if(!isAdmin())return'not-admin';const clean=a=>(Array.isArray(a)?a:[]).slice(0,40).map(x=>({n:String(x.n||'').slice(0,40),product:String(x.product||'').slice(0,80),price:+x.price||0,ok:!!x.ok}));
     await save('',D('fam','cart'),{shop:{at:Date.now(),coupang:clean(o&&o.coupang),kurly:clean(o&&o.kurly),total:+(o&&o.total)||0,notes:String((o&&o.notes)||'').slice(0,300)},req:null},true);return'saved'}};
 /* ---------- 새 버전 자동 받기 ---------- */
-const APPV='243';
+const APPV='244';
 window.addEventListener('error',e=>{try{toast('오류: '+String(e.message||e).slice(0,80))}catch(x){}});window.addEventListener('unhandledrejection',e=>{try{const r=e.reason;toast('오류: '+String((r&&(r.code||r.message))||r).slice(0,80))}catch(x){}});
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?ck='+Date.now(),{cache:'no-store'});const t=await r.text(),m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&!window.__rec&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],'1');location.reload()}}catch(e){}}
 setTimeout(checkUpdate,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(()=>{if(!document.hidden)checkUpdate()},10*60000);
@@ -561,7 +561,7 @@ const SUBJ_ORD=['수학','영어','국어'],subjRank=i=>{const r=SUBJ_ORD.indexO
 function sortItems(d,items){return items.slice().sort((x,y)=>{const r=subjRank(x)-subjRank(y);if(r)return r;const a=tmOf(d,x),b=tmOf(d,y);return(a?0:1)-(b?0:1)||(a||'').localeCompare(b||'')})}
 const mmss=ms=>{const m=Math.floor(ms/60000),s=Math.floor(ms/1000)%60;return m+'분 '+pad(s)+'초'};
 // 지호 사전 안내 (부모 12/19): 풀기 전에 포인트 규칙을 미리 보여 줌
-function ruleTip(K,i){if(!/지호/.test(name(K))||!i)return'';if(i.prog)return'🎯 채점은 부모님이 해. 틀린 문제(🔺)는 부모님이 오답 목록에 넣어 줘. 틀린 문제는 오늘 다 다시 풀어서 🔺로 고쳐야 끝나. ✏️ 계산은 세로로 줄 맞춰 한 줄씩! 답 쓰기 전에 마지막 계산 값이랑 같은지 확인! 📸 어제 오답 2회 풀기부터 해야 수학 시작이야.';if(/국어/.test(i.t||''))return'🎯 국어는 처음에 75% 넘게 맞혀야 포인트 전부! 독해는 지문마다 3줄 요약 💊 ①무슨 글? ②글쓴이가 하자는 말 ③지문 속 근거(밑줄 친 곳에서, 숫자·사실로). 감으로 쓰거나 베끼면 포인트 절반!';if((i.pdesc||[]).some(x=>/클래스5|원서/.test(x)))return'🎯 클래스5는 다 하고 점수 적기: 85점 안 되면 포인트 절반. 원서는 한 권 끝까지 소리 내어 읽고 「다 읽었어」 → 다음 책.';return''}
+function ruleTip(K,i){if(!/지호/.test(name(K))||!i)return'';if(i.prog)return'🎯 채점은 부모님이 해. 틀린 문제(🔺)는 부모님이 오답 목록에 넣어 줘. 틀린 문제는 오늘 다 다시 풀어서 🔺로 고쳐야 끝나. ✏️ 계산은 세로로 줄 맞춰 한 줄씩! 답 쓰기 전에 마지막 계산 값이랑 같은지 확인! 📸 어제 오답 2회 풀기부터 해야 수학 시작이야.';if(/국어/.test(i.t||''))return'🎯 국어 채점은 부모님이 해. 독해는 지문마다 3줄 요약 꼭 쓰기 💊 ①무슨 글? ②글쓴이가 하자는 말 ③지문 속 근거(밑줄 친 곳에서, 숫자·사실로). 감으로 쓰거나 베끼지 말기!';if((i.pdesc||[]).some(x=>/클래스5|원서/.test(x)))return'🎯 클래스5는 다 하고 점수 적기: 85점 안 되면 포인트 절반. 원서는 한 권 끝까지 소리 내어 읽고 「다 읽었어」 → 다음 책.';return''}
 function taskRow(K,i,d,date,canAct,lite){const tm=tmOf(d,i);if(!tm&&!i.proof&&!i.timer)return taskBtn(K,i,d,canAct);
   const on=isDone(d,i),out=d.out&&d.out[i.id],r=(d.run||{})[i.id]||{},ck=(d.chk||{})[i.id],me=K===ST.me,isT=date===today(),ms=runMs(r),du=+i.dur||30;
   const late=!lite&&isT&&!on&&!out&&!r.cur&&!ms&&tm&&nowMin()>toMin(tm)+10;
@@ -614,15 +614,16 @@ function korWeak(K){try{const f=learnFacts(K).ko;if(!f)return'';const sk=[['어�
 function sumModal(id){const K=ST.me,t=today(),it=itemsFor(K,t).find(x=>x.id===id);if(!it)return;if(!ST.learn[K])loadLearn(K).catch(()=>{});ST.sumId=id;
   const S=ST.sumS&&ST.sumS.id===id?ST.sumS:(ST.sumS={id,file:null,prev:'',text:'',fb:null,busy:0});
   const fb=S.fb;openModal(`<h3>📝 ${esc(it.t)} · 한 줄 요약</h3>
-   <p class="small" style="margin:0">오늘 공부한 <b>글을 사진으로 찍고</b>, 무슨 내용인지 <b>한 문장</b>으로 써 봐. 선생님이 맞게 썼는지 봐 줄게!</p>
+   <p class="small" style="margin:0">오늘 공부한 <b>글을 사진으로 찍고</b>, 무슨 내용인지 <b>한 문장</b>으로 써 봐. ${NO_AI_KOR?'부모님이 확인할게!':'선생님이 맞게 썼는지 봐 줄게!'}</p>
    <label class="btn ghost" style="justify-content:center">${S.prev?'📷 다시 찍기':'📷 글 사진 찍기'}<input id="sumPic" type="file" accept="image/*" capture="environment" hidden></label>
    ${S.prev?`<img src="${S.prev}" alt="찍은 글" style="max-width:100%;max-height:180px;object-fit:contain;border-radius:10px;border:1px solid var(--line)">`:''}
    <textarea id="sumTx" rows="3" maxlength="200" placeholder="예: 이 시조는 ○○가 ○○한 마음을 노래했다.">${esc(S.text||'')}</textarea>
    ${fb?`<div class="env" style="cursor:default;gap:6px;align-items:flex-start;text-align:left;padding:12px;${fb.ok?'border-color:var(--ok)':'border-color:var(--p)'}"><b>${'⭐'.repeat(Math.max(1,Math.min(3,+fb.stars||1)))} ${fb.ok?'잘했어!':'조금만 고쳐 보자'}${fb.match!=null?` · 부합률 ${fb.match}%`:''}</b>${fb.ok?'':'<span class="small">80%가 넘어야 포인트를 받을 수 있어요.</span>'}${fb.good?`<span class="small">👍 ${esc(fb.good)}</span>`:''}${fb.tip?`<span class="small">💡 ${esc(fb.tip)}</span>`:''}${fb.ok&&fb.better?`<span class="small mute">더 멋지게 쓰면: ${esc(fb.better)}</span>`:''}</div>`:''}
-   <div class="row">${fb&&fb.ok?`<button class="btn ok" data-a="sumDone" data-id="${esc(id)}">+${+it.pt||0} 포인트 받기</button>`:`<button class="btn" data-a="sumSend" data-id="${esc(id)}" ${S.busy?'disabled':''}>${S.busy?'선생님이 읽는 중…':fb?'고쳐서 다시 보내기':'선생님께 보내기'}</button>`}<button class="btn ghost" data-a="closeM">나중에</button></div>`);
+   <div class="row">${fb&&fb.ok?`<button class="btn ok" data-a="sumDone" data-id="${esc(id)}">+${+it.pt||0} 포인트 받기</button>`:`<button class="btn" data-a="sumSend" data-id="${esc(id)}" ${S.busy?'disabled':''}>${S.busy?'선생님이 읽는 중…':fb?'고쳐서 다시 보내기':NO_AI_KOR?'다 썼어':'선생님께 보내기'}</button>`}<button class="btn ghost" data-a="closeM">나중에</button></div>`);
   const pic=$('#sumPic');if(pic)pic.onchange=async()=>{const f=pic.files&&pic.files[0];if(!f)return;S.text=val('sumTx');S.file=f;S.fb=null;try{S.prev=await shrinkPhoto(f,600,.6)}catch(e){S.prev=''}sumModal(id)}}
 async function sumSend(id){const K=ST.me,t=today(),it=itemsFor(K,t).find(x=>x.id===id),S=ST.sumS;if(!it||!S)return;S.text=val('sumTx').trim();
   if(!S.file)return toast('먼저 공부한 글을 사진으로 찍어 줘');if(S.text.length<5)return toast('한 문장으로 요약을 써 줘');
+  if(NO_AI_KOR){S.fb={match:null,ok:true,stars:2,good:'잘 써 줬어! 부모님이 확인할게.',tip:'',better:'',gist:''};sumModal(id);return}
   S.busy=1;sumModal(id);const weak=korWeak(K),G=GRADE[hashOf(K)]||'';
   try{const v=await aiImage(S.file,`너는 ${G||'초등학생'} 아이의 다정한 국어 선생님이야. 사진은 아이가 오늘 「${it.t}」 문제집에서 공부한 글(주로 고전시가)이다.
 아이가 쓴 한 문장 요약: "${S.text}"
@@ -837,6 +838,7 @@ async function bookUpload(file){const box=$('#bkP'),nm=(val('bkN')||'').trim(),o
     say(`✅ ${nm} ${doc.numPages}쪽 다 넣었어요`);toast(`📚 ${nm} 교재 넣기 끝`)}catch(e){say('못 넣었어요 (다시 고르면 이어서 넣어요): '+((e&&(e.code||e.message))||e))}finally{try{wl&&wl.release()}catch(e){}}}
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='bkF'&&e.target.files&&e.target.files[0])bookUpload(e.target.files[0])});
 const TWIN_TIER='default';
+const NO_AI_KOR=true;// 부모 12/22: 국어는 부모가 채점. 국어 인증 사진·3줄 요약·한 줄 요약은 AI에 안 보내고 기록만
 const NO_AI_MATH=true;// 부모 12/22: API 비용 0원. 수학 사진은 AI에 안 보냄, 쌍둥이는 Claude가 미리 만든 문제은행(twins/bank.json)에서
 let TWB=null;const twBank=()=>TWB??=fetch(new URL('twins/bank.json',location.href),{cache:'no-store'}).then(r=>r.ok?r.json():{}).catch(()=>{TWB=null;return{}});
 const wsNo=n=>String(n??'').replace(/번/g,'').replace(/[\s]/g,'').replace(/[－—–_]/g,'-');
@@ -960,7 +962,7 @@ function triRes(v){const L=(Array.isArray(v&&v.tri)?v.tri:[]).filter(w=>w&&Strin
 async function dpSave(){if(!DP||!DP.imgs.length)return toast('사진을 먼저 올려 줘');const rb=document.querySelector('input[name="dpL"]:checked');if(rb)DP.line=+rb.value;const {K,id,imgs,test}=DP,ln=DP.line,t=today(),it=itemsFor(K,t).find(x=>x.id===id);if(!it)return;
   $('#modal').innerHTML='';toast('AI가 사진을 확인하는 중… 잠깐만!');
   const pid=`dproof_${K}_${t}_${id.replace(/[^\w-]/g,'_')}${ln!=null?'_'+ln:''}`;if(!test)try{await F.FS.setDoc(D('progress',pid),{imgs,at:Date.now(),kid:K,d:t,id,ln})}catch(e){}
-  const R=[],triM=isMathLine(it,ln);for(const im of imgs){try{R.push(triM?(NO_AI_MATH?triRes({kind:'book',tri:[]}):triRes(await aiJSON(triPrompt(it,ln),await imgSmall(im),'default'))):await aiJSON(dpPrompt(it,name(K),ln),im))}catch(e){}}// 부모 12/21: 수학은 부모가 채점, AI(Haiku)는 🔺만 찾아 오답 등록
+  const R=[],triM=isMathLine(it,ln),korL=NO_AI_KOR&&!triM&&/국어|독해|고전|추론|빠작|문해/.test(it.t+' '+(ln!=null&&it.pdesc?it.pdesc[ln]||'':''));for(const im of imgs){try{R.push(korL?{done:true,o:0,tri:0,unfixed:0,ungraded:0,subj:'korean',kind:'',noai:1}:triM?(NO_AI_MATH?triRes({kind:'book',tri:[]}):triRes(await aiJSON(triPrompt(it,ln),await imgSmall(im),'default'))):await aiJSON(dpPrompt(it,name(K),ln),im))}catch(e){}}// 부모 12/21: 수학은 부모가 채점, AI(Haiku)는 🔺만 찾아 오답 등록
   if(test){if(!R.length)return toast('AI가 답을 못 했어요');const s2=k=>R.reduce((a,x)=>a+(+x[k]||0),0),ok2=R.every(x=>x.done===true)&&s2('unfixed')===0&&s2('ungraded')===0;return openModal(`<h3>🧪 시험 결과: ${ok2?'✅ 통과 (포인트 지급됐을 것)':'✋ 미통과 (포인트 안 줌)'}</h3><div class="small">${ln!=null&&it.pdesc?'📖 '+esc(it.pdesc[ln])+'<br>':''}⭕ ${s2('o')} · 🔺 ${s2('tri')} · 안 고침 ${s2('unfixed')} · 채점 안 함 ${s2('ungraded')} · 종류 ${esc(R[0].kind||'')}/${esc(R[0].subj||'')}</div><p>${esc(R.map(x=>x.reason).filter(Boolean).join(' '))}</p>${wsFbHtml({hand:R.flatMap(x=>x.hand||[]).filter(Boolean).slice(0,4),warn:(R.find(x=>x.warn)||{}).warn})}${R[0].good?`<div class="small">👍 ${esc(R[0].good)}</div>`:''}${R[0].weak?`<div class="small">📉 ${esc(R[0].weak)}</div>`:''}<button class="btn" data-a="closeM">닫기</button>`)}
   let noAI=false;if(!R.length){noAI=true;R.push({done:true,o:0,tri:0,unfixed:0,ungraded:0,subj:'other',kind:''})}// 부모 12/20 '막지 말고 기록': AI가 못 봐도 통과 + 부모 화면 🚩
   R.forEach(x=>{if(x&&x.bigCircle===true&&x.kind!=='screen'){x.o=(+x.o||0)+(+x.ungraded||0);x.ungraded=0;if(x.done!==true&&!(+x.unfixed))x.done=true}});// 부모 12/20: 페이지 전체 큰 동그라미 = 그 페이지 전부 정답 (AI가 표시를 못 세도 코드에서 보정)
@@ -972,7 +974,7 @@ async function dpSave(){if(!DP||!DP.imgs.length)return toast('사진을 먼저 �
   let gate='',half=false,redo='';const deep=/레벨업|하이레벨|왕문제|왕중왕|최상위로|매쓰토픽|심화/.test(lt),kor=A.subj==='korean'||/국어|독해|고전|추론|빠작/.test(it.t+' '+lt);
   if(JH){if(/클래스5|class ?5/i.test(lt)&&A.score!=null&&A.score<85)gate=`클래스5 점수 ${A.score}점이야. 85점 넘게 다시 해서 올려 줘`;
     else if(A.subj==='math'&&deep&&acc!=null&&acc<0.7)half=true;
-    else if(kor&&A.kind==='book'){if(/독해|추론|비문학/.test(it.t+' '+lt)&&!A.summary)gate='3줄 요약이 안 됐어'+((R.find(x=>x.sumWhy)||{}).sumWhy?': '+(R.find(x=>x.sumWhy)||{}).sumWhy:'')+'. 다음엔 근거에 밑줄 치고 3줄 요약 꼭 써 줘';else if(acc!=null&&acc<0.75)half=true}}
+    else if(kor&&A.kind==='book'&&!NO_AI_KOR){if(/독해|추론|비문학/.test(it.t+' '+lt)&&!A.summary)gate='3줄 요약이 안 됐어'+((R.find(x=>x.sumWhy)||{}).sumWhy?': '+(R.find(x=>x.sumWhy)||{}).sumWhy:'')+'. 다음엔 근거에 밑줄 치고 3줄 요약 꼭 써 줘';else if(acc!=null&&acc<0.75)half=true}}
   let flag=noAI?'AI가 사진을 확인 못 했어요':'';if(gate){flag=gate;half=true;gate=''}// 부모 12/20: 막지 않음. 지호 기준 미달은 포인트 절반 + 부모 확인 표시
   if(!ok&&!noAI)flag=[A.unfixed?`안 고친 문제 ${A.unfixed}개`:'',A.ungraded?`채점 안 한 문제 ${A.ungraded}개`:'',(R.find(x=>x.done!==true)||{}).reason||''].filter(Boolean).join(' · ')+(flag?' · '+flag:'');
   A.gate='';A.half=half;A.flag=String(flag||'').slice(0,200);A.aiOk=ok;A.ok=true;
