@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>은호 칠교</title><link rel="manifest" href="manifest.json"><link rel="icon" href="../icon-192.png"><link rel="apple-touch-icon" href="../icon-192.png"><meta name="theme-color" content="#eef4f1">
+<style>
+:root{--bg:#eef4f1;--ink:#16302b;--mute:#5a716b;--card:#fff;--line:#cfdcd7;--key:#0f7a5f;--key2:#0a5c47;--board:#dfe9e5;--hole:#33534b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;font-size:17px;line-height:1.5;word-break:keep-all}
+button,.btn{font:inherit;font-weight:700;border:0;border-radius:14px;min-height:50px;padding:10px 18px;background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;touch-action:manipulation}
+button:focus-visible,.btn:focus-within{outline:3px solid #f0a53a;outline-offset:2px}
+.key{background:var(--key);color:#fff;box-shadow:none}.key:active{background:var(--key2)}
+button:disabled{opacity:.45}
+.wrap{max-width:980px;margin:0 auto;padding:18px 16px 40px}
+h1{font-size:28px;margin:4px 0 2px;line-height:1.25}h2{font-size:20px;margin:26px 0 10px}p{margin:0 0 12px}.mute{color:var(--mute);font-size:15px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.top{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px}
+.cell{position:relative;background:var(--card);border-radius:18px;padding:12px;box-shadow:inset 0 0 0 1.5px var(--line);display:flex;flex-direction:column;gap:6px;width:100%;min-height:0}
+.cell svg{width:100%;height:112px}.cell b{font-size:15px}.cell small{color:var(--mute);font-weight:500}
+.stamp{position:absolute;right:10px;top:10px;background:#e2572b;color:#fff;border-radius:99px;font-size:13px;padding:2px 10px;font-weight:800;transform:rotate(6deg)}
+.del{position:absolute;left:8px;top:8px;min-height:44px;padding:4px 12px;background:#b3261e;color:#fff;box-shadow:none;font-size:15px}
+.shoot{background:var(--card);border-radius:20px;padding:18px;box-shadow:inset 0 0 0 1.5px var(--line);margin-top:16px}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.cv{position:relative;margin:10px auto;touch-action:none;user-select:none;-webkit-user-select:none;border-radius:12px;overflow:hidden;background:#0002;width:max-content;max-width:100%}
+.cv canvas{display:block;max-width:100%}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chip{width:64px;min-height:64px;padding:4px;flex-direction:column;gap:0;font-size:13px}.chip svg{width:44px;height:36px}
+.chip[aria-pressed=false]{background:transparent;color:var(--mute);box-shadow:inset 0 0 0 1.5px var(--line)}.chip[aria-pressed=false] svg{opacity:.25}.chip[aria-pressed=true]{box-shadow:inset 0 0 0 2.5px var(--key)}
+.num{width:52px;padding:0}.num[aria-pressed=true]{background:var(--key);color:#fff;box-shadow:none}
+.note{background:#fff6e2;border-radius:14px;padding:12px 14px;margin:12px 0}
+/* 풀기 화면 */
+.play{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg);padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom))}
+.play .bar{display:flex;gap:8px;justify-content:space-between;align-items:center}.play .bar button{padding:8px 14px}
+#stage{flex:1;min-height:0;touch-action:none;user-select:none;-webkit-user-select:none}
+#stage svg{width:100%;height:100%;display:block;touch-action:none}
+.pc{cursor:grab}.pc .in{transition:transform .16s ease-out}.pc.drag .in{transition:none}.pc path{stroke:#fff;stroke-width:1.1;stroke-linejoin:round}.pc.sel path{stroke:#16302b;stroke-width:1.8}.pc.drag{cursor:grabbing;opacity:.86}
+.pc text{font-size:11px;font-weight:800;fill:#16302b;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.ghost{fill:#ffd45e;fill-opacity:.55;stroke:#b26a00;stroke-width:1.6;stroke-dasharray:4 3;animation:gl 1s ease-in-out infinite alternate}@keyframes gl{to{fill-opacity:.15}}
+.wig{animation:wig .4s ease-in-out 5}@keyframes wig{25%{translate:2px 0}75%{translate:-2px 0}}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#16302b;color:#fff;border-radius:14px;padding:12px 18px;font-weight:600;max-width:min(92vw,480px);width:max-content;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;text-align:center}#toast.on{opacity:1}
+#pm{min-height:46px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;line-height:1.35;visibility:hidden}#pm.on{visibility:visible}
+.win{position:fixed;inset:0;background:#16302b99;display:grid;place-items:center;z-index:5;padding:16px}.win>div{background:#fff;border-radius:24px;padding:26px 22px;text-align:center;max-width:380px;width:100%}.win h2{font-size:30px;margin:0 0 6px}.win .row{justify-content:center;margin-top:14px}
+.cf{position:fixed;top:-20px;width:14px;height:14px;z-index:6;pointer-events:none;animation:fall 2.4s linear forwards}@keyframes fall{to{transform:translateY(110vh) rotate(700deg)}}
+.spin{width:22px;height:22px;border:3px solid #0f7a5f44;border-top-color:var(--key);border-radius:50%;animation:sp .8s linear infinite;flex:none}@keyframes sp{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.cf{display:none}.ghost,.wig{animation:none}.pc .in{transition:none}}
+</style></head><body>
+<main id="app"></main><div id="toast" role="status" aria-live="polite"></div>
+<script src="../config.js"></script><script src="core.js?v=1"></script>
+<script>
+'use strict';
+const $=s=>document.querySelector(s),app=$('#app');
+/* 은호 문제집(최상위·기본+유형 2-1)에 나온 조각 번호와 색 */
+const NUM={T1:1,T2:2,S1:3,Q:4,S2:5,P:6,M:7},ORDER=['T1','T2','S1','Q','S2','P','M'];
+const COL={T1:'#f2a07b',T2:'#ffdc3c',S1:'#8ecbee',Q:'#c3d84a',S2:'#a795d6',P:'#f7a23b',M:'#5fb870'};
+const NAME={T:'큰 세모',M:'가운데 세모',S:'작은 세모',Q:'네모',P:'기울어진 네모'};
+const josa=n=>n+'번';
+let tt,tl;function toast(m,ms){const t=$('#pm')||$('#toast');if(tl&&tl!==t)tl.classList.remove('on');tl=t;t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms||2600)}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pathOf=L=>L.map(c=>'M'+c.map(q=>q.map(v=>+v.toFixed(1)).join(' ')).join('L')+'Z').join('');
+const pieceD=(id,U)=>pathOf([CG.SHAPE[CG.kind(id)].map(([x,y])=>[x*U,y*U])]);
+const icon=id=>{const s=CG.kind(id),a=s==='Q'||s==='P'?0:45,p=CG.poly({id,x:0,y:0,a,f:0},16),xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);return`<svg viewBox="-24 -18 48 36" aria-hidden="true"><path d="${pathOf([p.map(q=>[q[0]-(Math.min(...xs)+Math.max(...xs))/2,q[1]-(Math.min(...ys)+Math.max(...ys))/2])])}" fill="${COL[id]}" stroke="#16302b" stroke-width="1"/></svg>`};
+
+/* ---------- 계산 일꾼 ---------- */
+let W=null,wid=0,wait={};
+function worker(){if(W)return W;W=new Worker('worker.js?v=1');W.onmessage=e=>{const f=wait[e.data.id];delete wait[e.data.id];f&&f(e.data.r)};W.onerror=()=>{const w=wait;wait={};W=null;Object.values(w).forEach(f=>f({ok:false}))};return W}
+const ask=(op,a)=>new Promise(r=>{const id=++wid;try{worker();wait[id]=r;W.postMessage({id,op,a})}catch(e){r({ok:false})}});
+function stopWork(){if(W){W.terminate();W=null}const w=wait;wait={};Object.values(w).forEach(f=>f({ok:false,stop:true}))}
+
+/* ---------- 저장: 이 기기(IndexedDB) + 로그인하면 가족 공용(Firestore) ---------- */
+const idb=new Promise(r=>{try{const q=indexedDB.open('eunho-chilgyo',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}});
+const mem={};
+async function dbGet(k){if(mem[k])return mem[k];const d=await idb;if(!d)return null;return new Promise(r=>{const q=d.transaction('p').objectStore('p').get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})}
+async function dbPut(k,v){mem[k]=v;const d=await idb;if(d)try{d.transaction('p','readwrite').objectStore('p').put(v,k)}catch(e){}}
+const LS='eunho-chilgyo-v1';let LIST={};try{LIST=JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){}
+const saveLS=()=>{try{localStorage.setItem(LS,JSON.stringify(LIST))}catch(e){}};
+let FB=null,sync='local';const FV='https://www.gstatic.com/firebasejs/10.12.2/';
+const ref=id=>FB.FS.doc(FB.db,'progress',id),me=()=>FB&&FB.user?'d_'+FB.user.uid:'d_local';
+async function initDB(){const c=window.firebaseConfig;if(!c)return;try{
+  const[A,AU,FS]=await Promise.all(['app','auth','firestore'].map(n=>import(FV+`firebase-${n}.js`)));const a=A.initializeApp(c);FB={AU,FS,auth:AU.getAuth(a),db:FS.getFirestore(a),user:null};let off=null;
+  AU.onAuthStateChanged(FB.auth,u=>{FB.user=u;off&&off();off=null;if(!u){sync='out';if(view==='home')home();return}
+    off=FS.onSnapshot(ref('chilgyo_list'),s=>{sync='ok';const r=(s.exists()&&s.data().items)||{};let ch=false;
+      for(const k in r)if(JSON.stringify(LIST[k])!==JSON.stringify({...LIST[k],...r[k],up:1})){LIST[k]={...LIST[k],...r[k],up:1};ch=true}
+      if(ch)saveLS();for(const k in LIST)if(!LIST[k].up&&!r[k])upload(k);if(view==='home')home()},()=>{sync='fail';if(view==='home')home()})})}catch(e){sync='local'}}
+const upBusy={};
+async function upload(id){if(!FB||!FB.user||upBusy[id])return false;const it=LIST[id],p=await dbGet(id);if(!it||(!p&&!it.del))return false;upBusy[id]=1;
+  try{if(p&&!it.del)await FB.FS.setDoc(ref('chilgyo_'+id),{j:JSON.stringify({w:p.w,h:p.h,U:p.U,m:p.m,off:p.off,ids:p.ids,slack:p.slack||0,sol:p.sol||null}),img:p.img||'',at:FB.FS.serverTimestamp()});
+    const{up,...x}=it;await FB.FS.setDoc(ref('chilgyo_list'),{items:{[id]:x}},{merge:true});it.up=1;saveLS();return true}catch(e){sync='fail';return false}finally{delete upBusy[id]}}
+async function patch(id,o){Object.assign(LIST[id],o);saveLS();if(FB&&FB.user&&LIST[id].up)try{await FB.FS.setDoc(ref('chilgyo_list'),{items:{[id]:o}},{merge:true})}catch(e){}}
+async function load(id){let p=await dbGet(id);if(p)return p;if(!FB||!FB.user)return null;try{const s=await FB.FS.getDoc(ref('chilgyo_'+id));if(!s.exists())return null;const d=s.data();p={...JSON.parse(d.j),img:d.img};await dbPut(id,p);return p}catch(e){return null}}
+
+/* ---------- 처음 화면 ---------- */
+/* 연습 문제: 앱에서 직접 그린 기본 모양 */
+const BASIC=[['b1','세모',[[0,0],[4,4],[-4,4]]],['b2','길쭉한 네모',[[0,0],[4,0],[4,2],[0,2]]],['b3','지붕 네모',[[0,0],[3,0],[5,2],[0,2]]]];
+/* 연습 문제 풀이 [조각,x,y,각도,뒤집음] */
+const BSOL={"b1":[["Q",89,34,45,0],["S1",70,47,45,0],["T1",53,77,45,0],["M",78,65,90,0],["P",99,61,135,1],["S2",114,52.5,135,0],["T2",126,77,45,0]],"b2":[["T1",33,33,0,0],["T2",50,51,180,0],["S1",76,25,0,0],["Q",107,29,0,0],["P",81,41.5,90,0],["S2",111,51,90,0],["M",93.5,59,45,0]],"b3":[["T1",33,33,0,0],["T2",50,51,180,0],["S1",76,25,0,0],["M",94,33,45,0],["Q",80,55,0,0],["P",120,55,0,0],["S2",102,59,270,0]]};
+let view='home',manage=false;
+const alive=()=>Object.entries(LIST).filter(([,x])=>!x.del&&x.d).sort((a,b)=>b[1].at-a[1].at);
+const day=t=>{const d=new Date(t);return`${d.getMonth()+1}월 ${d.getDate()}일`};
+const thumb=x=>`<svg viewBox="0 0 ${x.w} ${x.h}" aria-hidden="true"><path d="${esc(x.d)}" fill="#33534b" fill-rule="evenodd"/></svg>`;
+function basicItem([id,n,p]){const x=Math.min(...p.map(q=>q[0]));return{n,w:(Math.max(...p.map(q=>q[0]))-x)*26+30,h:Math.max(...p.map(q=>q[1]))*26+30,d:pathOf([p.map(q=>[(q[0]-x)*26+15,q[1]*26+15])])}}
+const fileBtns=`<label class="btn key">📷 사진 찍기<input type="file" accept="image/*" capture="environment" data-f></label><label class="btn">🖼️ 앨범에서 고르기<input type="file" accept="image/*" data-f></label>`;
+function home(){view='home';document.body.style.overflow='';const L=alive(),dn=x=>x[me()]||x.d_local;let bd={};try{bd=JSON.parse(localStorage.getItem(LS+'-b')||'{}')}catch(e){}
+  app.innerHTML=`<div class="wrap"><h1>은호 칠교</h1><p class="mute">문제를 찍으면 조각을 움직여 맞춰 볼 수 있어요.</p>
+  <section class="shoot"><div class="row">${fileBtns}</div><p class="mute" style="margin:12px 0 0">책 바로 위에서 똑바로, 그림자가 덜 지게 찍으면 잘 돼요.</p></section>
+  ${sync==='out'?`<div class="note row"><span style="flex:1 1 220px">로그인하면 부모님 폰에서 찍은 문제가 은호 태블릿에도 보여요.</span><button data-a="login">로그인</button></div>`:sync==='fail'?`<div class="note">지금은 이 기기에만 저장돼요. 다른 기기에서는 안 보일 수 있어요.</div>`:''}
+  <div class="top"><h2>찍은 문제 ${L.length?L.length+'개':''}</h2>${L.length?`<button data-a="manage">${manage?'정리 끝':'정리하기'}</button>`:''}</div>
+  ${L.length?`<div class="grid">${L.map(([k,x])=>`<div style="position:relative"><button class="cell" data-a="play" data-id="${esc(k)}">${thumb(x)}<b>${day(x.at)}</b><small>조각 ${+x.c||7}개</small>${dn(x)?'<span class="stamp">완성</span>':''}</button>${manage?`<button class="del" data-a="del" data-id="${esc(k)}">지우기</button>`:''}</div>`).join('')}</div>`:`<p class="mute">아직 없어요. 위에서 문제를 찍어 보세요.</p>`}
+  <h2>연습 문제</h2><div class="grid">${BASIC.map(b=>{const x=basicItem(b);return`<button class="cell" data-a="basic" data-id="${b[0]}">${thumb(x)}<b>${x.n}</b><small>조각 7개</small>${bd[b[0]]?'<span class="stamp">완성</span>':''}</button>`}).join('')}</div></div>`}
+
+/* ---------- 사진 → 문제 ---------- */
+let PH=null;/* {cv,rect} */let RV=null;
+async function openPhoto(f){if(!f)return;toast('사진을 여는 중이에요');let bmp;try{bmp=await createImageBitmap(f,{imageOrientation:'from-image'})}catch(e){try{bmp=await new Promise((r,j)=>{const i=new Image;i.onload=()=>r(i);i.onerror=j;i.src=URL.createObjectURL(f)})}catch(e2){toast('이 사진은 열 수 없어요. 다른 사진으로 해 주세요.');return}}
+  const k=Math.min(1,2000/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+  PH={cv:c,rect:{x:c.width*.15,y:c.height*.25,w:c.width*.7,h:c.height*.5}};crop()}
+const fit=(w,h,hh)=>{const mw=Math.min(innerWidth-32,900),mh=Math.max(240,innerHeight-hh);return Math.min(mw/w,mh/h)};
+function crop(){view='crop';scrollTo(0,0);const s=fit(PH.cv.width,PH.cv.height,230),w=Math.round(PH.cv.width*s),h=Math.round(PH.cv.height*s);
+  app.innerHTML=`<div class="wrap"><h1>문제 모양 하나만 담아 주세요</h1><p class="mute">네모의 모서리를 끌어 모양에 맞추세요. 글자나 옆 그림, 테두리 선은 빼 주세요.</p><div class="cv"><canvas id="cc" width="${w}" height="${h}"></canvas></div><div class="row"><button data-a="home">취소</button><button class="key" data-a="cropok" style="flex:1">이 모양으로 하기</button></div></div>`;
+  const c=$('#cc'),g=c.getContext('2d'),R=PH.rect;let dr=null;
+  const draw=()=>{g.drawImage(PH.cv,0,0,w,h);const[x,y,a,b]=[R.x*s,R.y*s,R.w*s,R.h*s];g.fillStyle='#0a1f1a99';g.beginPath();g.rect(0,0,w,h);g.rect(x,y,a,b);g.fill('evenodd');g.strokeStyle='#ffd45e';g.lineWidth=3;g.strokeRect(x,y,a,b);g.fillStyle='#ffd45e';for(const[p,q]of[[x,y],[x+a,y],[x,y+b],[x+a,y+b]]){g.beginPath();g.arc(p,q,11,0,7);g.fill()}};draw();
+  const at=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)/r.width*PH.cv.width,(e.clientY-r.top)/r.height*PH.cv.height]};
+  c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);const[x,y]=at(e),t=38/s;let k=null,bd=t;for(const[i,p,q]of[['00',R.x,R.y],['10',R.x+R.w,R.y],['01',R.x,R.y+R.h],['11',R.x+R.w,R.y+R.h]]){const d=Math.hypot(p-x,q-y);if(d<bd){bd=d;k=i}}
+    const o={...R};if(k)dr={k,x,y,o};else if(x>R.x&&x<R.x+R.w&&y>R.y&&y<R.y+R.h)dr={k:'m',x,y,o};else dr={k:'n',x,y,o}};
+  c.onpointermove=e=>{if(!dr)return;const[x,y]=at(e),dx=x-dr.x,dy=y-dr.y,o=dr.o,X=PH.cv.width,Y=PH.cv.height,mn=60;
+    if(dr.k==='m'){R.x=Math.max(0,Math.min(X-o.w,o.x+dx));R.y=Math.max(0,Math.min(Y-o.h,o.y+dy))}
+    else{let x1,x2,y1,y2;if(dr.k==='n'){if(Math.hypot(dx,dy)<mn)return;x1=dr.x;x2=x;y1=dr.y;y2=y}else{x1=dr.k[0]==='0'?o.x+dx:o.x;x2=dr.k[0]==='1'?o.x+o.w+dx:o.x+o.w;y1=dr.k[1]==='0'?o.y+dy:o.y;y2=dr.k[1]==='1'?o.y+o.h+dy:o.y+o.h}
+      if(x1>x2)[x1,x2]=[x2,x1];if(y1>y2)[y1,y2]=[y2,y1];x1=Math.max(0,x1);y1=Math.max(0,y1);x2=Math.min(X,x2);y2=Math.min(Y,y2);if(x2-x1<mn||y2-y1<mn)return;R.x=x1;R.y=y1;R.w=x2-x1;R.h=y2-y1}draw()};
+  c.onpointerup=c.onpointercancel=()=>{dr=null}}
+function review(){const R=PH.rect,k=480/Math.max(R.w,R.h),w=Math.max(40,Math.round(R.w*k)),h=Math.max(40,Math.round(R.h*k)),c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(PH.cv,R.x,R.y,R.w,R.h,0,0,w,h);
+  const an=CG.analyze(g.getImageData(0,0,w,h).data,w,h);RV={cv:c,w,h,an,mode:an.ok?'auto':'dots',dots:[],ids:ORDER.slice(),n:0,busy:false};drawReview()}
+const rvMask=()=>RV.mode==='dots'?(RV.dots.length>2?CG.maskOfPoly(RV.dots,RV.w,RV.h):null):CG.maskOf(RV.an);
+function drawReview(){view='review';$('#toast').classList.remove('on');scrollTo(0,0);const s=Math.min(fit(RV.w,RV.h,480),1.6),w=Math.round(RV.w*s),h=Math.round(RV.h*s),dots=RV.mode==='dots';
+  app.innerHTML=`<div class="wrap"><h1>${dots?'모서리를 차례로 콕콕 찍어 주세요':'주황색이 문제 모양과 같나요?'}</h1><p class="mute">${dots?'모양의 뾰족한 곳을 한 바퀴 돌며 순서대로 찍으면 돼요.':'빠진 곳은 톡 누르면 칠해지고, 잘못 칠해진 곳은 톡 누르면 지워져요.'}</p>
+  <div class="cv"><canvas id="rc" width="${w}" height="${h}"></canvas></div>
+  <div class="row" style="justify-content:center">${dots?`<button data-a="undo">점 하나 지우기</button>${RV.an.ok?'<button data-a="auto">자동으로 찾기</button>':''}`:'<button data-a="dots">잘 안 되면 모서리 직접 찍기</button>'}</div>
+  <h2>어떤 조각을 쓰나요?</h2><p class="mute">7개 모두가 아니면 안 쓰는 조각을 눌러 꺼 주세요. 번호는 문제집과 같아요.</p>
+  <div class="chips">${ORDER.map(i=>`<button class="chip" data-a="chip" data-id="${i}" aria-pressed="${!RV.n&&RV.ids.includes(i)}" aria-label="${NUM[i]}번 ${NAME[CG.kind(i)]}">${icon(i)}${NUM[i]}번</button>`).join('')}</div>
+  <p class="mute" style="margin:14px 0 6px">“조각 4개로 만드세요”처럼 개수만 나와 있으면 개수를 눌러 주세요.</p><div class="row">${[2,3,4,5,6].map(n=>`<button class="num" data-a="num" data-n="${n}" aria-pressed="${RV.n===n}">${n}개</button>`).join('')}</div>
+  <div id="msg" style="margin-top:18px"></div><div class="row" id="rvbtn" style="margin-top:8px"><button data-a="recrop">다시 자르기</button><button class="key" data-a="make" style="flex:1">문제 만들기</button></div></div>`;
+  paintRV();const c=$('#rc');c.onclick=e=>{if(RV.busy)return;const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*RV.w,y=(e.clientY-r.top)/r.height*RV.h;if(RV.mode==='dots')RV.dots.push([x,y]);else if(!CG.toggle(RV.an,x,y))toast('여기는 바깥이에요. 안 되면 모서리를 직접 찍어 주세요.');paintRV()}}
+function paintRV(){const c=$('#rc'),g=c.getContext('2d'),m=rvMask(),k=c.width/RV.w;g.drawImage(RV.cv,0,0,c.width,c.height);if(m){const t=document.createElement('canvas');t.width=RV.w;t.height=RV.h;const q=t.getContext('2d'),I=q.createImageData(RV.w,RV.h);for(let i=0;i<m.length;i++)if(m[i]){I.data[i*4]=240;I.data[i*4+1]=120;I.data[i*4+2]=30;I.data[i*4+3]=150}q.putImageData(I,0,0);g.drawImage(t,0,0,c.width,c.height)}
+  if(RV.mode==='dots'){g.lineWidth=3;g.strokeStyle='#0f7a5f';g.beginPath();RV.dots.forEach((p,i)=>g[i?'lineTo':'moveTo'](p[0]*k,p[1]*k));g.stroke();g.fillStyle='#0f7a5f';for(const p of RV.dots){g.beginPath();g.arc(p[0]*k,p[1]*k,7,0,7);g.fill()}}}
+const lean=b=>({w:b.w,h:b.h,U:b.U,mask:b.mask,off:b.off,ids:b.ids,tf:b.tf,slack:b.slack});
+async function make(){if(RV.busy)return;const m=rvMask();if(!m||!m.some(Boolean)){toast(RV.mode==='dots'?'모서리를 3개 이상 찍어 주세요.':'문제 모양을 먼저 칠해 주세요.');return}if(!RV.n&&RV.ids.length<2){toast('조각을 2개 이상 골라 주세요.');return}
+  const b=RV.n?null:CG.normalize(m,RV.w,RV.h,RV.ids);if(!RV.n&&(!b||b.w>900||b.h>900)){toast('모양이 너무 작게 잡혔어요. 다시 잘라 주세요.');return}
+  RV.busy=true;const cur=RV;$('#rvbtn').innerHTML='';$('#msg').innerHTML=`<div class="note row"><span class="spin"></span><span style="flex:1">앱이 먼저 풀어 보는 중이에요. 길면 30초쯤 걸려요.</span>${b?'<button data-a="skip">기다리지 않기</button>':''}</div>`;RV.b=b;
+  const r=await(RV.n?ask('find',{m,w:RV.w,h:RV.h,n:RV.n,ms:30000}):ask('solve',{b:lean(b),ms:28000}));if(RV!==cur||view!=='review'||!RV.busy)return;RV.busy=false;
+  if(r.ok){const B=r.b||b;if(r.slack)B.slack=r.slack;return finish(B,r.sol)}
+  $('#msg').innerHTML=`<div class="note"><b>맞추는 방법을 못 찾았어요.</b><br>${RV.n?'조각 개수가 맞는지, 주황색이 모양과 같은지 확인하고 쓰는 조각을 직접 골라 주세요.':'쓰는 조각이 다르거나 사진이 비스듬할 수 있어요. 그대로 만들면 풀 수는 있지만 힌트가 안 나와요.'}</div>`;
+  $('#rvbtn').innerHTML=`<button data-a="recrop">다시 자르기</button>${b?'<button data-a="anyway">그대로 만들기</button>':''}<button class="key" data-a="make">다시 해 보기</button>`}
+async function finish(b,sol){const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),Z=3,c=document.createElement('canvas');c.width=b.w*Z;c.height=b.h*Z;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);const t=b.tf,k=RV.w/PH.rect.w;g.setTransform(t[0]*Z*k,t[1]*Z*k,t[2]*Z*k,t[3]*Z*k,t[4]*Z,t[5]*Z);g.imageSmoothingQuality='high';g.drawImage(PH.cv,-PH.rect.x,-PH.rect.y);
+  const p={w:b.w,h:b.h,U:b.U,m:CG.pack(b.mask),off:b.off,ids:b.ids,slack:b.slack||0,sol:sol||null,img:c.toDataURL('image/jpeg',.72)};await dbPut(id,p);
+  LIST[id]={at:Date.now(),w:b.w,h:b.h,c:b.ids.length,d:pathOf(CG.outline(b))};saveLS();RV=null;view='saved';
+  app.innerHTML=`<div class="wrap" style="text-align:center"><h1>문제가 만들어졌어요</h1><p class="mute">${sol?'맞추는 방법도 찾아 두었어요. 막히면 힌트를 누르면 돼요.':'이 문제는 힌트가 안 나올 수 있어요.'}</p><div class="cell" style="max-width:340px;margin:14px auto">${thumb(LIST[id]).replace('<svg','<svg style="height:200px"')}<small>쓰는 조각: ${ORDER.filter(i=>b.ids.includes(i)).map(i=>NUM[i]+'번').join(', ')}</small></div><div id="up" class="mute" style="min-height:26px"></div><div class="row" style="justify-content:center"><button data-a="recrop">같은 사진에서 하나 더</button><button data-a="home">목록으로</button><button class="key" data-a="play" data-id="${id}">풀어 보기</button></div></div>`;
+  if(FB&&FB.user){const ok=await upload(id);const u=$('#up');if(u&&view==='saved')u.textContent=ok?'다른 기기에서도 보여요.':'이 기기에만 저장됐어요.'}}
+
+/* ---------- 풀기 ---------- */
+let G=null;
+const loadBasic=id=>{const[,n,p]=BASIC.find(b=>b[0]===id),x=Math.min(...p.map(q=>q[0])),K=50,w=(Math.max(...p.map(q=>q[0]))-x)*K+40,h=Math.max(...p.map(q=>q[1]))*K+40;const m=CG.maskOfPoly(p.map(q=>[(q[0]-x)*K+20,q[1]*K+20]),w,h);const b=CG.normalize(m,w,h,ORDER);b.sol=BSOL[id].map(([id,x,y,a,f])=>({id,x,y,a,f}));return b};
+async function play(id,basic){stopWork();let b;if(basic)b=loadBasic(id);else{toast('여는 중이에요',900);const p=await load(id);if(!p){toast('문제를 불러오지 못했어요. 인터넷을 확인해 주세요.');return}b={w:p.w,h:p.h,U:p.U,off:p.off||[0],ids:p.ids,mask:CG.unpack(p.m,p.w*p.h),sol:p.sol,img:p.img};if(p.slack)b.slack=p.slack}
+  if(!b.slack)b.slack=b.sol||basic?.17:.24;
+  G={id,basic,b,P:[],sel:null,photo:false,done:false,ghost:null};view='play';document.body.style.overflow='hidden';
+  app.innerHTML=`<div class="play"><div class="bar"><button data-a="home" aria-label="목록으로">← 목록</button><div class="row" style="gap:8px;flex-wrap:nowrap">${b.img?'<button data-a="photo" aria-pressed="false">사진 보기</button>':''}<button data-a="reset">처음부터</button></div></div><div id="pm" role="status" aria-live="polite"></div><div id="stage"></div><div class="bar" style="justify-content:center;flex-wrap:wrap"><button data-a="flip">↔ 뒤집기</button><button data-a="rot">↻ 돌리기</button>${b.off.length>1?'<button data-a="tilt">조금만 돌리기</button>':''}<button class="key" data-a="hint">💡 힌트</button><span id="manual"></span></div></div>`;
+  $('#toast').classList.remove('on');layout(true);let seen=0;try{seen=localStorage.getItem(LS+'-h')}catch(e){}if(!seen){toast('조각을 끌어다 놓고, 톡 누르면 돌아가요!',4500);try{localStorage.setItem(LS+'-h','1')}catch(e){}}}
+/* 문제판과 조각 놓는 자리를 화면 모양에 맞춰 가장 크게 */
+function layout(fresh){const st=$('#stage'),R=st.getBoundingClientRect(),{b}=G,U=b.U,gap=U*.38;const box=id=>{const s=CG.kind(id),a=s==='Q'||s==='P'?0:45,p=CG.poly({id,x:0,y:0,a,f:0},U),x=p.map(q=>q[0]),y=p.map(q=>q[1]);return{id,a,x0:Math.min(...x),y0:Math.min(...y),w:Math.max(...x)-Math.min(...x),h:Math.max(...y)-Math.min(...y)}};
+  const B=['T1','T2','M','P','Q','S1','S2'].filter(i=>b.ids.includes(i)).map(box);
+  const flow=mw=>{const o=[],rows=[];let r=null;for(const q of B){if(!r||r.w+q.w+gap>mw){r={w:gap,h:0,it:[]};rows.push(r)}r.it.push(q);r.w+=q.w+gap;r.h=Math.max(r.h,q.h)}let y=gap,W=0;for(const r of rows){let x=gap;for(const q of r.it){o.push({id:q.id,a:q.a,x:x-q.x0,y:y+(r.h-q.h)/2-q.y0});x+=q.w+gap}y+=r.h+gap;W=Math.max(W,r.w)}return{o,w:W,h:y}};
+  let best=null;for(let k=3.6;k<14;k+=.5){const t=flow(k*U);for(const side of[0,1]){const w=side?b.w+t.w:Math.max(b.w,t.w),h=side?Math.max(b.h,t.h):b.h+t.h,s=Math.min(R.width/w,R.height/h);if(!best||s>best.s+1e-6)best={s,w,h,side,t}}}
+  const{side,t,w,h}=best;G.s=best.s;const vw=R.width/best.s,vh=R.height/best.s,mx=(vw-w)/2,my=(vh-h)/2;
+  const ox=side?mx:mx+(w-b.w)/2,oy=side?my+(h-b.h)/2:my,tx=side?mx+b.w:mx+(w-t.w)/2,ty=side?my+(h-t.h)/2:my+b.h;G.vb=[-ox,-oy,vw,vh];
+  G.home={};for(const q of t.o)G.home[q.id]={x:q.x+tx-ox,y:q.y+ty-oy,a:q.a};
+  if(fresh)G.P=B.map(q=>({id:q.id,x:G.home[q.id].x,y:G.home[q.id].y,a:q.a,f:0,on:false}));else for(const p of G.P)if(!p.on){p.x=G.home[p.id].x;p.y=G.home[p.id].y}
+  drawPlay()}
+function drawPlay(){const{b}=G,d=pathOf(CG.outline(b));$('#stage').innerHTML=`<svg viewBox="${G.vb.join(' ')}" id="sv"><rect x="0" y="0" width="${b.w}" height="${b.h}" rx="10" fill="var(--board)"/>${b.img?`<image id="im" href="${b.img}" width="${b.w}" height="${b.h}" style="display:${G.photo?'':'none'}"/>`:''}<path d="${d}" fill="var(--hole)" fill-rule="evenodd" fill-opacity="${G.photo?.25:1}" id="sh"/><g id="gh"></g><g id="ps">${G.P.map(p=>`<g class="pc" data-p="${p.id}"><g class="in"><path d="${pieceD(p.id,b.U)}" fill="${COL[p.id]}"/></g><text>${NUM[p.id]}</text></g>`).join('')}</g></svg>`;G.P.forEach(put);bind()}
+const el=id=>document.querySelector(`[data-p="${id}"]`);
+function put(p){const e=el(p.id);if(!e)return;e.setAttribute('transform',`translate(${p.x.toFixed(2)} ${p.y.toFixed(2)})`);e.firstChild.style.transform=`rotate(${p.a}deg) scale(${p.f?-1:1},1)`;e.classList.toggle('sel',G.sel===p.id)}
+const others=p=>G.P.filter(q=>q!==p&&q.on);
+const inBoard=p=>p.x>-G.b.U*.3&&p.y>-G.b.U*.3&&p.x<G.b.w+G.b.U*.3&&p.y<G.b.h+G.b.U*.3;
+function settle(p){p.on=inBoard(p);if(p.on){const o=others(p);
+  /* 풀이를 아는 자리 바로 옆이면 그 자리에 정확히, 아니면 가까운 변에 맞닿게 */
+  const k=(G.b.sol||[]).find(z=>CG.kind(z.id)===CG.kind(p.id)&&Math.hypot(z.x-p.x,z.y-p.y)<G.b.U*.42&&same({...z,x:0,y:0},{...p,x:0,y:0},G.b.U)&&CG.pieceOK(G.b,{...p,x:z.x,y:z.y},o));const s=k||CG.snap(G.b,p,o);if(s){p.x=s.x;p.y=s.y}}else{const h=G.home[p.id];p.x=h.x;p.y=h.y}put(p);test()}
+function bind(){const sv=$('#sv');let dr=null;const pt=e=>{const r=sv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*G.vb[2]+G.vb[0],(e.clientY-r.top)/r.height*G.vb[3]+G.vb[1]]};
+  /* 작은 조각도 잡기 쉽게: 정확히 안 눌러도 가까운 조각을 잡음 */
+  const pick=(e,x,y)=>{const g=e.target.closest&&e.target.closest('[data-p]');if(g)return G.P.find(p=>p.id===g.dataset.p);let b=null,bd=26/G.s;for(const p of G.P){const L=CG.poly(p,G.b.U);for(let i=0;i<L.length;i++){const[a,c]=L[i],[u,v]=L[(i+1)%L.length],l=(u-a)**2+(v-c)**2,t=Math.max(0,Math.min(1,((x-a)*(u-a)+(y-c)*(v-c))/l)),d=Math.hypot(x-a-t*(u-a),y-c-t*(v-c));if(d<bd){bd=d;b=p}}}return b};
+  sv.onpointerdown=e=>{if(dr||G.done)return;const[x,y]=pt(e),p=pick(e,x,y);if(!p){if(G.sel){const q=G.sel;G.sel=null;put(G.P.find(z=>z.id===q))}return}e.preventDefault();try{sv.setPointerCapture(e.pointerId)}catch(_){}const o=G.sel;G.sel=p.id;if(o&&o!==p.id)put(G.P.find(z=>z.id===o));const E=el(p.id);E.parentNode.appendChild(E);put(p);dr={i:e.pointerId,p,x,y,ox:p.x,oy:p.y,mv:false}};
+  sv.onpointermove=e=>{if(!dr||e.pointerId!==dr.i)return;const[x,y]=pt(e);if(!dr.mv&&Math.hypot(x-dr.x,y-dr.y)*G.s<9)return;if(!dr.mv){dr.mv=true;el(dr.p.id).classList.add('drag');clearGhost(dr.p.id)}dr.p.x=dr.ox+x-dr.x;dr.p.y=dr.oy+y-dr.y;put(dr.p)};
+  const up=e=>{if(!dr||e.pointerId!==dr.i)return;const d=dr;dr=null;el(d.p.id).classList.remove('drag');if(d.mv)settle(d.p);else if(e.type==='pointerup')turn(d.p,45)};sv.onpointerup=up;sv.onpointercancel=up}
+function turn(p,a){p.a+=a;if(p.on)settle(p);else put(p)}
+const selP=()=>G.P.find(p=>p.id===G.sel);
+function test(){const all=G.P.every(p=>p.on),mn=$('#manual');if(all){if(CG.check(G.b,G.P))return win();
+  /* 조금씩 밀려 쌓인 틈은 앱이 다듬어 준다 (모양이 맞을 때만) */const q=CG.refine(G.b,CG.refine(G.b,G.P));if(q.every((z,i)=>Math.hypot(z.x-G.P[i].x,z.y-G.P[i].y)<G.b.U*.3)&&CG.check(G.b,q)){q.forEach((z,i)=>{G.P[i].x=z.x;G.P[i].y=z.y});return win()}}if(mn)mn.innerHTML=all&&!G.b.sol&&!G.basic&&G.hintFail?'<button data-a="manual">다 맞췄어요</button>':''}
+function clearGhost(){const g=$('#gh');if(g)g.innerHTML=''}
+async function hint(){if(G.thinking||G.done)return;const g=G,b=g.b;const ok=g.P.filter(p=>p.on&&CG.pieceOK(b,p,others(p)));g.thinking=true;toast('생각하는 중…',20000);const q={w:b.w,h:b.h,U:b.U,mask:b.mask,off:b.off,ids:b.ids,slack:b.slack};let sol=null,moved=false;
+  const fits=(s,p)=>CG.kind(s.id)===CG.kind(p.id)&&Math.hypot(s.x-p.x,s.y-p.y)<b.U*.25&&same(s,p,b.U);
+  /* 지금 놓은 조각이 저장된 풀이와 같은 길이면 그대로, 아니면 지금 상태에서 이어지는 풀이를 찾고, 없으면 처음 풀이로 */
+  const agree=s=>ok.every(p=>s.some(z=>fits(z,p)));
+  if(b.sol&&agree(b.sol))sol=b.sol;
+  if(!sol&&ok.length){for(const[off,tol]of[[[0],2.6],[b.off,3.4]]){const r=await ask('hint',{b:q,fixed:ok.map(({id,x,y,a,f})=>({id,x,y,a,f})),off,tol,ms:3500});if(r.ok){sol=r.sol;break}if(G!==g)return}}
+  if(!sol){moved=ok.length>0;if(!b.sol){const r=await ask('solve',{b:q,ms:25000});if(r.ok){b.sol=r.sol;if(r.slack)b.slack=r.slack}}sol=b.sol}
+  if(G!==g||view!=='play')return;g.thinking=false;if(!sol){g.hintFail=true;toast('이 문제는 힌트를 못 찾았어. 모양을 잘 보고 해 보자!');test();return}
+  const free=sol.filter(s=>!g.P.some(p=>p.on&&fits(s,p)));if(!free.length){test();toast('거의 다 됐어! 조각을 살짝만 움직여 봐.');return}
+  const t=free.sort((x,y)=>CG.AREA[CG.kind(y.id)]-CG.AREA[CG.kind(x.id)])[0];const loose=g.P.filter(p=>CG.kind(p.id)===CG.kind(t.id)&&!sol.some(s=>p.on&&fits(s,p)));const p=loose.find(z=>!z.on)||loose[0];
+  $('#gh').innerHTML=`<path class="ghost" d="${pathOf([CG.poly(t,b.U)])}"/>`;if(p){const E=el(p.id);E.classList.remove('wig');void E.getBoundingClientRect();E.classList.add('wig');setTimeout(()=>E.classList.remove('wig'),2200)}
+  /* 반짝이는 자리가 다른 조각에 가려지면 보이게 위로 */
+  $('#ps').after($('#gh'));$('#gh').style.pointerEvents='none';
+  toast(`${moved?'지금 놓은 조각 중에 자리를 바꿀 게 있어. ':''}반짝이는 자리에 ${josa(p?NUM[p.id]:NUM[t.id])} 조각을 놓아 봐!`,5000)}
+function same(s,p,U){const A=CG.poly(s,U),B=CG.poly(p,U);return A.every(v=>B.some(u=>Math.hypot(u[0]-v[0],u[1]-v[1])<U*.35))}
+function win(){if(G.done)return;G.done=true;clearGhost();$('#pm').classList.remove('on');G.sel=null;G.P.forEach(put);
+  if(G.basic){try{const k=LS+'-b',o=JSON.parse(localStorage.getItem(k)||'{}');o[G.id]=1;localStorage.setItem(k,JSON.stringify(o))}catch(e){}}else if(LIST[G.id])patch(G.id,{[me()]:Date.now()});
+  chime();const nx=nextId();setTimeout(()=>{if(view!=='play'||!G.done)return;const w=document.createElement('div');w.className='win';w.innerHTML=`<div role="dialog" aria-label="완성"><h2>완성! 🎉</h2><p>조각 ${G.P.length}개를 딱 맞췄어!</p><div class="row"><button data-a="look">완성한 모양 보기</button><button data-a="again">다시 하기</button>${nx?`<button class="key" data-a="play" data-id="${esc(nx)}">다음 문제</button>`:'<button class="key" data-a="home">목록으로</button>'}</div></div>`;app.appendChild(w);
+    for(let i=0;i<26;i++){const c=document.createElement('i');c.className='cf';c.style.cssText=`left:${Math.random()*100}%;background:${Object.values(COL)[i%7]};animation-delay:${Math.random()*.8}s;clip-path:${i%2?'polygon(0 0,100% 100%,0 100%)':'none'}`;document.body.appendChild(c);setTimeout(()=>c.remove(),3400)}},650)}
+const nextId=()=>{const L=alive().filter(([k,x])=>k!==G.id&&!x[me()]&&!x.d_local);return L.length?L[0][0]:null};
+let AC=null;function chime(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();[523,659,784,1047].forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+i*.13;o.frequency.value=f;o.type='triangle';g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.18,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.4);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+.42)})}catch(e){}}
+
+/* ---------- 버튼 ---------- */
+const goHome=()=>{stopWork();G=null;RV=null;home();scrollTo(0,0)};
+const ACT={home:goHome,login:async()=>{try{await FB.AU.signInWithPopup(FB.auth,new FB.AU.GoogleAuthProvider())}catch(e){toast('로그인이 안 됐어요. 크롬에서 열어 주세요.')}},
+  manage:()=>{manage=!manage;home()},del:async d=>{const b=document.querySelector(`.del[data-id="${CSS.escape(d.id)}"]`);if(!b.dataset.sure){b.dataset.sure=1;b.textContent='정말 지울까요?';return}await patch(d.id,{del:1});if(!alive().length)manage=false;home()},
+  play:d=>play(d.id),basic:d=>play(d.id,true),recrop:()=>{stopWork();RV=null;crop()},cropok:()=>{toast('모양을 찾는 중이에요',800);setTimeout(review,30)},
+  dots:()=>{RV.mode='dots';drawReview()},auto:()=>{RV.mode='auto';drawReview()},undo:()=>{RV.dots.pop();paintRV()},
+  chip:d=>{if(RV.busy)return;if(RV.n){RV.n=0;RV.ids=ORDER.slice()}const i=RV.ids.indexOf(d.id);i<0?RV.ids.push(d.id):RV.ids.splice(i,1);chips()},num:d=>{if(RV.busy)return;RV.n=RV.n===+d.n?0:+d.n;chips()},
+  make,anyway:()=>finish(RV.b,null),skip:()=>{const b=RV.b;RV.busy=false;const r=RV;stopWork();RV=r;finish(b,null)},
+  photo:(d,e)=>{G.photo=!G.photo;$('#im').style.display=G.photo?'':'none';$('#sh').setAttribute('fill-opacity',G.photo?.25:1);e.textContent=G.photo?'사진 숨기기':'사진 보기';e.setAttribute('aria-pressed',G.photo)},
+  reset:()=>{if(G.done)return;clearGhost();G.sel=null;layout(true)},again:()=>{document.querySelector('.win')?.remove();G.done=false;layout(true)},look:()=>{document.querySelector('.win')?.remove();toast('다시 하려면 ← 목록에서 골라 줘')},
+  rot:()=>{const p=selP();if(!p)return toast('돌릴 조각을 먼저 눌러 줘!');if(!G.done)turn(p,45)},
+  flip:()=>{const p=selP();if(!p)return toast('뒤집을 조각을 먼저 눌러 줘!');if(G.done)return;p.f=p.f?0:1;p.a=-p.a;p.on?settle(p):put(p)},
+  tilt:()=>{const p=selP();if(!p)return toast('돌릴 조각을 먼저 눌러 줘!');if(G.done)return;const o=G.b.off,c=o.reduce((m,v,i)=>Math.abs(CG.mod45(p.a-v))<Math.abs(CG.mod45(p.a-o[m]))?i:m,0),n=(c+1)%o.length;turn(p,CG.mod45(o[n]-p.a))},
+  hint,manual:win};
+function chips(){document.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',!RV.n&&RV.ids.includes(b.dataset.id)));document.querySelectorAll('.num').forEach(b=>b.setAttribute('aria-pressed',RV.n===+b.dataset.n))}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&ACT[b.dataset.a])ACT[b.dataset.a](b.dataset,b)});
+document.addEventListener('change',e=>{if(e.target.matches('[data-f]')){openPhoto(e.target.files[0]);e.target.value=''}});
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(view==='play'&&G)layout(false);else if(view==='crop')crop();else if(view==='review'&&!RV.busy)drawReview()},150)});
+home();initDB();
+</script></body></html>
