@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>은호 칠교</title><link rel="manifest" href="manifest.json"><link rel="icon" href="../icon-192.png"><link rel="apple-touch-icon" href="../icon-192.png"><meta name="theme-color" content="#eef4f1">
+<title>칠교문제 도우미</title><link rel="manifest" href="manifest.json"><link rel="icon" href="../icon-192.png"><link rel="apple-touch-icon" href="../icon-192.png"><meta name="theme-color" content="#eef4f1">
 <style>
 :root{--bg:#eef4f1;--ink:#16302b;--mute:#5a716b;--card:#fff;--line:#cfdcd7;--key:#0f7a5f;--key2:#0a5c47;--board:#dfe9e5;--hole:#33534b}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -99,7 +99,7 @@ const thumb=x=>`<svg viewBox="0 0 ${x.w} ${x.h}" aria-hidden="true"><path d="${e
 function basicItem([id,n,p]){const x=Math.min(...p.map(q=>q[0]));return{n,w:(Math.max(...p.map(q=>q[0]))-x)*26+30,h:Math.max(...p.map(q=>q[1]))*26+30,d:pathOf([p.map(q=>[(q[0]-x)*26+15,q[1]*26+15])])}}
 const fileBtns=`<label class="btn key">📷 사진 찍기<input type="file" accept="image/*" capture="environment" data-f></label><label class="btn">🖼️ 앨범에서 고르기<input type="file" accept="image/*" data-f></label>`;
 function home(){view='home';document.body.style.overflow='';const L=alive(),dn=x=>x[me()]||x.d_local;let bd={};try{bd=JSON.parse(localStorage.getItem(LS+'-b')||'{}')}catch(e){}
-  app.innerHTML=`<div class="wrap"><h1>은호 칠교</h1><p class="mute">문제를 찍으면 조각을 움직여 맞춰 볼 수 있어요.</p>
+  app.innerHTML=`<div class="wrap"><h1>칠교문제 도우미</h1><p class="mute">문제를 찍으면 조각을 움직여 맞춰 볼 수 있어요.</p>
   <section class="shoot"><div class="row">${fileBtns}</div><p class="mute" style="margin:12px 0 0">책 바로 위에서 똑바로, 그림자가 덜 지게 찍으면 잘 돼요.</p></section>
   ${sync==='out'?`<div class="note row"><span style="flex:1 1 220px">로그인하면 부모님 폰에서 찍은 문제가 은호 태블릿에도 보여요.</span><button data-a="login">로그인</button></div>`:sync==='fail'?`<div class="note">지금은 이 기기에만 저장돼요. 다른 기기에서는 안 보일 수 있어요.</div>`:''}
   <div class="top"><h2>찍은 문제 ${L.length?L.length+'개':''}</h2>${L.length?`<button data-a="manage">${manage?'정리 끝':'정리하기'}</button>`:''}</div>
