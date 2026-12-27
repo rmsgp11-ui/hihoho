@@ -243,7 +243,23 @@ const grpExtra=(t,kk,date)=>t==='국어'&&kk==='지호'?(date>='2026-12-23'?[...
 // 지호 꾸그 실시간 수업(줌, 노병국 선생님) → 수학 묶음에 한 줄 (부모 12/18, 앱 달력 일정과 같게)
 const KKUG=[{wd:0,from:'2026-11-29',to:'2027-01-24',t:'꾸그 사고력 수학 수업 (11:00, 줌)'},{wd:3,from:'2026-12-23',to:'',t:'꾸그 최상위 수학 4-1 수업 (20:00, 줌)'}],KKUG_U='https://www.gguge.com/ko/schedule';
 const kkugMap=date=>K=>i=>{if(!i||i.t!=='수학'||!/~0$/.test(i.id||'')||!(name(K)||'').includes('지호'))return i;const w=wdOf(date),L=KKUG.filter(c=>c.wd===w&&date>=c.from&&(!c.to||date<=c.to));if(!L.length)return i;return{...i,plinks:[...(i.plinks||[]),...L.map(c=>({u:KKUG_U,n:'🎥 '+c.t.replace(/ 수업 \((\d\d:\d\d), 줌\)/,' $1')}))]}};// 부모 12/18: 인증 없이 참석 링크만 (할 일 줄·점수에 안 들어감)
-const grpMap=date=>K=>i=>{const G=i&&GROUPS[i.t];if(!G||i.prog)return i;const nm=name(K)||'',kk=Object.keys(G).find(x=>nm.includes(x));if(!kk)return i;const w=wdOf(date),L=[...(G[kk][w]||G[kk].all||[]),...grpExtra(i.t,kk,date)];if(!L.length)return i;const pt=i.t==='영어'&&kk==='지호'?(date>='2027-01-04'?30:(+i.pt||0)):i.pt;// 부모 12/18: 영문법 용어(10점)를 영어 묶음에 합침 → 1/3까지 +10, 1/4부터 30점// 부모 12/18: 어원 강의 시작일부터 지호 영어 30점, 은호는 그대로
+// 부모 12/27: 겨울방학(1/7)부터 지호 클래스5 Movie를 화·목·일 → 월·금으로 (영문법 강의와 안 겹치게)
+const mvShift=(t,kk,w,date,L)=>t==='영어'&&kk==='지호'&&date>='2027-01-07'?L.map(x=>Array.isArray(x)&&/^클래스5/.test(x[0])?[w===1||w===5?'클래스5 (Movie까지)':'클래스5 (Movie는 빼도 돼)',x[1],x[2]]:x):L;
+// 지호 겨울방학 하루 시간표 (부모 12/27 "전체적으로 조율"): 보여 주기만 함. 인증·점수·마감과 상관없음
+const WIN={from:'2027-01-07',to:'2027-02-28'},GRAM={from:'2027-01-12',to:'2027-02-25'};// 영문법 화·수·목 10:00~10:50, 설 대체공휴일 2/9 빼고 20회
+const gramOn=date=>date>=GRAM.from&&date<=GRAM.to&&[2,3,4].includes(wdOf(date))&&!HOL[date];
+function winPlan(K,date){if(!/지호/.test(name(K)||'')||date<WIN.from||date>WIN.to||HOL[date])return[];const w=wdOf(date);if(w===6)return[];
+  const g=gramOn(date),et=ETYM[date],mk=JET_MOCK[date],kk=x=>KKUG.some(c=>c.wd===w&&w===x&&date>=c.from&&(!c.to||date<=c.to)),L=[];const add=(s,e,t,fix)=>L.push({s,e,t,fix:!!fix});
+  if(w===0){add('09:00','10:40','수학 진도표 · 연산왕');if(kk(0))add('11:00','11:50','사고력 수학 (꾸그)',1);add('13:00','13:30','클래스5');if(jetLine(date))add('13:30',mk?'14:15':'13:50',mk?'JET 실전 모의':'JET');add('14:20','14:50','영어원서 5권');add('15:00','15:40','추론비판독해');add('15:40','16:00','줄글 책 읽기');return L}
+  if(w===1||w===5){add('09:00','10:20','수학 진도표');add('10:30','11:10','클래스5 + Movie');add('11:10','11:40','영어원서 5권');if(et)add('13:30','14:00','어원 VOCA 강의');if(jetLine(date))add('14:00','14:20','JET');add('14:20','14:40','고전시가');add('14:40','14:55',w===1?'국어 문법 앱':'맞춤법 받아쓰기');add('14:55','15:15','줄글 책 읽기');if(w===1)add('15:40','','독서논술',1);add('17:00','','수영',1);return L}
+  const m=w===3?'수학 진도표':'수학 진도표 · 연산왕';
+  if(g){add('09:00','09:50',m);add('10:00','10:50','영문법 강의',1);add('11:00','11:40','수학 마무리')}else add('09:00','10:30',m);
+  add('11:40','12:10','클래스5');if(et)add('13:30','14:00','어원 VOCA 강의');if(jetLine(date))add('14:00','14:20','JET');add('14:20','14:50','영어원서 5권');
+  if(w===3){add('15:10','15:30','고전시가');add('15:30','15:45','맞춤법 받아쓰기');add('15:45','16:05','줄글 책 읽기');add('17:00','','수영',1);if(kk(3))add('20:00','20:50','최상위 수학 4-1 (꾸그)',1)}
+  else{add('15:10','15:50','추론비판독해');if(w===4)add('15:50','16:05','국어 문법 앱');add('16:05','16:25','줄글 책 읽기')}
+  return L}
+function winCard(K,date){const L=winPlan(K,date);if(!L.length)return'';return`<details open class="winp"><summary class="small" style="cursor:pointer"><b>⏰ 방학 시간표</b></summary><div style="display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin-top:6px;font-size:14px">${L.map(x=>`<span class="mute" style="white-space:nowrap">${x.s}${x.e?'~'+x.e:''}</span><span>${x.fix?`<b>${esc(x.t)}</b>`:esc(x.t)}</span>`).join('')}</div></details>`}
+const grpMap=date=>K=>i=>{const G=i&&GROUPS[i.t];if(!G||i.prog)return i;const nm=name(K)||'',kk=Object.keys(G).find(x=>nm.includes(x));if(!kk)return i;const w=wdOf(date),L=[...mvShift(i.t,kk,w,date,G[kk][w]||G[kk].all||[]),...grpExtra(i.t,kk,date)];if(!L.length)return i;const pt=i.t==='영어'&&kk==='지호'?(date>='2027-01-04'?30:(+i.pt||0)):i.pt;// 부모 12/18: 영문법 용어(10점)를 영어 묶음에 합침 → 1/3까지 +10, 1/4부터 30점// 부모 12/18: 어원 강의 시작일부터 지호 영어 30점, 은호는 그대로
  return{...i,pt,pdesc:L.map(x=>Array.isArray(x)?x[0]:x),plinks:L.filter(Array.isArray).map(x=>({u:x[1],n:x[2]}))}};
 function itemsFor(K,date){const wd=wdOf(date);const t=((ST.tpl[K]&&ST.tpl[K].items)||[]).filter(i=>(i.days||[]).includes(wd));const p=((ST.plan[K]&&ST.plan[K][date]&&ST.plan[K][date].items)||[]);const tw=wd===0&&((ST.twin||{})[K]||{})[wkMon(date)]?[{id:'twin-'+wkMon(date),t:'👯 쌍둥이 문제 '+ST.twin[K][wkMon(date)]+'개',pt:10,days:[0],auto:'wrong',twin:1}]:[];return ptNorm([...t,...p,...tw,...(doneDoc(K,date).moved||[])].filter(i=>!(i&&/영문법/.test(i.t||'')&&(name(K)||'').includes('지호'))).flatMap(progMap(K,date)).map(grpMap(date)(K)).map(kkugMap(date)(K)).map(sunMap(date)))}
 // 부모 12/20: 한 달 반(약 39일) 제대로 하면 기존 보상 4만원어치를 살 수 있게 하루 점수 합계를 DAY_PT로 맞춤
@@ -299,7 +315,7 @@ window.famShop={ledger:async a=>{if(!isAdmin())return'not-admin';await ledAdd((A
   report:async o=>{if(!isAdmin())return'not-admin';const clean=a=>(Array.isArray(a)?a:[]).slice(0,40).map(x=>({n:String(x.n||'').slice(0,40),product:String(x.product||'').slice(0,80),price:+x.price||0,ok:!!x.ok}));
     await save('',D('fam','cart'),{shop:{at:Date.now(),coupang:clean(o&&o.coupang),kurly:clean(o&&o.kurly),total:+(o&&o.total)||0,notes:String((o&&o.notes)||'').slice(0,300)},req:null},true);return'saved'}};
 /* ---------- 새 버전 자동 받기 ---------- */
-const APPV='251';
+const APPV='252';
 window.addEventListener('error',e=>{try{toast('오류: '+String(e.message||e).slice(0,80))}catch(x){}});window.addEventListener('unhandledrejection',e=>{try{const r=e.reason;toast('오류: '+String((r&&(r.code||r.message))||r).slice(0,80))}catch(x){}});
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?ck='+Date.now(),{cache:'no-store'});const t=await r.text(),m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&!window.__rec&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],'1');location.reload()}}catch(e){}}
 setTimeout(checkUpdate,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(()=>{if(!document.hidden)checkUpdate()},10*60000);
@@ -532,6 +548,7 @@ function checklist(K,t,sch,ro){const mine=K===ST.me,me=mine&&!ro,d=doneDoc(K,t),
    ${mine&&isT&&!isAdmin()&&wpOK()&&!(wpGet()&&Notification.permission==='granted')?'<button class="btn sm" data-a="wpOn" style="background:#e0313b">🔔 앱 꺼져 있어도 7시 알림 받기</button>':''}
    ${tot?`<div class="row sp" style="gap:8px"><span class="small"><b class="jua" style="font-size:20px;color:var(--ok)">${nd}</b> / ${tot} 칠했어요${left?` · <b style="color:var(--p)">${left}개</b> 남았어요`:''}</span>${mine?`<span class="pill">${COIN}${points(K).bal}</span>`:''}</div>${rainbow([...items.map(i=>isDone(d,i)),...own.map(o=>!!o.done)])}`:''}
    ${isT&&tot&&!left?'<div class="done-msg"><span class="jua" style="font-size:22px">무지개 완성! 🌈</span> 스스로 해냈어. 정말 멋져!</div>':''}
+   ${winCard(K,t)}
    ${rows.length?`<div class="list ckl">${rows.join('')}</div>`:'<div class="empty">이날은 할 일이 없어요</div>'}
    ${sch.length?`<div class="chips">${sch.map((x,i)=>`<span class="chip" style="min-height:34px;font-size:14px"><span class="sw" style="background:${acCol(x.t)};margin:0"></span>${esc(x.s)}${x.e?'~'+esc(x.e):''} ${esc(x.t)}</span>`).join('')}</div>`:''}
    ${nb||Rb?`<div class="row sp" style="gap:8px">${L}${Rb}</div>`:''}
