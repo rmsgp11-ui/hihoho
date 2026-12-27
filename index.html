@@ -250,11 +250,12 @@ const WIN={from:'2027-01-07',to:'2027-02-28'},GRAM={from:'2027-01-12',to:'2027-0
 const gramOn=date=>date>=GRAM.from&&date<=GRAM.to&&[2,3,4].includes(wdOf(date))&&!HOL[date];
 function winPlan(K,date){if(!/지호/.test(name(K)||'')||date<WIN.from||date>WIN.to||HOL[date])return[];const w=wdOf(date);if(w===6)return[];
   const g=gramOn(date),et=ETYM[date],mk=JET_MOCK[date],kk=x=>KKUG.some(c=>c.wd===w&&w===x&&date>=c.from&&(!c.to||date<=c.to)),L=[];const add=(s,e,t,fix)=>L.push({s,e,t,fix:!!fix});
-  if(w===0){add('09:00','10:40','수학 진도표 · 연산왕');if(kk(0))add('11:00','11:50','사고력 수학 (꾸그)',1);add('13:00','13:30','클래스5');if(jetLine(date))add('13:30',mk?'14:15':'13:50',mk?'JET 실전 모의':'JET');add('14:20','14:50','영어원서 5권');add('15:00','15:40','추론비판독해');add('15:40','16:00','줄글 책 읽기');return L}
-  if(w===1||w===5){add('09:00','10:20','수학 진도표');add('10:30','11:10','클래스5 + Movie');add('11:10','11:40','영어원서 5권');if(et)add('13:30','14:00','어원 VOCA 강의');if(jetLine(date))add('14:00','14:20','JET');add('14:20','14:40','고전시가');add('14:40','14:55',w===1?'국어 문법 앱':'맞춤법 받아쓰기');add('14:55','15:15','줄글 책 읽기');if(w===1)add('15:40','','독서논술',1);add('17:00','','수영',1);return L}
-  const m=w===3?'수학 진도표':'수학 진도표 · 연산왕';
-  if(g){add('09:00','09:50',m);add('10:00','10:50','영문법 강의',1);add('11:00','11:40','수학 마무리')}else add('09:00','10:30',m);
-  add('11:40','12:10','클래스5');if(et)add('13:30','14:00','어원 VOCA 강의');if(jetLine(date))add('14:00','14:20','JET');add('14:20','14:50','영어원서 5권');
+  // 부모 12/27: 엘리하이 개념 강의 → 문제 풀이 → 심화에서 틀린 것만 해설 강의 → 쌍둥이 (그날 진도에 개념·심화가 있을 때만)
+  const mp=(itemsFor(K,date).find(i=>i.prog&&i.t==='수학')||{}).pdesc||[],m1='수학 · '+(mp.some(x=>/Step ?1|응용 개념|베이직/.test(x))?'엘리하이 개념 강의 → ':'')+'문제 풀이',m2='수학 · '+(mp.some(x=>/하이레벨|레벨업|매쓰토픽|왕문제|왕중왕/.test(x))?'심화 틀린 것만 엘리하이 해설 강의 → 쌍둥이':'틀린 것 다시 풀기')+(mp.some(x=>/연산왕/.test(x))?' · 연산왕':'');
+  if(w===0){add('09:00','10:00',m1);add('10:05','10:50',m2);if(kk(0))add('11:00','11:50','사고력 수학 (꾸그)',1);add('13:00','13:30','클래스5');if(jetLine(date))add('13:30',mk?'14:15':'13:50',mk?'JET 실전 모의':'JET');add('14:20','14:50','영어원서 5권');add('15:00','15:40','추론비판독해');add('15:40','16:00','줄글 책 읽기');return L}
+  if(w===1||w===5){add('09:00','10:00',m1);add('10:10','11:10',m2);add('11:20','12:00','클래스5 + Movie');add('13:00','13:30','영어원서 5권');if(et)add('13:30','14:00','어원 VOCA 강의');if(jetLine(date))add('14:00','14:20','JET');add('14:20','14:40','고전시가');add('14:40','14:55',w===1?'국어 문법 앱':'맞춤법 받아쓰기');add('14:55','15:15','줄글 책 읽기');if(w===1)add('15:40','','독서논술',1);add('17:00','','수영',1);return L}
+  if(g){add('09:00','09:50',m1);add('10:00','10:50','영문법 강의',1);add('11:00','12:00',m2)}else{add('09:00','10:00',m1);add('10:10','11:10',m2)}
+  add('13:00','13:30','클래스5');if(et)add('13:30','14:00','어원 VOCA 강의');if(jetLine(date))add('14:00','14:20','JET');add('14:20','14:50','영어원서 5권');
   if(w===3){add('15:10','15:30','고전시가');add('15:30','15:45','맞춤법 받아쓰기');add('15:45','16:05','줄글 책 읽기');add('17:00','','수영',1);if(kk(3))add('20:00','20:50','최상위 수학 4-1 (꾸그)',1)}
   else{add('15:10','15:50','추론비판독해');if(w===4)add('15:50','16:05','국어 문법 앱');add('16:05','16:25','줄글 책 읽기')}
   return L}
@@ -315,7 +316,7 @@ window.famShop={ledger:async a=>{if(!isAdmin())return'not-admin';await ledAdd((A
   report:async o=>{if(!isAdmin())return'not-admin';const clean=a=>(Array.isArray(a)?a:[]).slice(0,40).map(x=>({n:String(x.n||'').slice(0,40),product:String(x.product||'').slice(0,80),price:+x.price||0,ok:!!x.ok}));
     await save('',D('fam','cart'),{shop:{at:Date.now(),coupang:clean(o&&o.coupang),kurly:clean(o&&o.kurly),total:+(o&&o.total)||0,notes:String((o&&o.notes)||'').slice(0,300)},req:null},true);return'saved'}};
 /* ---------- 새 버전 자동 받기 ---------- */
-const APPV='252';
+const APPV='253';
 window.addEventListener('error',e=>{try{toast('오류: '+String(e.message||e).slice(0,80))}catch(x){}});window.addEventListener('unhandledrejection',e=>{try{const r=e.reason;toast('오류: '+String((r&&(r.code||r.message))||r).slice(0,80))}catch(x){}});
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?ck='+Date.now(),{cache:'no-store'});const t=await r.text(),m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&!window.__rec&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],'1');location.reload()}}catch(e){}}
 setTimeout(checkUpdate,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(()=>{if(!document.hidden)checkUpdate()},10*60000);
