@@ -243,31 +243,33 @@ const grpExtra=(t,kk,date)=>t==='국어'&&kk==='지호'?(date>='2026-12-23'?[...
 // 지호 꾸그 실시간 수업(줌, 노병국 선생님) → 수학 묶음에 한 줄 (부모 12/18, 앱 달력 일정과 같게)
 const KKUG=[{wd:0,from:'2026-11-29',to:'2027-01-24',t:'꾸그 사고력 수학 수업 (11:00, 줌)'}]/* 수요일 최상위 4-1은 부모 12/27 '안함' */,KKUG_U='https://www.gguge.com/ko/schedule';
 const kkugMap=date=>K=>i=>{if(!i||i.t!=='수학'||!/~0$/.test(i.id||'')||!(name(K)||'').includes('지호'))return i;const w=wdOf(date),L=KKUG.filter(c=>c.wd===w&&date>=c.from&&(!c.to||date<=c.to));if(!L.length)return i;return{...i,plinks:[...(i.plinks||[]),...L.map(c=>({u:KKUG_U,n:'🎥 '+c.t.replace(/ 수업 \((\d\d:\d\d), 줌\)/,' $1')}))]}};// 부모 12/18: 인증 없이 참석 링크만 (할 일 줄·점수에 안 들어감)
-// 부모 12/27: 겨울방학(1/7)부터 지호 클래스5 Movie를 화·목·일 → 월·금으로 (영문법 강의와 안 겹치게)
-const mvShift=(t,kk,w,date,L)=>t==='영어'&&kk==='지호'&&date>='2027-01-07'?L.map(x=>Array.isArray(x)&&/^클래스5/.test(x[0])?[w===1||w===5?'클래스5 (Movie까지)':'클래스5 (Movie는 빼도 돼)',x[1],x[2]]:x):L;
+// 지호 클래스5 Movie·Song 날짜 (부모 12/27 "다 반영해. 무비랑 송 섞어서", 클래스5 배정과 같게): 1/7~3/5 월·수·금 Movie, 일·화·목 Song, 토·설 연휴 없음
+const MSD={'2026-12-27':'Movie·Song','2026-12-28':'Movie','2026-12-29':'Movie','2026-12-30':'Movie','2026-12-31':'Movie','2027-01-01':'Song','2027-01-03':'Movie','2027-01-04':'Song','2027-01-05':'Movie','2027-01-06':'Movie'};
+const msOn=date=>MSD[date]||(date<'2027-01-07'||date>'2027-03-05'||wdOf(date)===6||(date>='2027-02-06'&&date<='2027-02-09')?'':[1,3,5].includes(wdOf(date))?'Movie':'Song');
+const mvShift=(t,kk,w,date,L)=>t==='영어'&&kk==='지호'&&date>='2026-12-27'?L.map(x=>Array.isArray(x)&&/^클래스5/.test(x[0])?['클래스5'+(msOn(date)?` (${msOn(date)}까지)`:''),x[1],x[2]]:x):L;
 // 지호 겨울방학 하루 시간표 (부모 12/27 "전체적으로 조율"): 보여 주기만 함. 인증·점수·마감과 상관없음
 const WIN={from:'2027-01-07',to:'2027-02-28'},GRAM={from:'2027-01-12',to:'2027-02-25'};// 영문법 화·수·목 10:00~10:50, 설 대체공휴일 2/9 빼고 20회
 const gramOn=date=>date>=GRAM.from&&date<=GRAM.to&&[2,3,4].includes(wdOf(date))&&!HOL[date];
 // 지호 영어 배치 12/28~3/5 (부모 12/27 "영어실력을 올릴 수 있는 플랜으로 배치"): 소리(오토보카·JET) → 읽기(클래스5·원서). 보여 주기만 함
-const ENGP={from:'2026-12-28',to:'2027-03-05'},MVD=['2027-01-03','2027-01-05'];
+const ENGP={from:'2026-12-28',to:'2027-03-05'};
 function engParts(date){const w=wdOf(date),mk=JET_MOCK[date],rd=[1,3,5].includes(w);return{
   voca:'오토보카 12개 (소리만 듣고 뜻 말하기)',
-  c5:'클래스5 '+(rd?'Read It!':'독해 (답이 있는 문장에 밑줄)')+(date<='2027-01-01'?' + 밀린 문법 1개':'')+(MVD.includes(date)||date>='2027-01-07'&&(w===1||w===5)?' + Movie':''),
+  c5:'클래스5 '+(rd?'Read It!':'독해 (답이 있는 문장에 밑줄)')+(date<='2027-01-01'?' + 밀린 문법 1개':'')+(msOn(date)?' + '+msOn(date):''),
   jet:!jetLine(date)?'':mk?'JET 실전 모의 (멈추지 말고 끝까지)':date==='2027-03-05'?'JET 틀린 단어만 가볍게':w===5?'JET 읽기':'JET 듣기',
   et:ETYM[date]?'어원 VOCA 강의':'',
   bk:'영어원서 5권 '+(w===0?'(1분 낭독 단어 수 적기)':'(한 권은 1분 소리 내어 읽기 2번)')}}
 // 학교 가는 날(방학 전·개학 뒤)은 시각 없이 순서와 걸리는 시간만
 function engOrder(K,date){if(!/지호/.test(name(K)||'')||date<ENGP.from||date>ENGP.to||(date>=WIN.from&&date<=WIN.to)||wdOf(date)===6)return[];const p=engParts(date);
-  return[['15분',p.voca],[JET_MOCK[date]?'45분':'20분',p.jet],['30분',p.c5],['30분',p.et],['25분',p.bk]].filter(x=>x[1]).map(x=>({s:x[0],e:'',t:x[1]}))}
+  return[['15분',p.voca],[JET_MOCK[date]?'45분':'20분',p.jet],['35분',p.c5],['30분',p.et],['25분',p.bk]].filter(x=>x[1]).map(x=>({s:x[0],e:'',t:x[1]}))}
 function winPlan(K,date){if(!/지호/.test(name(K)||'')||date<WIN.from||date>WIN.to||HOL[date])return[];const w=wdOf(date);if(w===6)return[];
   const g=gramOn(date),et=ETYM[date],mk=JET_MOCK[date],kk=x=>KKUG.some(c=>c.wd===w&&w===x&&date>=c.from&&(!c.to||date<=c.to)),L=[];const add=(s,e,t,fix)=>L.push({s,e,t,fix:!!fix});
   // 부모 12/27: 엘리하이 개념 강의 → 문제 풀이 → 심화에서 틀린 것만 해설 강의 → 쌍둥이 (그날 진도에 개념·심화가 있을 때만)
   const mp=(itemsFor(K,date).find(i=>i.prog&&i.t==='수학')||{}).pdesc||[],m1='수학 · '+(mp.some(x=>/Step ?1|응용 개념|베이직/.test(x))?'엘리하이 개념 강의 → ':'')+'문제 풀이',m2='수학 · '+(mp.some(x=>/하이레벨|레벨업|매쓰토픽|왕문제|왕중왕/.test(x))?'심화 틀린 것만 엘리하이 해설 강의 → 쌍둥이':'틀린 것 다시 풀기')+(mp.some(x=>/연산왕/.test(x))?' · 연산왕':'');
   const E=engParts(date);
-  if(w===0){add('09:00','10:00',m1);add('10:05','10:50',m2);if(kk(0))add('11:00','11:50','사고력 수학 (꾸그)',1);add('13:00','13:15',E.voca);add('13:15','13:45',E.c5);if(E.jet)add('13:45',mk?'14:30':'14:05',E.jet);add('14:30','15:00',E.bk);add('15:00','15:40','추론비판독해');add('15:40','16:00','줄글 책 읽기');return L}
+  if(w===0){add('09:00','10:00',m1);add('10:05','10:50',m2);if(kk(0))add('11:00','11:50','사고력 수학 (꾸그)',1);add('13:00','13:15',E.voca);add('13:15','13:50',E.c5);if(E.jet)add('13:50',mk?'14:35':'14:10',E.jet);add('14:35','15:00',E.bk);add('15:00','15:40','추론비판독해');add('15:40','16:00','줄글 책 읽기');return L}
   if(w===1||w===5){add('09:00','10:00',m1);add('10:10','11:10',m2);add('11:15','11:30',E.voca);add('11:30','12:10',E.c5);if(E.jet)add('13:00','13:20',E.jet);if(et)add('13:20','13:50',E.et);add('13:50','14:20',E.bk);add('14:20','14:40','고전시가');add('14:40','14:55',w===1?'국어 문법 앱':'맞춤법 받아쓰기');add('14:55','15:15','줄글 책 읽기');if(w===1)add('15:40','','독서논술',1);add('17:00','','수영',1);return L}
   if(g){add('09:00','09:50',m1);add('10:00','10:50','영문법 강의',1);add('10:50','11:00','오늘 문법으로 한→영 문장 4개 쓰기');add('11:10','12:00',m2)}else{add('09:00','10:00',m1);add('10:10','11:10',m2)}
-  add('13:00','13:15',E.voca);if(E.jet)add('13:15','13:35',E.jet);add('13:35','14:05',E.c5);if(et)add('14:05','14:35',E.et);add('14:35','15:05',E.bk);
+  add('13:00','13:15',E.voca);if(E.jet)add('13:15','13:35',E.jet);add('13:35','14:10',E.c5);if(et)add('14:10','14:40',E.et);add('14:40','15:10',E.bk);
   if(w===3){add('15:10','15:30','고전시가');add('15:30','15:45','맞춤법 받아쓰기');add('15:45','16:05','줄글 책 읽기');add('17:00','','수영',1);}
   else{add('15:10','15:50','추론비판독해');if(w===4)add('15:50','16:05','국어 문법 앱');add('16:05','16:25','줄글 책 읽기')}
   return L}
@@ -329,7 +331,7 @@ window.famShop={ledger:async a=>{if(!isAdmin())return'not-admin';await ledAdd((A
   report:async o=>{if(!isAdmin())return'not-admin';const clean=a=>(Array.isArray(a)?a:[]).slice(0,40).map(x=>({n:String(x.n||'').slice(0,40),product:String(x.product||'').slice(0,80),price:+x.price||0,ok:!!x.ok}));
     await save('',D('fam','cart'),{shop:{at:Date.now(),coupang:clean(o&&o.coupang),kurly:clean(o&&o.kurly),total:+(o&&o.total)||0,notes:String((o&&o.notes)||'').slice(0,300)},req:null},true);return'saved'}};
 /* ---------- 새 버전 자동 받기 ---------- */
-const APPV='256';
+const APPV='257';
 window.addEventListener('error',e=>{try{toast('오류: '+String(e.message||e).slice(0,80))}catch(x){}});window.addEventListener('unhandledrejection',e=>{try{const r=e.reason;toast('오류: '+String((r&&(r.code||r.message))||r).slice(0,80))}catch(x){}});
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?ck='+Date.now(),{cache:'no-store'});const t=await r.text(),m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&!window.__rec&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],'1');location.reload()}}catch(e){}}
 setTimeout(checkUpdate,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(()=>{if(!document.hidden)checkUpdate()},10*60000);
